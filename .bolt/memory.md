@@ -7,7 +7,7 @@
   - **Manager (مدیر):** full unrestricted access; manages roles/permissions, seasons, squads, finances, everything.
   - **Coach (مربی):** sees own squads' sessions, venues, times, present players; records attendance, session completion, and end-of-session player evaluations/scores.
   - **Parent/Player (والد/بازیکن):** separate account per person; views own training info, attendance, progress reports (published evaluations), payment history/debts; can log an absence with a reason. PDF progress reports are delivered inside the parent's account (not email/SMS).
-- Core feature areas: player profile pages (attendance, completed trainings, coach evaluations, finances/receipts/debt), coach session pages with per-player scoring, attendance tracking, progress evaluations over time, finances (tuition income vs school expenses, reported separately), absence-with-reason logging, structured PDF progress reports for parents.
+- Core feature areas: player profile pages, coach session pages with per-player scoring, attendance tracking, progress evaluations over time, finances (tuition income vs school expenses, reported separately), absence-with-reason logging, structured PDF progress reports.
 
 ## Brand personality & voice
 
@@ -15,27 +15,35 @@
 
 ## Visual design & UX direction
 
-- Must be mobile-usable for attendance recording and schedule viewing (explicit acceptance criterion).
+- Mobile-usable for attendance recording and schedule viewing (explicit acceptance criterion).
 - Clear empty states, success saves, errors, and loading indicators everywhere (acceptance criterion).
-- Dashboard metrics must be computed from real app data with defined meanings.
-- PDF progress report template (agreed direction): player info, report period, sessions & attendance, goals/completed trainings, explained evaluations, strengths, next steps — treated as a proposed template, not a web-verified standard.
+- Dashboard metrics computed from real app data with defined meanings.
+- PDF progress report template (agreed direction): player info, report period, sessions & attendance, goals/completed trainings, explained evaluations, strengths, next steps — a proposed template, not web-verified.
 
 ## Decisions, constraints & rationale
 
-- Supabase is the backend; app is data-private to row owners, with role-based access via `guardian_links` (parent↔player) and squad/coach assignments.
-- Guardian links are managed outside the app (create/update/delete denied in-app) to prevent users self-claiming parenthood — security decision after a privacy audit.
-- Access rules: parents can read/create own rows + linked-children data; evaluations visible to parents only when `is_published = true`; finances/health data never reachable via side paths.
-- Important financial/evaluation records must never be silently rewritten or deleted (append-style history).
-- Changing season or squad must preserve prior records.
-- Three-phase-friendly build order: roles/access → seasons/squads/player profiles → sessions/attendance/evaluations → finances/reports → consents/audit/notifications. Main flows first; no AI, video analysis, or GPS yet.
+- Supabase backend; data-private to row owners, role-based access via `guardian_links` (parent↔player) and squad/coach assignments.
+- Guardian links are managed outside the app (create/update/delete denied in-app) — security decision after a privacy audit.
+- Access rules: parents read/create own rows + linked-children data; evaluations visible to parents only when `is_published = true`; finances/health data never reachable via side paths.
+- Important financial/evaluation records must never be silently rewritten or deleted (append-style history); changing season/squad preserves prior records.
+- **Agreed 6-phase build plan (user confirmed "agree"):**
+  1. Data foundation — create all tables (season, squad, coach, venue, player, enrollment, session, attendance, evaluation, finances, reports, guardian link) with security rules; fixes the empty-schema problem.
+  2. Roles & access — three roles, post-login role selection, per-role data scoping, manager assigns roles.
+  3. Season, squad & player profile — CRUD seasons/squads, player profiles, enrollment & request review; fix missing "new session" screen file.
+  4. Sessions, calendar & attendance — training/match sessions, schedule calendar, pitchside quick attendance, low-attendance alert; rebuild the weak training-progress recording model here.
+  5. Evaluation, progress reports & parent panel — periodic evaluations with trend, structured PDF report, parent panel with absence-with-reason.
+  6. Finance & management reporting — tuition, payments/receipts, school expenses, dashboard metrics (retention, financial), report export.
+  - Each phase independently testable; per-phase handoff lists "built / limitations / remaining".
+- Earlier three-phase-friendly ordering superseded by the 6-phase plan above.
 - Data model entities (per user spec): Organization, User, Role, Permission, GuardianLink, Player, Season, Squad, Enrollment, CoachAssignment, Venue, TrainingPlan, Session, Attendance, Match, EvaluationTemplate, Evaluation, PlayerGoal, Invoice, Payment, Expense, Consent, MedicalNote, Document, Announcement, FollowUp, AuditLog.
-- Implemented Supabase tables so far: `guardian_links`, `player_evaluations`, `player_finances`, `player_reports`, plus `players`, `sessions` (has `training_plan`), `attendance` (has `training_completed`). Storage bucket `player-reports` (private, PDF only).
-- `TESTER_GUIDE.md` (English) exists at project root for QA handoff; no test account exists — tester signs up with a new account on empty data.
+- Existing Supabase tables: `guardian_links`, `player_evaluations`, `player_finances`, `player_reports`, `players`, `sessions` (has `training_plan`), `attendance` (has `training_completed`). Bucket `player-reports` (private, PDF only).
+- `TESTER_GUIDE.md` (English) at project root for QA handoff; no test account — tester signs up fresh on empty data.
 
 ## Open questions & assumptions
 
-- **Schema discrepancy:** the connected database's public schema appeared empty during a check — expected tables may need re-application; app code expects the schema from build history.
-- "New session" screen is registered in navigation but its file is missing — known bug to fix.
-- Current training-progress recording model was deemed weak by the user; rebuild planned, inspired by best-in-market football school apps (specific inspiration not yet chosen).
-- Outbound PDF delivery to parent contact info (mobile/email) was discussed; current decision is in-account delivery — external sending may come later.
-- No test account credentials provided yet; may need to add them to `TESTER_GUIDE.md`.
+- **Schema discrepancy:** connected DB's public schema appeared empty during a check — tables may need re-application (Phase 1 addresses this).
+- "New session" screen registered in navigation but file missing — known bug, scheduled in Phase 3.
+- Training-progress model rebuild planned, inspired by best-in-market football school apps (specific inspiration not chosen).
+- Outbound PDF delivery to parent contact info may come later; current decision is in-account delivery.
+- No test account credentials yet; may need adding to `TESTER_GUIDE.md`.
+- Pending confirmation: user was asked whether to start Phase 1.
