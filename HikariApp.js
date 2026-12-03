@@ -40,6 +40,10 @@ const ComponentFunction = function() {
   const SessionDetail = require('./screens/SessionDetail');
   const NewSession = require('./screens/NewSession');
   const FamilyReports = require('./screens/FamilyReports');
+  const RoleSelection = require('./screens/RoleSelection');
+  const RoleAdmin = require('./screens/RoleAdmin');
+  const useRole = require('./useRole').useRole;
+  const ROLE_LABELS = require('./useRole').ROLE_LABELS;
   // @end:screens
 
   // @section:SignInScreen @depends:[imports]
@@ -80,6 +84,7 @@ const ComponentFunction = function() {
   // @section:AccountScreen @depends:[imports]
   const AccountScreen = function(props) {
     const auth = dataSource.auth.useUser();
+    const roleInfo = useRole();
     const [error, setError] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const signOut = function() {
@@ -93,12 +98,16 @@ const ComponentFunction = function() {
       React.createElement(Text, { style: { color: tokens.textPrimary, fontSize: 30, fontWeight: '700', marginTop: 32, textAlign: 'right' }, componentId: 'account-title' }, 'حساب کاربری'),
       React.createElement(View, { style: { backgroundColor: tokens.cardColor, borderColor: tokens.borderColor, borderWidth: 1, borderRadius: 20, padding: 20, marginTop: 24 }, componentId: 'account-card' },
         React.createElement(Text, { style: { color: tokens.textSecondary, textAlign: 'right' }, componentId: 'account-email-label' }, 'ایمیل'),
-        React.createElement(Text, { style: { color: tokens.textPrimary, fontSize: 16, marginTop: 8, textAlign: 'right' }, componentId: 'account-email' }, auth.user?.email || '—')),
+        React.createElement(Text, { style: { color: tokens.textPrimary, fontSize: 16, marginTop: 8, textAlign: 'right' }, componentId: 'account-email' }, auth.user?.email || '—'),
+        React.createElement(Text, { style: { color: tokens.textSecondary, textAlign: 'right', marginTop: 14 }, componentId: 'account-role-label' }, 'نقش'),
+        React.createElement(Text, { style: { color: tokens.textPrimary, fontSize: 16, marginTop: 6, textAlign: 'right' }, componentId: 'account-role' }, roleInfo.role ? (ROLE_LABELS[roleInfo.role] || roleInfo.role) : 'در حال بررسی نقش...')),
       error ? React.createElement(Text, { style: { color: tokens.dangerColor, marginTop: 16, textAlign: 'right' }, componentId: 'account-error' }, error) : null,
       React.createElement(TouchableOpacity, { onPress: signOut, disabled: busy, style: { backgroundColor: tokens.primaryColor, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 24 }, componentId: 'account-sign-out' },
         React.createElement(Text, { style: { color: tokens.onAccentColor, fontWeight: '700' }, componentId: 'account-sign-out-label' }, busy ? 'لطفاً صبر کنید...' : 'خروج از حساب')),
       React.createElement(TouchableOpacity, { onPress: function() { props.navigation.navigate('FamilyReports'); }, style: { backgroundColor: tokens.cardColor, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 12 }, componentId: 'account-family-reports' },
-        React.createElement(Text, { style: { color: tokens.primaryColor, fontWeight: '700' }, componentId: 'account-family-reports-label' }, 'گزارش‌های پیشرفت منتشرشده'))
+        React.createElement(Text, { style: { color: tokens.primaryColor, fontWeight: '700' }, componentId: 'account-family-reports-label' }, 'گزارش‌های پیشرفت منتشرشده')),
+      roleInfo.role === 'manager' ? React.createElement(TouchableOpacity, { onPress: function() { props.navigation.navigate('RoleAdmin'); }, style: { backgroundColor: tokens.cardColor, borderRadius: 12, padding: 15, alignItems: 'center', marginTop: 12 }, componentId: 'account-role-admin' },
+        React.createElement(Text, { style: { color: tokens.primaryColor, fontWeight: '700' }, componentId: 'account-role-admin-label' }, 'مدیریت دسترسی‌ها')) : null
     );
   };
   // @end:AccountScreen
@@ -137,10 +146,11 @@ const ComponentFunction = function() {
   // @section:MainNavigator @depends:[imports,navigation-setup,screens,TabNavigator,SignInScreen]
   const MainNavigator = function() {
     const auth = dataSource.auth.useUser();
-    if (auth.isLoading) return React.createElement(View, { style: { flex: 1, backgroundColor: backgroundColor, justifyContent: 'center' }, componentId: 'auth-loading' },
+    const roleInfo = useRole();
+    if (auth.isLoading || (auth.isAuthenticated && roleInfo.isLoading)) return React.createElement(View, { style: { flex: 1, backgroundColor: backgroundColor, justifyContent: 'center' }, componentId: 'auth-loading' },
       React.createElement(ActivityIndicator, { color: tokens.primaryColor, componentId: 'auth-loading-indicator' }));
     return React.createElement(Stack.Navigator, { screenOptions: { headerShown: false, cardStyle: { backgroundColor: backgroundColor } } },
-      auth.isAuthenticated
+      auth.isAuthenticated && roleInfo.role
         ? React.createElement(React.Fragment, null,
             React.createElement(Stack.Screen, { name: 'MainApp', component: TabNavigator }),
             React.createElement(Stack.Screen, { name: 'Attendance', component: Attendance, initialParams: { sessionId: null } }),
@@ -156,8 +166,11 @@ const ComponentFunction = function() {
             React.createElement(Stack.Screen, { name: 'PlayerDetail', component: PlayerDetail, initialParams: { playerId: null } }),
             React.createElement(Stack.Screen, { name: 'SessionDetail', component: SessionDetail, initialParams: { sessionId: null } }),
             React.createElement(Stack.Screen, { name: 'NewSession', component: NewSession }),
-            React.createElement(Stack.Screen, { name: 'FamilyReports', component: FamilyReports })
+            React.createElement(Stack.Screen, { name: 'FamilyReports', component: FamilyReports }),
+            React.createElement(Stack.Screen, { name: 'RoleAdmin', component: RoleAdmin })
           )
+        : auth.isAuthenticated
+        ? React.createElement(Stack.Screen, { name: 'RoleSelection', component: RoleSelection })
         : React.createElement(Stack.Screen, { name: 'SignIn', component: SignInScreen })
     );
   };
