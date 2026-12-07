@@ -42,6 +42,11 @@ const ComponentFunction = function() {
   const FamilyReports = require('./screens/FamilyReports');
   const RoleSelection = require('./screens/RoleSelection');
   const RoleAdmin = require('./screens/RoleAdmin');
+  const CoachToday = require('./screens/CoachToday');
+  const ParentHome = require('./screens/ParentHome');
+  const MyChildren = require('./screens/MyChildren');
+  const MyAbsence = require('./screens/MyAbsence');
+  const PlayerSummary = require('./screens/PlayerSummary');
   const useRole = require('./useRole').useRole;
   const ROLE_LABELS = require('./useRole').ROLE_LABELS;
   // @end:screens
@@ -113,14 +118,40 @@ const ComponentFunction = function() {
   // @end:AccountScreen
 
   // @section:TabNavigator @depends:[screens,navigation-setup,AccountScreen]
-  const TabNavigator = function() {
+  const TabNavigator = function(props) {
+    const role = props.role || 'manager';
     const insets = useSafeAreaInsets();
     const themeContext = useTheme();
     const theme = themeContext.theme;
+    const tabDef = function() {
+      if (role === 'parent') {
+        return [
+          { name: 'پنل خانواده', component: ParentHome, icon: 'home-outline' },
+          { name: 'فرزندان', component: MyChildren, icon: 'people-outline' },
+          { name: 'ثبت غیبت', component: MyAbsence, icon: 'calendar-outline' },
+          { name: 'حساب', component: AccountScreen, icon: 'person-circle-outline' }
+        ];
+      }
+      if (role === 'coach') {
+        return [
+          { name: 'امروز', component: CoachToday, icon: 'home-outline' },
+          { name: 'حساب', component: AccountScreen, icon: 'person-circle-outline' }
+        ];
+      }
+      return [
+        { name: 'امروز', component: ManagerHome, icon: 'home-outline' },
+        { name: 'بازیکنان', component: Players, icon: 'people-outline' },
+        { name: 'برنامه', component: Schedule, icon: 'calendar-outline' },
+        { name: 'گزارش‌ها', component: Reports, icon: 'stats-chart-outline' },
+        { name: 'حساب', component: AccountScreen, icon: 'person-circle-outline' }
+      ];
+    };
+    const tabs = tabDef();
+    const icons = {};
+    tabs.forEach(function(t) { icons[t.name] = t.icon; });
     return React.createElement(View, { style: { flex: 1, width: '100%', height: '100%', overflow: 'hidden' }, componentId: 'main-tab-wrap' },
       React.createElement(Tab.Navigator, {
         screenOptions: function(info) {
-          const icons = { 'امروز': 'home-outline', 'بازیکنان': 'people-outline', 'برنامه': 'calendar-outline', 'گزارش‌ها': 'stats-chart-outline', 'حساب': 'person-circle-outline' };
           return {
             headerShown: false,
             hikariLiquidGlass: true,
@@ -133,11 +164,7 @@ const ComponentFunction = function() {
           };
         }
       },
-        React.createElement(Tab.Screen, { name: 'امروز', component: ManagerHome }),
-        React.createElement(Tab.Screen, { name: 'بازیکنان', component: Players }),
-        React.createElement(Tab.Screen, { name: 'برنامه', component: Schedule }),
-        React.createElement(Tab.Screen, { name: 'گزارش‌ها', component: Reports }),
-        React.createElement(Tab.Screen, { name: 'حساب', component: AccountScreen })
+        tabs.map(function(t) { return React.createElement(Tab.Screen, { key: t.name, name: t.name, component: t.component }); })
       )
     );
   };
@@ -152,7 +179,8 @@ const ComponentFunction = function() {
     return React.createElement(Stack.Navigator, { screenOptions: { headerShown: false, cardStyle: { backgroundColor: backgroundColor } } },
       auth.isAuthenticated && roleInfo.role
         ? React.createElement(React.Fragment, null,
-            React.createElement(Stack.Screen, { name: 'MainApp', component: TabNavigator }),
+            React.createElement(Stack.Screen, { name: 'MainApp', component: function(navProps) { return React.createElement(TabNavigator, Object.assign({}, navProps, { role: roleInfo.role })); } }),
+            React.createElement(Stack.Screen, { name: 'PlayerSummary', component: PlayerSummary, initialParams: { playerId: null } }),
             React.createElement(Stack.Screen, { name: 'Attendance', component: Attendance, initialParams: { sessionId: null } }),
             React.createElement(Stack.Screen, { name: 'ApplicationDetail', component: ApplicationDetail, initialParams: { playerId: null } }),
             React.createElement(Stack.Screen, { name: 'SquadDetail', component: SquadDetail, initialParams: { squadId: null } }),

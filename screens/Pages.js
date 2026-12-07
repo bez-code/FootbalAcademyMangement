@@ -306,7 +306,7 @@ const make = function(type) {
           return React.createElement(R.default.View, { key: x.id, entering: R.FadeInDown.duration(250).delay(Math.min(i, 8) * 40), layout: R.LinearTransition, componentId: 'schedule-animated-' + x.id },
             React.createElement(TouchableOpacity, { activeOpacity: 0.7, onPress: function() { go('SessionDetail', { sessionId: x.id }); }, componentId: 'schedule-session-' + x.id },
               React.createElement(LinearGradient, { colors: [c.raised, c.card], style: [s.raised, { marginBottom: 10 }], componentId: 'session-card-' + x.id },
-                React.createElement(TextLine, { style: { color: c.lime, fontSize: 13 } }, (x.session_kind === 'match' ? 'مسابقه' : 'تمرین') + ' · ' + nameOf(data.squads.data, x.squad_id, 'squad_title')),
+                React.createElement(TextLine, { style: { color: c.lime, fontSize: 13 } }, (x.session_type === 'match' ? 'مسابقه' : 'تمرین') + ' · ' + nameOf(data.squads.data, x.squad_id, 'squad_title')),
                 React.createElement(TextLine, { style: { fontSize: 21, fontWeight: '700', marginTop: 15 } }, x.session_title || 'جلسه'),
                 React.createElement(TextLine, { style: [s.small, { marginTop: 6 }] }, dateText(x.scheduled_start) + ' · ' + nameOf(data.venues.data, x.venue_id, 'venue_title')),
                 React.createElement(TextLine, { style: { color: c.lime, fontSize: 23, marginTop: 12, fontFamily: 'BarlowCondensed_600SemiBold' } }, x.scheduled_start ? new Date(x.scheduled_start).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' }) : '—')
@@ -348,7 +348,7 @@ const make = function(type) {
         React.createElement(TextLine, { style: s.figure }, String(data.seasons.data.length) + ' فصل'),
         React.createElement(TextLine, { style: s.bodyMuted }, 'برنامه و گروه‌های هر فصل با سابقه‌ای جداگانه نگهداری می‌شوند.'),
         React.createElement(Heading, { title: 'فصل‌ها' }),
-        data.seasons.data.length ? data.seasons.data.filter(Boolean).map(function(x, i) { return React.createElement(Row, { key: x.id, id: x.id, index: i, icon: 'calendar-outline', title: x.season_title, detail: dateText(x.start_on) + ' تا ' + dateText(x.end_on), end: x.season_status === 'active' ? 'فعال' : 'پایان‌یافته', onPress: function() { go('Squads'); } }); }) : React.createElement(TextLine, { style: s.small }, 'هنوز فصلی ثبت نشده است.'),
+        data.seasons.data.length ? data.seasons.data.filter(Boolean).map(function(x, i) { return React.createElement(Row, { key: x.id, id: x.id, index: i, icon: 'calendar-outline', title: x.season_title, detail: dateText(x.start_date) + ' تا ' + dateText(x.end_date), end: x.season_status === 'active' ? 'فعال' : 'پایان‌یافته', onPress: function() { go('Squads'); } }); }) : React.createElement(TextLine, { style: s.small }, 'هنوز فصلی ثبت نشده است.'),
         React.createElement(TextLine, { style: [s.small, { marginTop: 20 }] }, 'ساخت فصل تازه، سوابق فصل‌های پیش را تغییر نمی‌دهد.')
       );
       footer = 'ایجاد فصل جدید'; onFooter = function() { go('NewSeason'); };
@@ -365,7 +365,7 @@ const make = function(type) {
       footer = busy ? 'در حال ذخیره...' : 'ثبت فصل';
       onFooter = function() {
         if (!title.trim() || !start || !end || end <= start) { setFormError('نام فصل و بازهٔ زمانی معتبر را وارد کنید.'); return; }
-        submit(insertSeason, { season_title: title.trim(), start_on: start, end_on: end, season_status: 'planned' }, 'Seasons');
+        submit(insertSeason, { season_title: title.trim(), start_date: start, end_date: end, season_status: 'planned' }, 'Seasons');
       };
     } else if (type === 'Squads') {
       header = React.createElement(Header, { title: 'گروه‌ها', back, action: 'گروه جدید', onAction: function() { go('NewSquad'); }, primaryAction: true });
@@ -381,7 +381,7 @@ const make = function(type) {
           React.createElement(TextLine, { style: s.bodyMuted }, 'جای خالی در ' + seasonSquads.length + ' گروه')
         ),
         React.createElement(Heading, { title: 'گروه‌های فعال', extra: seasonSquads.length + ' گروه' }),
-        seasonSquads.length ? seasonSquads.map(function(x, i) { return React.createElement(Row, { key: x.id, id: x.id, index: i, icon: 'people-outline', title: x.squad_title, detail: (x.age_band || '') + ' · مربی ' + nameOf(data.coaches.data, x.coach_id, 'display_name'), end: Math.max(0, Number(x.capacity || 0) - countMembers(data, x.id)) + ' جای خالی', onPress: function() { go('SquadDetail', { squadId: x.id }); } }); }) : React.createElement(TextLine, { style: s.small }, 'هنوز گروهی برای این فصل ساخته نشده است.')
+        seasonSquads.length ? seasonSquads.map(function(x, i) { return React.createElement(Row, { key: x.id, id: x.id, index: i, icon: 'people-outline', title: x.squad_title, detail: (x.age_group || '') + ' · مربی ' + nameOf(data.coaches.data, x.coach_id, 'display_name'), end: Math.max(0, Number(x.capacity || 0) - countMembers(data, x.id)) + ' جای خالی', onPress: function() { go('SquadDetail', { squadId: x.id }); } }); }) : React.createElement(TextLine, { style: s.small }, 'هنوز گروهی برای این فصل ساخته نشده است.')
       );
     } else if (type === 'NewSquad') {
       header = React.createElement(Header, { title: 'گروه جدید', back });
@@ -398,7 +398,7 @@ const make = function(type) {
       footer = busy ? 'در حال ذخیره...' : 'ثبت گروه';
       onFooter = function() {
         if (!title.trim() || !age.trim() || !seasonId || !Number(capacity)) { setFormError('نام، ردهٔ سنی، فصل و ظرفیت معتبر لازم است.'); return; }
-        submit(insertSquad, { squad_title: title.trim(), age_band: age.trim(), capacity: Number(capacity), season_id: seasonId, coach_id: selectedCoach || null }, 'Squads');
+        submit(insertSquad, { squad_title: title.trim(), age_group: age.trim(), capacity: Number(capacity), season_id: seasonId, coach_id: selectedCoach || null }, 'Squads');
       };
     } else if (type === 'Applications') {
       header = React.createElement(Header, { title: 'درخواست‌های ثبت‌نام', back, action: 'درخواست جدید', onAction: function() { go('NewApplication'); } });
@@ -461,7 +461,7 @@ const make = function(type) {
       footer = busy ? 'در حال ثبت...' : 'ثبت تخصیص';
       onFooter = function() {
         if (!player || !seasonId || !selectedSquad) { setFormError('بازیکن، فصل و گروه دارای ظرفیت را انتخاب کنید.'); return; }
-        submit(insertEnrollment, { player_id: player.id, season_id: seasonId, squad_id: selectedSquad, membership_status: 'active', started_on: localDay(new Date()) }, 'Players');
+        submit(insertEnrollment, { player_id: player.id, season_id: seasonId, squad_id: selectedSquad, membership_status: 'active' }, 'Players');
       };
     } else if (type === 'PlayerDetail') {
       header = React.createElement(Header, { title: 'پروندهٔ ' + (player ? player.display_name : 'بازیکن'), back });
@@ -485,7 +485,7 @@ const make = function(type) {
           React.createElement(TextLine, { style: s.small }, own.length ? ownPresent + ' حاضر از ' + own.length + ' وضعیت ثبت‌شده' : 'هنوز حضوری ثبت نشده است.')
         ),
         React.createElement(Heading, { title: 'سابقهٔ عضویت' }),
-        history.length ? history.map(function(x, i) { return React.createElement(Row, { key: x.id, id: x.id, index: i, icon: 'time-outline', title: nameOf(data.squads.data, x.squad_id, 'squad_title'), detail: nameOf(data.seasons.data, x.season_id, 'season_title') + ' · از ' + dateText(x.started_on) }); }) : React.createElement(TextLine, { style: s.small }, 'سابقهٔ عضویتی ثبت نشده است.'),
+        history.length ? history.map(function(x, i) { return React.createElement(Row, { key: x.id, id: x.id, index: i, icon: 'time-outline', title: nameOf(data.squads.data, x.squad_id, 'squad_title'), detail: nameOf(data.seasons.data, x.season_id, 'season_title') + ' · ' + dateText(x.created_at) }); }) : React.createElement(TextLine, { style: s.small }, 'سابقهٔ عضویتی ثبت نشده است.'),
         player ? React.createElement(Action, { title: 'تخصیص به گروه', primary: true, style: { marginTop: 20 }, onPress: function() { go('AssignPlayer', { playerId: player.id }); } }) : null
       );
     } else if (type === 'SquadDetail') {
@@ -494,7 +494,7 @@ const make = function(type) {
       const free = squad ? Math.max(0, Number(squad.capacity || 0) - groupPlayers.length) : 0;
       content = React.createElement(View, { componentId: 'squad-detail-content' },
         React.createElement(LinearGradient, { colors: [c.raised, c.card], style: s.raised, componentId: 'squad-hero' },
-          React.createElement(TextLine, { style: s.small }, squad ? squad.age_band : 'ردهٔ سنی ثبت نشده'),
+          React.createElement(TextLine, { style: s.small }, squad ? squad.age_group : 'ردهٔ سنی ثبت نشده'),
           React.createElement(TextLine, { style: s.figure }, String(free)),
           React.createElement(TextLine, { style: s.bodyMuted }, 'جای خالی از ' + (squad ? squad.capacity : 0) + ' نفر'),
           React.createElement(View, { style: { height: 6, backgroundColor: c.border, borderRadius: 9, marginTop: 15 }, componentId: 'squad-capacity-track' }, squad && Number(squad.capacity) > 0 ? React.createElement(View, { style: { width: Math.min(100, 100 * groupPlayers.length / Number(squad.capacity)) + '%', height: 6, borderRadius: 9, backgroundColor: c.lime }, componentId: 'squad-capacity-fill' }) : null),
@@ -589,7 +589,7 @@ const make = function(type) {
         const dt = new Date(parts[0], parts[1] - 1, parts[2], sessionTime.getHours(), sessionTime.getMinutes());
         const clash = data.sessions.data.some(function(x) { return x && x.session_status !== 'cancelled' && x.scheduled_start === dt.toISOString() && (x.squad_id === chosen.id || (selectedVenue && x.venue_id === selectedVenue)); });
         if (clash) { setFormError('برای این گروه یا زمین در همین زمان جلسه‌ای ثبت شده است.'); return; }
-        submit(insertSession, { season_id: chosen.season_id, squad_id: chosen.id, venue_id: selectedVenue || null, session_kind: kind, session_title: title.trim(), scheduled_start: dt.toISOString(), session_status: 'planned' }, 'برنامه');
+        submit(insertSession, { season_id: chosen.season_id, squad_id: chosen.id, venue_id: selectedVenue || null, session_type: kind, session_title: title.trim(), scheduled_start: dt.toISOString(), session_status: 'planned' }, 'Schedule');
       };
     }
     const readFailure = [data.seasons, data.squads, data.coaches, data.venues, data.players, data.enrollments, data.sessions, data.attendance].find(function(q) { return q.error; });
