@@ -47,6 +47,7 @@ const ComponentFunction = function() {
   const MyChildren = require('./screens/MyChildren');
   const MyAbsence = require('./screens/MyAbsence');
   const PlayerSummary = require('./screens/PlayerSummary');
+  const GroupEvaluation = require('./screens/GroupEvaluation');
   const useRole = require('./useRole').useRole;
   const ROLE_LABELS = require('./useRole').ROLE_LABELS;
   // @end:screens
@@ -181,6 +182,7 @@ const ComponentFunction = function() {
         ? React.createElement(React.Fragment, null,
             React.createElement(Stack.Screen, { name: 'MainApp', component: function(navProps) { return React.createElement(TabNavigator, Object.assign({}, navProps, { role: roleInfo.role })); } }),
             React.createElement(Stack.Screen, { name: 'PlayerSummary', component: PlayerSummary, initialParams: { playerId: null } }),
+            React.createElement(Stack.Screen, { name: 'GroupEvaluation', component: GroupEvaluation, initialParams: { sessionId: null } }),
             React.createElement(Stack.Screen, { name: 'Attendance', component: Attendance, initialParams: { sessionId: null } }),
             React.createElement(Stack.Screen, { name: 'ApplicationDetail', component: ApplicationDetail, initialParams: { playerId: null } }),
             React.createElement(Stack.Screen, { name: 'SquadDetail', component: SquadDetail, initialParams: { squadId: null } }),

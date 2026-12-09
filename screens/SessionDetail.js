@@ -78,6 +78,8 @@ const SessionDetail = function(props) {
       ? React.createElement(Text, { style: styles.error }, 'بارگذاری اطلاعات جلسه با خطا روبه‌رو شد.')
       : null,
     session && session.training_plan ? React.createElement(View, { style: styles.card }, React.createElement(Text, { style: styles.text }, 'برنامه: ' + session.training_plan)) : null,
+    React.createElement(TouchableOpacity, { onPress: function() { props.navigation.navigate('GroupEvaluation', { sessionId: sessionId }); }, style: styles.button },
+      React.createElement(Text, { style: styles.buttonText }, 'ارزیابی گروهی بازیکنان این جلسه')),
     error ? React.createElement(Text, { style: styles.error }, error) : null,
     players.length === 0
       ? React.createElement(View, { style: styles.card }, React.createElement(Text, { style: styles.muted }, 'بازیکنی برای این جلسه ثبت نشده است. حضور بازیکنان را ابتدا ثبت کنید.'))

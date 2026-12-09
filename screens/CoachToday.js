@@ -40,7 +40,9 @@ const CoachToday = function(props) {
       React.createElement(Text, { style: styles.text }, next.session_title || 'جلسهٔ تمرین'),
       React.createElement(Text, { style: styles.muted }, next.scheduled_start ? new Date(next.scheduled_start).toLocaleString('fa-IR') : '—'),
       React.createElement(TouchableOpacity, { onPress: function() { props.navigation.navigate('Attendance', { sessionId: next.id }); }, style: styles.button },
-        React.createElement(Text, { style: styles.buttonText }, 'ثبت حضور و ارزیابی'))
+        React.createElement(Text, { style: styles.buttonText }, 'ثبت حضور')),
+      React.createElement(TouchableOpacity, { onPress: function() { props.navigation.navigate('GroupEvaluation', { sessionId: next.id }); }, style: [styles.button, { backgroundColor: tokens.cardColor, borderWidth: 1, borderColor: tokens.primaryColor }] },
+        React.createElement(Text, { style: { color: tokens.primaryColor, fontWeight: '700' } }, 'ارزیابی گروهی بازیکنان'))
     ) : React.createElement(View, { style: styles.card }, React.createElement(Text, { style: styles.empty }, 'جلسهٔ برنامه‌ریزی‌شده‌ای برای گروه‌های شما نیست.')),
     React.createElement(Text, { style: styles.subtitle, style: { marginTop: 20 } }, 'همهٔ جلسات من'),
     mySessions.length ? mySessions.map(function(session) {
