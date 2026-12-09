@@ -36,8 +36,12 @@ const GroupEvaluation = function(props) {
   const evaluationsQuery = dataSource.db.useQuery(['player_evaluations', 'group-eval', sessionId || 'none'],
     sessionId ? dataSource.supabase?.from('player_evaluations').select('*').eq('session_id', sessionId) : null);
   const insertEvaluation = dataSource.db.useInsert('player_evaluations', { associatedQueryKeys: [['player_evaluations']] });
+  const updateSession = dataSource.db.useUpdate('sessions', { associatedQueryKeys: [['sessions']] });
   const [scores, setScores] = React.useState({});
   const [feedbacks, setFeedbacks] = React.useState({});
+  const [sessionNote, setSessionNote] = React.useState(null);
+  const [noteBusy, setNoteBusy] = React.useState(false);
+  const [noteMessage, setNoteMessage] = React.useState('');
   const [busy, setBusy] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const [error, setError] = React.useState('');
@@ -87,12 +91,41 @@ const GroupEvaluation = function(props) {
     });
   };
 
+  const noteValue = sessionNote !== null ? sessionNote : (session && session.session_note || '');
+  const saveNote = function() {
+    if (!sessionId) return;
+    setNoteBusy(true); setNoteMessage('');
+    updateSession.mutate({ id: sessionId, changes: { session_note: noteValue.trim() || null } }).then(function(result) {
+      setNoteBusy(false);
+      if (result && result.error) setError('ثبت یادداشت انجام نشد. دوباره تلاش کنید.');
+      else setNoteMessage('یادداشت جلسه ذخیره شد.');
+    }, function() {
+      setNoteBusy(false);
+      setError('ارتباط برقرار نشد. دوباره تلاش کنید.');
+    });
+  };
+
   return React.createElement(ScrollView, { style: styles.page, contentContainerStyle: { paddingBottom: 40 } },
     React.createElement(Text, { style: styles.title }, 'ارزیابی گروهی جلسه'),
     React.createElement(Text, { style: styles.subtitle }, session ? (session.session_title || 'جلسه') + ' · امتیاز و بازخورد همهٔ بازیکنان حاضر را یکجا ثبت کنید.' : 'جلسه پیدا نشد'),
     loadError ? React.createElement(Text, { style: styles.error }, 'بارگذاری اطلاعات با خطا روبه‌رو شد.') : null,
     message ? React.createElement(Text, { style: { color: tokens.primaryColor, textAlign: 'right', fontWeight: '700', marginBottom: 10 } }, message) : null,
     error ? React.createElement(Text, { style: styles.error }, error) : null,
+    session ? React.createElement(View, { style: styles.card },
+      React.createElement(Text, { style: styles.text }, 'یادداشت کلی جلسه'),
+      React.createElement(Text, { style: styles.muted }, 'آنچه در تمرین اجرا شد و نکات کلی برای جلسات بعد — این یادداشت برای کل جلسه ثبت می‌شود.'),
+      React.createElement(TextInput, {
+        value: noteValue,
+        onChangeText: setSessionNote,
+        multiline: true,
+        placeholder: 'مثلاً تمرین پاس زیر فشار خوب اجرا شد؛ جلسهٔ بعد روی بازی بدون توپ تمرکز کنیم',
+        placeholderTextColor: tokens.textSecondary,
+        style: [styles.input, { minHeight: 90, textAlignVertical: 'top', marginTop: 8 }]
+      }),
+      React.createElement(TouchableOpacity, { onPress: saveNote, disabled: noteBusy, style: [styles.button, { marginTop: 10 }] },
+        React.createElement(Text, { style: styles.buttonText }, noteBusy ? 'در حال ذخیره...' : 'ذخیرهٔ یادداشت جلسه')),
+      noteMessage ? React.createElement(Text, { style: { color: tokens.primaryColor, textAlign: 'right', marginTop: 8, fontWeight: '700' } }, noteMessage) : null
+    ) : null,
     present.length === 0
       ? React.createElement(View, { style: styles.card }, React.createElement(Text, { style: styles.muted }, 'بازیکن حاضری برای این جلسه ثبت نشده است. ابتدا حضور و غیاب را ثبت کنید.'))
       : null,

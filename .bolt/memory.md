@@ -5,7 +5,7 @@
 - **فوتبالیار (FootballYar):** Persian (RTL) football school management web app built with Bolt + Supabase (auth, DB, private PDF storage in `player-reports` bucket).
 - Three roles with distinct scopes:
   - **Manager (مدیر):** full access; manages roles/permissions, seasons, squads, finances, everything.
-  - **Coach (مربی):** sees own squads' sessions, venues, times, present players; records attendance, session completion, evaluations/scores.
+  - **Coach (مربی):** sees own squads' sessions, venues, times, present players; records attendance, session completion, evaluations/scores, and session-level notes.
   - **Parent/Player (والد/بازیکن):** one account per person; views own training info, attendance, published progress reports, payment history/debts; logs absences with reason. PDF reports delivered in-account (not email/SMS).
 - Core areas: player profiles, coach session pages with per-player scoring, attendance tracking, progress evaluations over time, finances (tuition income vs school expenses, reported separately), absence-with-reason, structured PDF reports.
 
@@ -20,7 +20,8 @@
 - Dashboard metrics computed from real app data with defined meanings.
 - PDF report template (agreed direction): player info, report period, sessions & attendance, goals/completed trainings, explained evaluations, strengths, next steps — proposed, not web-verified.
 - `IMAGE:...` placeholders used in pages; may fail to load (known issue).
-- Tab structure now role-based: manager sees full panel (امروز، بازیکنان، برنامه، گزارش‌ها، حساب + مدیریت دسترسی‌ها); coach sees «امروز» (next session of own squads, direct «ثبت حضور و ارزیابی», own sessions list); parent sees «پنل خانواده», «فرزندان» (per-child profile with attendance, published evaluations, financial status/receipts in تومان), «ثبت غیبت» (select child + session, write reason).
+- Tab structure role-based: manager sees full panel (امروز، بازیکنان، برنامه، گزارش‌ها، حساب + مدیریت دسترسی‌ها); coach sees «امروز» with direct «ثبت حضور و ارزیابی»; parent sees «پنل خانواده», «فرزندان», «ثبت غیبت».
+- Group evaluation page layout: session-level note form («یادداشت کلی جلسه») sits above the player list so it stays visible and separate from per-player evaluations.
 
 ## Decisions, constraints & rationale
 
@@ -35,17 +36,18 @@
   4. Sessions, calendar & attendance — training/match sessions, schedule calendar, pitchside quick attendance, low-attendance alert; rebuild training-progress recording model.
   5. Evaluation, progress reports & parent panel — periodic evaluations with trend, structured PDF report.
   6. Finance & management reporting — tuition, payments/receipts, expenses, dashboard metrics, report export.
-- **Phase 2 implemented:** server-side role locking (users can't change own role; manager-verified function). First account may choose any role; later signups locked to "parent"; coach/manager assigned by manager via «مدیریت دسترسی‌ها» (by email). Post-login role selection done; security audit passed (13 tables with RLS).
-- **Role-specific route/page separation now implemented (resolves earlier Phase 2 limitation):** each role sees only its own tabs/pages, server-enforced plus distinct UIs per role.
-- **Absence logging:** new storage for absences with reason, saved under a new security rule — only the linked parent of that child can insert.
+- **Role locking (Phase 2):** server-side; first account may choose any role; later signups locked to "parent"; coach/manager assigned by manager via «مدیریت دسترسی‌ها» (by email). Security audit passed (13 tables with RLS). Role-specific route/page separation implemented per role, server-enforced.
+- **Session general note (new):** `session_note` column on sessions table (migration applied) + «یادداشت کلی جلسه» form at top of group evaluation page; persists per session; RLS — only manager or the squad's coach can write; parents have no access. Rationale: coach captures overall practice points and notes for next sessions.
+- **Absence logging:** storage for absences with reason under its own security rule — only the linked parent of that child can insert.
 - Data model entities (user spec): Organization, User, Role, Permission, GuardianLink, Player, Season, Squad, Enrollment, CoachAssignment, Venue, TrainingPlan, Session, Attendance, Match, EvaluationTemplate, Evaluation, PlayerGoal, Invoice, Payment, Expense, Consent, MedicalNote, Document, Announcement, FollowUp, AuditLog.
-- Existing tables: `guardian_links`, `player_evaluations`, `player_finances`, `player_reports`, `players`, `sessions` (has `training_plan`), `attendance` (has `training_completed`), absences table. Bucket `player-reports` (private, PDF only).
+- Existing tables: `guardian_links`, `player_evaluations`, `player_finances`, `player_reports`, `players`, `sessions` (has `training_plan`, now `session_note`), `attendance` (has `training_completed`), absences table. Bucket `player-reports` (private, PDF only).
 - `TESTER_GUIDE.md` (English) at project root; no test account — tester signs up fresh.
 - Migration lesson: apply migrations in transactions; qualify ambiguous `id` in RLS policies.
-- App uses shared `Pages.js` engine for many screens; resolved earlier issues: separate `NewSession` file created, and form column names aligned with DB (`start_date/end_date`, `age_group`, `scheduled_start`, `session_type`).
+- Shared `Pages.js` engine for many screens; resolved earlier issues: separate `NewSession` file, form column names aligned with DB (`start_date/end_date`, `age_group`, `scheduled_start`, `session_type`).
 
 ## Open questions & assumptions
 
 - Training-progress model rebuild planned (Phase 4), inspired by best-in-market football school apps (specific inspiration not chosen).
 - Outbound PDF delivery to parent contact info may come later; current decision is in-account delivery.
 - No test account credentials yet; may need adding to `TESTER_GUIDE.md`.
+- Whether session notes should surface anywhere beyond the group evaluation page (e.g., manager views, PDF reports) not yet decided.
