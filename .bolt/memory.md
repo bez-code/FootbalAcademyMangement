@@ -22,6 +22,7 @@
 - `IMAGE:...` placeholders used in pages; may fail to load (known issue).
 - Tab structure role-based: manager sees full panel (امروز، بازیکنان، برنامه، گزارش‌ها، حساب + مدیریت دسترسی‌ها); coach sees «امروز» with direct «ثبت حضور و ارزیابی»; parent sees «پنل خانواده», «فرزندان», «ثبت غیبت».
 - Group evaluation page layout: session-level note form («یادداشت کلی جلسه») sits above the player list so it stays visible and separate from per-player evaluations.
+- Coach-note display pattern: card titled «نکات تمرین مربی» (parent child profile) / «نکات کلی جلسات تمرین» (manager/coach player detail), showing up to 10 most recent notes with session name + Jalali date; empty state «هنوز یادداشتی ثبت نشده». Placed after the evaluations card in PlayerDetail.
 
 ## Decisions, constraints & rationale
 
@@ -37,10 +38,11 @@
   5. Evaluation, progress reports & parent panel — periodic evaluations with trend, structured PDF report.
   6. Finance & management reporting — tuition, payments/receipts, expenses, dashboard metrics, report export.
 - **Role locking (Phase 2):** server-side; first account may choose any role; later signups locked to "parent"; coach/manager assigned by manager via «مدیریت دسترسی‌ها» (by email). Security audit passed (13 tables with RLS). Role-specific route/page separation implemented per role, server-enforced.
-- **Session general note (new):** `session_note` column on sessions table (migration applied) + «یادداشت کلی جلسه» form at top of group evaluation page; persists per session; RLS — only manager or the squad's coach can write; parents have no access. Rationale: coach captures overall practice points and notes for next sessions.
+- **Session general note:** `session_note` column on sessions table (migration applied) + «یادداشت کلی جلسه» form at top of group evaluation page; persists per session; RLS — only manager or the squad's coach can write; parents read-only for their linked child's sessions. Rationale: coach captures overall practice points and notes for next sessions.
+- **Session notes visible to parents (done):** notes now shown in parent child profile and player detail (manager/coach view); server-side access enforced (parent only reads linked child's sessions).
 - **Absence logging:** storage for absences with reason under its own security rule — only the linked parent of that child can insert.
 - Data model entities (user spec): Organization, User, Role, Permission, GuardianLink, Player, Season, Squad, Enrollment, CoachAssignment, Venue, TrainingPlan, Session, Attendance, Match, EvaluationTemplate, Evaluation, PlayerGoal, Invoice, Payment, Expense, Consent, MedicalNote, Document, Announcement, FollowUp, AuditLog.
-- Existing tables: `guardian_links`, `player_evaluations`, `player_finances`, `player_reports`, `players`, `sessions` (has `training_plan`, now `session_note`), `attendance` (has `training_completed`), absences table. Bucket `player-reports` (private, PDF only).
+- Existing tables: `guardian_links`, `player_evaluations`, `player_finances`, `player_reports`, `players`, `sessions` (has `training_plan`, `session_note`), `attendance` (has `training_completed`), absences table. Bucket `player-reports` (private, PDF only).
 - `TESTER_GUIDE.md` (English) at project root; no test account — tester signs up fresh.
 - Migration lesson: apply migrations in transactions; qualify ambiguous `id` in RLS policies.
 - Shared `Pages.js` engine for many screens; resolved earlier issues: separate `NewSession` file, form column names aligned with DB (`start_date/end_date`, `age_group`, `scheduled_start`, `session_type`).
@@ -50,4 +52,4 @@
 - Training-progress model rebuild planned (Phase 4), inspired by best-in-market football school apps (specific inspiration not chosen).
 - Outbound PDF delivery to parent contact info may come later; current decision is in-account delivery.
 - No test account credentials yet; may need adding to `TESTER_GUIDE.md`.
-- Whether session notes should surface anywhere beyond the group evaluation page (e.g., manager views, PDF reports) not yet decided.
+- Whether session notes should also appear in PDF reports not yet decided (parent panel + player detail now done).
