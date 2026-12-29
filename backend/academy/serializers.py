@@ -233,3 +233,24 @@ class FeedPostSerializer(serializers.ModelSerializer):
         if value and not value.lower().startswith(("https://", "http://")):
             raise serializers.ValidationError("پیوند باید با http یا https شروع شود.")
         return value
+
+
+from .models import ClubExpense
+from .finance import record_expense
+
+
+class ClubExpenseSerializer(serializers.ModelSerializer):
+    branch_name = serializers.CharField(source="branch.name", read_only=True, default="")
+    coach_name = serializers.CharField(source="coach.name", read_only=True, default="")
+
+    class Meta:
+        model = ClubExpense
+        fields = ["id", "club", "branch", "coach", "branch_name", "coach_name", "title",
+                  "category", "amount", "paid_on", "reference", "created_at"]
+        read_only_fields = ["created_at"]
+
+    def create(self, validated_data):
+        try:
+            return record_expense(**validated_data)
+        except FinanceError as exc:
+            raise serializers.ValidationError(str(exc)) from exc

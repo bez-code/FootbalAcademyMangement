@@ -79,7 +79,7 @@ footer { margin-top: 22px; font-size: 11px; color: #809294; } footer span { padd
 @media(max-width: 1050px) { .sidebar { width: 200px; } .content { padding: 25px 22px; } .topbar { padding: 0 22px; } .stats { grid-template-columns: repeat(2,1fr); } }
 @media(max-width: 700px) { .shell { display: block; } .sidebar { position: static; width: 100%; height: auto; min-height: 0; padding: 13px; } .brand { padding: 0 0 12px; } .brand-mark { width: 36px; height: 36px; border-radius: 11px; } .brand strong { font-size: 19px; } .nav-caption,.side-bottom { display: none; } nav { display: flex; overflow-x: auto; margin-top: 10px; } .nav-item { flex-shrink: 0; padding: 9px; font-size: 12px; gap: 5px; } .nav-item svg { width: 16px; height: 16px; } .topbar { height: 45px; padding: 0 14px; } .date { font-size: 10px; } .content { padding: 20px 13px; } .heading { align-items: flex-start; } .primary { padding: 10px; font-size: 12px; } .hero { padding: 18px; } .pitch { width: 30%; } .stat { padding: 12px; gap: 8px; } .stat-icon { width: 32px; height: 32px; } th,td { padding: 10px 12px; } }
 .finance-panel { margin-bottom: 20px; }
-.finance-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; padding: 0 22px 20px; }
+.finance-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,1fr)); gap: 12px; padding: 0 22px 20px; }
 .finance-grid > div { background: #f2f7f4; border-radius: 12px; padding: 13px; }
 .finance-grid span, .finance-grid strong { display: block; }
 .finance-grid span { color: #647a7d; font-size: 12px; margin-bottom: 7px; }

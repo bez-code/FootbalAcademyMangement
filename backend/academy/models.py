@@ -189,3 +189,15 @@ class FeedPost(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     published_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ClubExpense(models.Model):
+    club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="expenses")
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, null=True, blank=True, related_name="expenses")
+    coach = models.ForeignKey(Coach, on_delete=models.PROTECT, null=True, blank=True, related_name="expenses")
+    title = models.CharField(max_length=150)
+    category = models.CharField(max_length=80)
+    amount = models.PositiveBigIntegerField(help_text="Toman")
+    paid_on = models.DateField()
+    reference = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

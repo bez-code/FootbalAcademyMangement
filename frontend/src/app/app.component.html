@@ -85,12 +85,14 @@
         </section>
         @if (finance; as f) {
           <section class="panel finance-panel">
-            <div class="panel-heading"><div><h2>خلاصه مالی</h2><p>مجموع مطالبات و پرداخت‌های ثبت‌شده · تومان</p></div>
-              <button class="text-button" (click)="go('invoices')">مطالبات ←</button></div>
+            <div class="panel-heading"><div><h2>خلاصه مالی</h2><p>مطالبات، دریافت شهریه و هزینه‌های ثبت‌شده · تومان</p></div>
+              <button class="text-button" (click)="go('expenses')">هزینه‌ها ←</button></div>
             <div class="finance-grid">
               <div><span>مطالبات</span><strong>{{number(f.invoiced)}}</strong></div>
               <div><span>پرداخت‌شده</span><strong>{{number(f.paid)}}</strong></div>
-              <div><span>مانده</span><strong>{{number(f.outstanding)}}</strong></div>
+              <div><span>مانده مطالبات</span><strong>{{number(f.outstanding)}}</strong></div>
+              <div><span>هزینه‌ها</span><strong>{{number(f.expenses)}}</strong></div>
+              <div><span>دریافت شهریه منهای هزینه</span><strong>{{number(f.tuition_net)}}</strong></div>
             </div>
           </section>
         }
@@ -140,7 +142,8 @@
         @for (f of fields[modal]; track f.key) {
           <label class="field"><span>{{f.label}} @if (f.optional) { <small>اختیاری</small> }</span>
             @if (f.type === 'select') {
-              <select [name]="f.key" [(ngModel)]="form[f.key]">
+              <select [name]="f.key" [(ngModel)]="form[f.key]"
+                (ngModelChange)="f.key === 'club' && expenseClubChanged()">
                 <option [ngValue]="undefined">انتخاب کنید</option>
                 @for (opt of options(f); track opt.value) { <option [ngValue]="opt.value">{{opt.label}}</option> }
               </select>

@@ -33,3 +33,15 @@ def record_payment(*, invoice_id, amount, paid_on, reference=""):
     if amount > invoice.total_amount - paid:
         raise FinanceError("مبلغ پرداخت از مانده مطالبه بیشتر است.")
     return Payment.objects.create(invoice=invoice, amount=amount, paid_on=paid_on, reference=reference)
+
+
+@transaction.atomic
+def record_expense(*, club, amount, branch=None, coach=None, **fields):
+    from .models import ClubExpense
+    if amount <= 0:
+        raise FinanceError("مبلغ هزینه باید بیشتر از صفر باشد.")
+    if branch and branch.club_id != club.id:
+        raise FinanceError("شعبه باید متعلق به همین باشگاه باشد.")
+    if coach and coach.club_id != club.id:
+        raise FinanceError("مربی باید متعلق به همین باشگاه باشد.")
+    return ClubExpense.objects.create(club=club, branch=branch, coach=coach, amount=amount, **fields)

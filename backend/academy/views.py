@@ -78,15 +78,19 @@ def finance_summary(request):
     club_id = request.query_params.get("club")
     invoices = Invoice.objects.all()
     payments = Payment.objects.all()
+    expenses = ClubExpense.objects.all()
     if club_id:
         if not club_id.isdecimal() or not Club.objects.filter(pk=club_id).exists():
             return Response({"detail": "باشگاه معتبر نیست."}, status=400)
         invoices = invoices.filter(player__club_id=club_id)
         payments = payments.filter(invoice__player__club_id=club_id)
+        expenses = expenses.filter(club_id=club_id)
     net = ExpressionWrapper(F("unit_amount") * F("quantity") - F("discount"), output_field=BigIntegerField())
     total = invoices.aggregate(total=Sum(net, default=0))["total"]
     paid = payments.aggregate(total=Sum("amount", default=0))["total"]
-    return Response({"invoiced": total, "paid": paid, "outstanding": total - paid, "unit": "toman"})
+    spent = expenses.aggregate(total=Sum("amount", default=0))["total"]
+    return Response({"invoiced": total, "paid": paid, "outstanding": total - paid,
+                     "expenses": spent, "tuition_net": paid - spent, "unit": "toman"})
 
 
 from rest_framework.decorators import action
@@ -187,3 +191,12 @@ def team_feed(request):
         return Response({"detail": "تیم معتبر انتخاب کنید."}, status=400)
     posts = FeedPost.objects.filter(teams__id=team, status=FeedPost.Status.PUBLISHED).order_by("-published_at", "-id")
     return Response(FeedPostSerializer(posts, many=True).data)
+
+
+from .models import ClubExpense
+from .serializers import ClubExpenseSerializer
+
+
+class ClubExpenseViewSet(ListCreateViewSet):
+    queryset = ClubExpense.objects.select_related("club", "branch", "coach").order_by("-paid_on", "-id")
+    serializer_class = ClubExpenseSerializer

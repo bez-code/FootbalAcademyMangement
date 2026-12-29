@@ -8,7 +8,7 @@ import { Report, ReportDetailComponent } from './report-detail.component';
 import { FamilyPreviewComponent } from './family-preview.component';
 import { FeedComponent } from './feed.component';
 
-type Resource = 'clubs' | 'branches' | 'seasons' | 'teams' | 'players' | 'memberships' | 'fee-plans' | 'invoices' | 'payments' | 'coaches' | 'training-sessions' | 'evaluations' | 'progress-reports';
+type Resource = 'clubs' | 'branches' | 'seasons' | 'teams' | 'players' | 'memberships' | 'fee-plans' | 'invoices' | 'payments' | 'coaches' | 'training-sessions' | 'evaluations' | 'progress-reports' | 'expenses';
 type Page = 'dashboard' | 'family' | 'feed' | Resource;
 type Row = Record<string, any>;
 type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select'; options?: Resource | 'kind' | 'feeKind'; optional?: boolean; min?: number };
@@ -22,8 +22,8 @@ type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-loc
 })
 export class AppComponent implements OnInit {
   page: Page = 'dashboard';
-  resources: Resource[] = ['clubs', 'branches', 'seasons', 'teams', 'players', 'memberships', 'fee-plans', 'invoices', 'payments', 'coaches', 'training-sessions', 'evaluations', 'progress-reports'];
-  data: Record<Resource, Row[]> = { clubs: [], branches: [], seasons: [], teams: [], players: [], memberships: [], 'fee-plans': [], invoices: [], payments: [], coaches: [], 'training-sessions': [], evaluations: [], 'progress-reports': [] };
+  resources: Resource[] = ['clubs', 'branches', 'seasons', 'teams', 'players', 'memberships', 'fee-plans', 'invoices', 'payments', 'coaches', 'training-sessions', 'evaluations', 'progress-reports', 'expenses'];
+  data: Record<Resource, Row[]> = { clubs: [], branches: [], seasons: [], teams: [], players: [], memberships: [], 'fee-plans': [], invoices: [], payments: [], coaches: [], 'training-sessions': [], evaluations: [], 'progress-reports': [], expenses: [] };
   nav: {id: Page; label: string; icon: string}[] = [
     {id:'dashboard', label:'داشبورد', icon:'grid'},
     {id:'players', label:'بازیکنان', icon:'users'},
@@ -38,12 +38,17 @@ export class AppComponent implements OnInit {
     {id:'fee-plans', label:'الگوهای شهریه', icon:'calendar'},
     {id:'invoices', label:'مطالبات شهریه', icon:'grid'},
     {id:'payments', label:'پرداخت‌ها', icon:'link'},
+    {id:'expenses', label:'هزینه‌های باشگاه', icon:'grid'},
     {id:'branches', label:'شعبه‌ها', icon:'building'},
     {id:'seasons', label:'فصل‌های ورزشی', icon:'calendar'},
     {id:'clubs', label:'باشگاه‌ها', icon:'building'}
   ];
-  labels: Record<Resource, string> = {clubs:'باشگاه', branches:'شعبه', seasons:'فصل', teams:'تیم', players:'بازیکن', memberships:'عضویت', 'fee-plans':'الگوی شهریه', invoices:'مطالبه', payments:'پرداخت', coaches:'مربی', 'training-sessions':'جلسه تمرینی', evaluations:'ارزیابی', 'progress-reports':'گزارش پیشرفت'};
+  labels: Record<Resource, string> = {clubs:'باشگاه', branches:'شعبه', seasons:'فصل', teams:'تیم', players:'بازیکن', memberships:'عضویت', 'fee-plans':'الگوی شهریه', invoices:'مطالبه', payments:'پرداخت', coaches:'مربی', 'training-sessions':'جلسه تمرینی', evaluations:'ارزیابی', 'progress-reports':'گزارش پیشرفت', expenses:'هزینه'};
   fields: Record<Resource, Field[]> = {
+    expenses: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'title',label:'عنوان هزینه',type:'text'},
+      {key:'category',label:'دسته هزینه',type:'text'},{key:'amount',label:'مبلغ (تومان)',type:'number'},
+      {key:'paid_on',label:'تاریخ پرداخت',type:'date'},{key:'branch',label:'شعبه',type:'select',options:'branches',optional:true},
+      {key:'coach',label:'مربی',type:'select',options:'coaches',optional:true},{key:'reference',label:'شناسه رسید',type:'text',optional:true}],
     evaluations: [{key:'session',label:'جلسه',type:'select',options:'training-sessions'},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'technical',label:'فنی از ۵',type:'number'},{key:'tactical',label:'تاکتیکی از ۵',type:'number'},{key:'physical',label:'جسمانی از ۵',type:'number'},{key:'teamwork',label:'همکاری از ۵',type:'number'},{key:'feedback',label:'بازخورد مربی',type:'text',optional:true}],
     'progress-reports': [{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'strengths',label:'نقاط قوت',type:'text',optional:true},{key:'next_steps',label:'گام بعدی',type:'text',optional:true}],
     coaches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام مربی',type:'text'}],
@@ -68,7 +73,7 @@ export class AppComponent implements OnInit {
   error = '';
   formError = '';
   notice = '';
-  finance: {invoiced:number; paid:number; outstanding:number} | null = null;
+  finance: {invoiced:number; paid:number; outstanding:number; expenses:number; tuition_net:number} | null = null;
   private api = '/api/';
   constructor(private http: HttpClient) {}
   ngOnInit() { this.load(); }
@@ -83,7 +88,7 @@ export class AppComponent implements OnInit {
   }
   loadFinanceSummary(club: number) {
     this.finance = null;
-    this.http.get<{invoiced:number; paid:number; outstanding:number}>(this.api + 'finance-summary/' + (club ? '?club=' + club : ''))
+    this.http.get<{invoiced:number; paid:number; outstanding:number; expenses:number; tuition_net:number}>(this.api + 'finance-summary/' + (club ? '?club=' + club : ''))
       .subscribe({next: value => { if (club === this.selectedClub) this.finance = value; }, error: () => { this.finance = null; }});
   }
   openReport(row: Row) { this.selectedReport = row as Report; }
@@ -138,6 +143,11 @@ export class AppComponent implements OnInit {
     if (r === 'evaluations') for (const key of ['technical','tactical','physical','teamwork']) this.form[key] = 3;
     if (r === 'invoices') { this.form['quantity'] = 1; this.form['discount'] = 0; }
   }
+  expenseClubChanged() {
+    if (this.modal === 'expenses') {
+      delete this.form['branch']; delete this.form['coach'];
+    }
+  }
   options(f: Field): {value: string | number; label: string}[] {
     if (f.options === 'feeKind') return [{value:'monthly',label:'ماهانه'},{value:'sessions',label:'بسته جلسات'},{value:'custom',label:'توافقی'}];
     if (f.options === 'invoices') return this.rows('invoices').filter(x => x['balance'] > 0).map(x => ({
@@ -145,7 +155,11 @@ export class AppComponent implements OnInit {
     }));
     if (f.options === 'kind') return [{value:'primary',label:'اصلی'},{value:'guest',label:'مهمان'}];
     if (!f.options) return [];
-    return this.rows(f.options).map(x => ({value:x['id'],label:x['name'] || x['full_name'] || x['title']}));
+    let rows = this.rows(f.options);
+    if (this.modal === 'expenses' && (f.key === 'branch' || f.key === 'coach')) {
+      rows = rows.filter(x => x['club'] === this.form['club']);
+    }
+    return rows.map(x => ({value:x['id'],label:x['name'] || x['full_name'] || x['title']}));
   }
   save() {
     if (!this.modal || this.saving) return;
@@ -174,6 +188,7 @@ export class AppComponent implements OnInit {
     if (['technical','tactical','physical','teamwork'].includes(col)) return this.number(row[col]);
     if (col === 'starts_at' && row[col]) return new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Tehran'}).format(new Date(row[col]));
     if (col === 'duration_minutes') return this.number(row[col]) + ' دقیقه';
+    if (col === 'branch_name' || col === 'coach_name') return String(row[col] || '—');
     if (col === 'club') return this.nameOf('clubs', row[col]);
     if (col === 'branch') return this.nameOf('branches', row[col]);
     if (col === 'season') return this.nameOf('seasons', row[col]);
@@ -191,6 +206,8 @@ export class AppComponent implements OnInit {
     return String(row[col] ?? '—');
   }
   columns: Record<Resource, {key:string; label:string}[]> = {
+    expenses: [{key:'title',label:'عنوان'},{key:'category',label:'دسته'},{key:'amount',label:'مبلغ'},
+      {key:'paid_on',label:'تاریخ'},{key:'branch_name',label:'شعبه'},{key:'coach_name',label:'مربی'},{key:'club',label:'باشگاه'}],
     evaluations: [{key:'player_name',label:'بازیکن'},{key:'session_title',label:'جلسه'},{key:'technical',label:'فنی'},{key:'tactical',label:'تاکتیکی'},{key:'physical',label:'جسمانی'},{key:'teamwork',label:'همکاری'}],
     'progress-reports': [{key:'player_name',label:'بازیکن'},{key:'period_start',label:'شروع دوره'},{key:'period_end',label:'پایان دوره'},{key:'status',label:'وضعیت'}],
     coaches: [{key:'name',label:'نام مربی'},{key:'club',label:'باشگاه'}],

@@ -2,8 +2,8 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment, Coach, TrainingSession, PlayerEvaluation, ProgressReport, FeedPost
-from academy.finance import create_invoice, record_payment
+from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment, Coach, TrainingSession, PlayerEvaluation, ProgressReport, FeedPost, ClubExpense
+from academy.finance import create_invoice, record_payment, record_expense
 from academy.training import record_attendance
 from academy.progress import create_evaluation, create_report, publish_report
 from academy.feed import create_post, publish_post
@@ -78,4 +78,7 @@ class Command(BaseCommand):
         if not FeedPost.objects.filter(club=club, title="مرور کنترل توپ").exists():
             create_post(club=club, coach=coach, teams=[teams[2]], title="مرور کنترل توپ",
                 body="نکات تمرین جلسه بعد را مرور کنید.")
+        if not ClubExpense.objects.filter(club=club, title="خرید توپ تمرینی نمونه").exists():
+            record_expense(club=club, branch=north, title="خرید توپ تمرینی نمونه",
+                category="تجهیزات", amount=450000, paid_on=date(2026, 4, 5))
         self.stdout.write("Fictional demo data is ready.")
