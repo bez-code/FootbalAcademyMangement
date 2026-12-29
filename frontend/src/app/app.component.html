@@ -108,9 +108,12 @@
           <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(rows(currentResource).length)}} رکورد</p></div></div>
           <div class="table-wrap"><table><thead><tr>
             @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
+            @if (page === 'training-sessions') { <th>حضور و غیاب</th> }
           </tr></thead><tbody>
             @for (row of rows(currentResource); track row['id']) {
-              <tr>@for (col of columns[currentResource]; track col.key) { <td>{{display(currentResource, row, col.key)}}</td> }</tr>
+              <tr>@for (col of columns[currentResource]; track col.key) { <td>{{display(currentResource, row, col.key)}}</td> }
+                @if (page === 'training-sessions') { <td><button class="text-button" (click)="attendanceSession = row">ثبت حضور</button></td> }
+              </tr>
             } @empty { <tr><td class="empty" [attr.colspan]="columns[currentResource].length">هنوز اطلاعاتی ثبت نشده است.</td></tr> }
           </tbody></table></div>
         </section>
@@ -133,7 +136,7 @@
                 @for (opt of options(f); track opt.value) { <option [ngValue]="opt.value">{{opt.label}}</option> }
               </select>
             } @else {
-              <input [name]="f.key" [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? (f.min ?? 1) : null" [attr.dir]="f.type === 'date' ? 'ltr' : 'auto'">
+              <input [name]="f.key" [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? (f.min ?? 1) : null" [attr.dir]="f.type === 'date' || f.type === 'datetime-local' ? 'ltr' : 'auto'">
             }
           </label>
         }
@@ -143,4 +146,9 @@
       </form>
     </section>
   </div>
+}
+
+@if (attendanceSession; as session) {
+  <app-attendance [sessionId]="session['id']" [title]="session['title']"
+    (closed)="attendanceSession = null" (saved)="attendanceSession = null; notice = 'حضور ثبت شد.'" />
 }

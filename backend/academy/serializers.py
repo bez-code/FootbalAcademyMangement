@@ -119,3 +119,47 @@ class PaymentSerializer(serializers.ModelSerializer):
             return record_payment(invoice_id=invoice.pk, **validated_data)
         except FinanceError as exc:
             raise serializers.ValidationError(str(exc)) from exc
+
+
+from .models import Coach, TrainingSession, AttendanceStatus
+from .training import TrainingError, record_attendance
+
+
+class CoachSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Coach
+        fields = ["id", "club", "name"]
+
+
+class TrainingSessionSerializer(serializers.ModelSerializer):
+    team_name = serializers.CharField(source="team.name", read_only=True)
+    coach_name = serializers.CharField(source="coach.name", read_only=True)
+
+    class Meta:
+        model = TrainingSession
+        fields = ["id", "team", "coach", "title", "starts_at", "duration_minutes", "training_plan",
+                  "coach_status", "team_name", "coach_name"]
+        read_only_fields = ["coach_status"]
+
+    def validate(self, attrs):
+        if attrs["team"].branch.club_id != attrs["coach"].club_id:
+            raise serializers.ValidationError("تیم و مربی باید متعلق به یک باشگاه باشند.")
+        if attrs.get("duration_minutes", 60) < 1:
+            raise serializers.ValidationError("مدت جلسه باید بیشتر از صفر باشد.")
+        return attrs
+
+
+class AttendanceEntrySerializer(serializers.Serializer):
+    player = serializers.IntegerField(min_value=1)
+    status = serializers.ChoiceField(choices=AttendanceStatus.choices)
+
+
+class AttendanceBatchSerializer(serializers.Serializer):
+    entries = AttendanceEntrySerializer(many=True)
+    coach_status = serializers.ChoiceField(choices=["", *AttendanceStatus.values], required=False, allow_blank=True)
+
+    def save(self, **kwargs):
+        try:
+            return record_attendance(session_id=kwargs["session_id"], **self.validated_data)
+        except TrainingError as exc:
+            raise serializers.ValidationError(str(exc)) from exc

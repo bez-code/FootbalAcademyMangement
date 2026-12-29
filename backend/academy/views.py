@@ -87,3 +87,29 @@ def finance_summary(request):
     total = invoices.aggregate(total=Sum(net, default=0))["total"]
     paid = payments.aggregate(total=Sum("amount", default=0))["total"]
     return Response({"invoiced": total, "paid": paid, "outstanding": total - paid, "unit": "toman"})
+
+
+from rest_framework.decorators import action
+from .models import Coach, TrainingSession
+from .serializers import CoachSerializer, TrainingSessionSerializer, AttendanceBatchSerializer
+from .training import attendance_roster
+
+
+class CoachViewSet(ListCreateViewSet):
+    queryset = Coach.objects.order_by("id")
+    serializer_class = CoachSerializer
+
+
+class TrainingSessionViewSet(ListCreateViewSet):
+    queryset = TrainingSession.objects.select_related("team", "coach").order_by("-starts_at", "-id")
+    serializer_class = TrainingSessionSerializer
+
+    @action(detail=True, methods=["get", "post"], url_path="attendance")
+    def attendance(self, request, pk=None):
+        session = self.get_object()
+        if request.method == "POST":
+            serializer = AttendanceBatchSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            session = serializer.save(session_id=session.id)
+        return Response({"session": session.id, "coach_status": session.coach_status,
+                         "players": attendance_roster(session)})

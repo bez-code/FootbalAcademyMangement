@@ -106,3 +106,36 @@ class Payment(models.Model):
     paid_on = models.DateField()
     reference = models.CharField(max_length=100, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class Coach(models.Model):
+    club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="coaches")
+    name = models.CharField(max_length=150)
+
+
+class AttendanceStatus(models.TextChoices):
+    PRESENT = "present", "Present"
+    LATE = "late", "Late"
+    ABSENT = "absent", "Absent"
+    EXCUSED = "excused", "Excused"
+
+
+class TrainingSession(models.Model):
+    team = models.ForeignKey(Team, on_delete=models.PROTECT, related_name="training_sessions")
+    coach = models.ForeignKey(Coach, on_delete=models.PROTECT, related_name="training_sessions")
+    title = models.CharField(max_length=150)
+    starts_at = models.DateTimeField()
+    duration_minutes = models.PositiveSmallIntegerField(default=60)
+    training_plan = models.TextField(blank=True)
+    coach_status = models.CharField(max_length=12, choices=AttendanceStatus.choices, blank=True)
+
+
+class Attendance(models.Model):
+    session = models.ForeignKey(TrainingSession, on_delete=models.PROTECT, related_name="attendance")
+    player = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="attendance")
+    status = models.CharField(max_length=12, choices=AttendanceStatus.choices)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["session", "player"], name="unique_session_player_attendance")
+        ]

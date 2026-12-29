@@ -1,8 +1,10 @@
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment
+from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment, Coach, TrainingSession
 from academy.finance import create_invoice, record_payment
+from academy.training import record_attendance
 
 
 class Command(BaseCommand):
@@ -46,4 +48,13 @@ class Command(BaseCommand):
                     period_end=date(2026, 4, 30), discount=300000 if i == 0 else 0)
                 record_payment(invoice_id=invoice.id, amount=800000 if i == 0 else 1500000,
                     paid_on=date(2026, 4, 2), reference="رسید نمونه")
+        coach, _ = Coach.objects.get_or_create(club=club, name="مربی آزمایشی سپهر")
+        session, created = TrainingSession.objects.get_or_create(
+            team=teams[0], title="تمرین پاس و کنترل",
+            starts_at=datetime(2026, 4, 10, 16, 0, tzinfo=ZoneInfo("Asia/Tehran")),
+            defaults={"coach": coach, "duration_minutes": 60, "training_plan": "گرم کردن، پاس دونفره و بازی کوتاه"})
+        if created:
+            first = Player.objects.get(club=club, full_name=names[0])
+            record_attendance(session_id=session.id, entries=[{"player": first.id, "status": "present"}],
+                              coach_status="present")
         self.stdout.write("Fictional demo data is ready.")
