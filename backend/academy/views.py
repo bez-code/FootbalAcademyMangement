@@ -200,3 +200,19 @@ from .serializers import ClubExpenseSerializer
 class ClubExpenseViewSet(ListCreateViewSet):
     queryset = ClubExpense.objects.select_related("club", "branch", "coach").order_by("-paid_on", "-id")
     serializer_class = ClubExpenseSerializer
+
+
+from .models import NotificationBatch
+from .serializers import NotificationBatchSerializer
+from .notifications import simulate_batch
+
+
+class NotificationBatchViewSet(ListCreateViewSet):
+    queryset = NotificationBatch.objects.prefetch_related("teams", "messages__player").order_by("-id")
+    serializer_class = NotificationBatchSerializer
+
+    @action(detail=True, methods=["post"])
+    def simulate(self, request, pk=None):
+        batch = self.get_object()
+        simulate_batch(batch.id)
+        return Response(self.get_serializer(self.get_object()).data)

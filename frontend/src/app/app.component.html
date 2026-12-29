@@ -39,7 +39,7 @@
           <h1>{{page === 'dashboard' ? 'داشبورد باشگاه' : title}}</h1>
           <p>{{page === 'dashboard' ? 'نمای کلی اعضا، تیم‌ها و شعبه‌های آکادمی' : 'مشاهده و ثبت اطلاعات ' + title}}</p>
         </div>
-        @if (page !== 'family' && page !== 'feed') {
+        @if (page !== 'family' && page !== 'feed' && page !== 'notifications') {
         <button class="primary" (click)="open(page === 'dashboard' ? 'players' : currentResource)">
           <svg><use href="#i-plus"/></svg>{{page === 'dashboard' ? 'ثبت بازیکن' : 'ثبت ' + labels[currentResource]}}
         </button>
@@ -110,6 +110,8 @@
       } @else if (!loading && page === 'feed') {
         <app-feed [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams"
           [coaches]="data.coaches" [sessions]="data['training-sessions']" [selectedClub]="selectedClub" />
+      } @else if (!loading && page === 'notifications') {
+        <app-notifications [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams" [selectedClub]="selectedClub" />
       } @else if (!loading && page === 'family') {
         <app-family-preview [players]="rows('players')" />
       } @else if (!loading) {

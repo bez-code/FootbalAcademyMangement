@@ -254,3 +254,31 @@ class ClubExpenseSerializer(serializers.ModelSerializer):
             return record_expense(**validated_data)
         except FinanceError as exc:
             raise serializers.ValidationError(str(exc)) from exc
+
+
+from .models import NotificationBatch, NotificationMessage
+from .notifications import NotificationError, queue_batch
+
+
+class NotificationMessageSerializer(serializers.ModelSerializer):
+    player_name = serializers.CharField(source="player.full_name", read_only=True)
+
+    class Meta:
+        model = NotificationMessage
+        fields = ["id", "player", "player_name", "status", "processed_at"]
+
+
+class NotificationBatchSerializer(serializers.ModelSerializer):
+    messages = NotificationMessageSerializer(many=True, read_only=True)
+    team_names = serializers.SlugRelatedField(source="teams", slug_field="name", many=True, read_only=True)
+
+    class Meta:
+        model = NotificationBatch
+        fields = ["id", "club", "teams", "team_names", "channel", "title", "body", "messages", "created_at"]
+        read_only_fields = ["created_at"]
+
+    def create(self, validated_data):
+        try:
+            return queue_batch(**validated_data)
+        except NotificationError as exc:
+            raise serializers.ValidationError(str(exc)) from exc

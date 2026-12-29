@@ -201,3 +201,32 @@ class ClubExpense(models.Model):
     paid_on = models.DateField()
     reference = models.CharField(max_length=100, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class NotificationBatch(models.Model):
+    class Channel(models.TextChoices):
+        SMS = "sms", "SMS"
+        EMAIL = "email", "Email"
+
+    club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="notification_batches")
+    teams = models.ManyToManyField(Team, related_name="notification_batches")
+    channel = models.CharField(max_length=8, choices=Channel.choices)
+    title = models.CharField(max_length=150)
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class NotificationMessage(models.Model):
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        SIMULATED = "simulated", "Simulated"
+
+    batch = models.ForeignKey(NotificationBatch, on_delete=models.PROTECT, related_name="messages")
+    player = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="notification_messages")
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.QUEUED)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["batch", "player"], name="unique_notification_batch_player")
+        ]

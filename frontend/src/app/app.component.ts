@@ -7,16 +7,17 @@ import { AttendanceComponent } from './attendance.component';
 import { Report, ReportDetailComponent } from './report-detail.component';
 import { FamilyPreviewComponent } from './family-preview.component';
 import { FeedComponent } from './feed.component';
+import { NotificationsComponent } from './notifications.component';
 
 type Resource = 'clubs' | 'branches' | 'seasons' | 'teams' | 'players' | 'memberships' | 'fee-plans' | 'invoices' | 'payments' | 'coaches' | 'training-sessions' | 'evaluations' | 'progress-reports' | 'expenses';
-type Page = 'dashboard' | 'family' | 'feed' | Resource;
+type Page = 'dashboard' | 'family' | 'feed' | 'notifications' | Resource;
 type Row = Record<string, any>;
 type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select'; options?: Resource | 'kind' | 'feeKind'; optional?: boolean; min?: number };
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent],
+  imports: [CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
@@ -35,6 +36,7 @@ export class AppComponent implements OnInit {
     {id:'progress-reports', label:'گزارش پیشرفت', icon:'calendar'},
     {id:'family', label:'نمای خانواده آزمایشی', icon:'users'},
     {id:'feed', label:'فید آموزشی', icon:'calendar'},
+    {id:'notifications', label:'اطلاع‌رسانی', icon:'link'},
     {id:'fee-plans', label:'الگوهای شهریه', icon:'calendar'},
     {id:'invoices', label:'مطالبات شهریه', icon:'grid'},
     {id:'payments', label:'پرداخت‌ها', icon:'link'},
@@ -94,7 +96,7 @@ export class AppComponent implements OnInit {
   openReport(row: Row) { this.selectedReport = row as Report; }
   go(page: Page) { this.page = page; this.notice = ''; }
   get title() { return this.nav.find(n => n.id === this.page)?.label || ''; }
-  get currentResource(): Resource { return this.page === 'dashboard' || this.page === 'family' || this.page === 'feed' ? 'players' : this.page; }
+  get currentResource(): Resource { return this.page === 'dashboard' || this.page === 'family' || this.page === 'feed' || this.page === 'notifications' ? 'players' : this.page; }
   get clubName() { return this.data.clubs.find(c => c['id'] === this.selectedClub)?.['name'] || 'همه باشگاه‌ها'; }
   clubOf(r: Resource, row: Row): number {
     if (r === 'clubs') return row['id'];
