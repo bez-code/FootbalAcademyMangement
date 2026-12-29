@@ -1,0 +1,135 @@
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 21v-2a6.5 6.5 0 0 1 13 0v2M16 4.7a3.5 3.5 0 0 1 0 6.8M18 14a6 6 0 0 1 3.5 5.5V21"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V3m0 1c5-4 9 4 15 0v11c-6 4-10-4-15 0"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M3 21h18M5 21V5l9-3v19M14 9h5v12M8 8h3m-3 4h3m-3 4h3m5-3h1m-1 4h1"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="m9 15 6-6m-7 9-1 1a4.2 4.2 0 0 1-6-6l4-4a4.2 4.2 0 0 1 6 0m5-3 1-1a4.2 4.2 0 0 1 6 6l-4 4a4.2 4.2 0 0 1-6 0" transform="translate(0 1) scale(.96)"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 4h3m4 0h3m-10 3h3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-ball" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m12 7 4.5 3.2-1.7 5.2H9.2l-1.7-5.2L12 7Zm0 0V2m4.5 8.2 5-2M14.8 15.4l3.6 4.6M9.2 15.4 5.5 20m2-9.8L2.5 8"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg><use href="#i-ball"/></svg></div>
+      <div><strong>فوتبالیار</strong><small>مدیریت آکادمی فوتبال</small></div>
+    </div>
+    <div class="nav-caption">فضای کاری باشگاه</div>
+    <nav aria-label="منوی اصلی">
+      @for (item of nav; track item.id) {
+        <button class="nav-item" [class.active]="page === item.id" (click)="go(item.id)">
+          <svg><use [attr.href]="'#i-' + item.icon"/></svg><span>{{item.label}}</span>
+        </button>
+      }
+    </nav>
+    <div class="side-bottom"><div class="side-avatar">م</div><div><b>محیط مدیریت</b><small>نسخه آزمایشی محلی</small></div></div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="breadcrumb"><span>فضای کاری</span><i>/</i><b>{{title}}</b></div>
+      <div class="date"><svg><use href="#i-calendar"/></svg>{{today}}</div>
+    </header>
+    <div class="content">
+      <div class="heading">
+        <div><div class="eyebrow"><span></span> سامانه مدیریت آکادمی</div>
+          <h1>{{page === 'dashboard' ? 'داشبورد باشگاه' : title}}</h1>
+          <p>{{page === 'dashboard' ? 'نمای کلی اعضا، تیم‌ها و شعبه‌های آکادمی' : 'مشاهده و ثبت اطلاعات ' + title}}</p>
+        </div>
+        <button class="primary" (click)="open(page === 'dashboard' ? 'players' : currentResource)">
+          <svg><use href="#i-plus"/></svg>{{page === 'dashboard' ? 'ثبت بازیکن' : 'ثبت ' + labels[currentResource]}}
+        </button>
+      </div>
+      <div class="filter">
+        <label for="club-filter">باشگاه فعال</label>
+        <div class="select-wrap"><select id="club-filter" [(ngModel)]="selectedClub">
+          <option [ngValue]="0">همه باشگاه‌ها</option>
+          @for (c of data.clubs; track c['id']) { <option [ngValue]="c['id']">{{c['name']}}</option> }
+        </select><svg><use href="#i-chevron"/></svg></div>
+      </div>
+      @if (error) { <div class="error">{{error}} <button (click)="load()">تلاش دوباره</button></div> }
+      @if (notice) { <div class="notice">{{notice}}</div> }
+      @if (loading) { <div class="loading">در حال دریافت اطلاعات…</div> }
+      @if (!loading && page === 'dashboard') {
+        <section class="hero">
+          <div class="hero-copy"><div class="hero-tag"><span></span> نمای کلی آکادمی</div>
+            <h2>{{clubName}}</h2>
+            <p>اطلاعات تیم‌ها و بازیکنان را از یک فضای کاری مدیریت کنید.</p>
+            <button class="hero-button" (click)="go('teams')">مشاهده تیم‌ها <span>←</span></button>
+          </div>
+          <svg class="pitch" viewBox="0 0 360 200" aria-label="طرح زمین فوتبال">
+            <defs><linearGradient id="grass" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#36c8a0"/><stop offset="1" stop-color="#087d70"/></linearGradient>
+              <clipPath id="pitch-clip"><path d="M64 31 304 15 350 151 14 178Z"/></clipPath></defs>
+            <g clip-path="url(#pitch-clip)">
+              <path d="M0 0H360V200H0Z" fill="url(#grass)"/>
+              <g fill="#fff" opacity=".09"><path d="m51 0 30 0-51 200H0Z"/><path d="m113 0 30 0-23 200H83Z"/><path d="m174 0 30 0 8 200h-37Z"/><path d="m236 0 30 0 40 200h-37Z"/><path d="m299 0 30 0 31 130v70h-6Z"/></g>
+            </g>
+            <g fill="none" stroke="#d3fff0" stroke-width="1.7" opacity=".86">
+              <path d="M64 31 304 15 350 151 14 178Z"/><path d="m183 23-3 141"/>
+              <ellipse cx="181" cy="92" rx="27" ry="17" transform="rotate(-5 181 92)"/>
+              <path d="m48 76 34-3-15 57-37 4m28-78 13-1-8 26-14 1m270-31-34 2 17 58 38-4m-12-47-15 1 8 26 17-2"/>
+            </g>
+          </svg>
+        </section>
+        <section class="stats">
+          @for (s of stats; track s.label) {
+            <article class="stat"><div class="stat-icon"><svg><use [attr.href]="'#i-' + s.icon"/></svg></div>
+              <div><span>{{s.label}}</span><strong>{{number(s.value)}}</strong><small>{{s.caption}}</small></div>
+            </article>
+          }
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><h2>تیم‌های آکادمی</h2><p>فهرست تیم‌ها و تعداد عضویت‌های هر تیم</p></div>
+            <button class="text-button" (click)="go('teams')">همه تیم‌ها ←</button></div>
+          <div class="table-wrap"><table><thead><tr><th>نام تیم</th><th>رده سنی</th><th>شعبه</th><th>عضویت</th></tr></thead>
+          <tbody>
+            @for (t of rows('teams'); track t['id']) {
+              <tr><td><div class="team-name"><span class="team-icon"><svg><use href="#i-flag"/></svg></span>{{t['name']}}</div></td>
+                <td><span class="pill">{{display('teams', t, 'age_group')}}</span></td><td>{{t['branch_name']}}</td><td>{{number(teamCount(t['id']))}} نفر</td></tr>
+            } @empty { <tr><td colspan="4" class="empty">هنوز تیمی ثبت نشده است.</td></tr> }
+          </tbody></table></div>
+        </section>
+      } @else if (!loading) {
+        <section class="panel">
+          <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(rows(currentResource).length)}} رکورد</p></div></div>
+          <div class="table-wrap"><table><thead><tr>
+            @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
+          </tr></thead><tbody>
+            @for (row of rows(currentResource); track row['id']) {
+              <tr>@for (col of columns[currentResource]; track col.key) { <td>{{display(currentResource, row, col.key)}}</td> }</tr>
+            } @empty { <tr><td class="empty" [attr.colspan]="columns[currentResource].length">هنوز اطلاعاتی ثبت نشده است.</td></tr> }
+          </tbody></table></div>
+        </section>
+      }
+      <footer>فوتبالیار <span>·</span> نسخه آزمایشی</footer>
+    </div>
+  </main>
+</div>
+
+@if (modal) {
+  <div class="overlay" (click)="modal = null">
+    <section class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'ثبت ' + labels[modal]" (click)="$event.stopPropagation()">
+      <div class="dialog-head"><h2>ثبت {{labels[modal]}}</h2><button class="close" (click)="modal = null" aria-label="بستن"><svg><use href="#i-close"/></svg></button></div>
+      <form (ngSubmit)="save()">
+        @for (f of fields[modal]; track f.key) {
+          <label class="field"><span>{{f.label}} @if (f.optional) { <small>اختیاری</small> }</span>
+            @if (f.type === 'select') {
+              <select [name]="f.key" [(ngModel)]="form[f.key]">
+                <option [ngValue]="undefined">انتخاب کنید</option>
+                @for (opt of options(f); track opt.value) { <option [ngValue]="opt.value">{{opt.label}}</option> }
+              </select>
+            } @else {
+              <input [name]="f.key" [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? 1 : null" [attr.dir]="f.type === 'date' ? 'ltr' : 'auto'">
+            }
+          </label>
+        }
+        @if (formError) { <div class="error">{{formError}}</div> }
+        <div class="actions"><button type="submit" class="primary" [disabled]="saving">{{saving ? 'در حال ثبت…' : 'ثبت اطلاعات'}}</button>
+          <button type="button" class="secondary" (click)="modal = null">انصراف</button></div>
+      </form>
+    </section>
+  </div>
+}

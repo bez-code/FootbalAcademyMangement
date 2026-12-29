@@ -1,0 +1,39 @@
+from datetime import date
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from academy.models import Club, Branch, Season, Team, Player, Membership
+
+
+class Command(BaseCommand):
+    help = "Create fictional academy records for local learning."
+
+    @transaction.atomic
+    def handle(self, *args, **options):
+        club, _ = Club.objects.get_or_create(name="آکادمی سپهر")
+        season, _ = Season.objects.get_or_create(
+            club=club, name="فصل ۱۴۰۵",
+            defaults={"start_date": date(2026, 3, 21), "end_date": date(2027, 3, 20)})
+        north, _ = Branch.objects.get_or_create(club=club, name="شعبه شمال")
+        south, _ = Branch.objects.get_or_create(club=club, name="شعبه جنوب")
+        teams = []
+        for branch, name, age in [(north, "سپهر زیر ۱۲، تیم اول", 12),
+                                  (north, "سپهر زیر ۱۲، تیم دوم", 12),
+                                  (south, "سپهر زیر ۱۴", 14),
+                                  (south, "سپهر زیر ۱۶", 16)]:
+            team, _ = Team.objects.get_or_create(branch=branch, season=season, name=name,
+                                                  defaults={"age_group": age})
+            teams.append(team)
+        names = ["آرمان مهر", "سام نیک‌پی", "پارسا روشن", "کیان بهار", "علی راد",
+                 "نیما فرهمند", "ماهان نوری", "امیر شایان", "سینا آذر", "بردیا مهران",
+                 "رایان نیک‌نام", "طاها بهشتی"]
+        for i, name in enumerate(names):
+            team = teams[i % len(teams)]
+            player, _ = Player.objects.get_or_create(
+                club=club, full_name=name,
+                defaults={"birth_date": date(2011 + i % 4, 5, 12), "guardian_name": "ولی آزمایشی"})
+            Membership.objects.get_or_create(player=player, team=team,
+                defaults={"start_date": date(2026, 4, 1), "kind": "primary"})
+        player = Player.objects.get(club=club, full_name=names[0])
+        Membership.objects.get_or_create(player=player, team=teams[1],
+            defaults={"start_date": date(2026, 4, 1), "kind": "guest"})
+        self.stdout.write("Fictional demo data is ready.")

@@ -1,0 +1,35 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { AppComponent } from './app.component';
+
+describe('Football academy workspace', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
+  });
+
+  it('loads records and shows the dashboard', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    for (const resource of fixture.componentInstance.resources) {
+      http.expectOne('/api/' + resource + '/').flush([]);
+    }
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('داشبورد باشگاه');
+    http.verify();
+  });
+
+  it('counts players separately from team memberships', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    const component = fixture.componentInstance;
+    component.data.players = [{id: 1, club: 2, full_name: 'آزمایشی'}];
+    component.data.memberships = [{id: 1, player: 1, team: 3}, {id: 2, player: 1, team: 4}];
+    component.selectedClub = 2;
+    expect(component.rows('players').length).toBe(1);
+    expect(component.rows('memberships').length).toBe(2);
+  });
+});
