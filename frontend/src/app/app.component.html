@@ -45,7 +45,7 @@
       </div>
       <div class="filter">
         <label for="club-filter">باشگاه فعال</label>
-        <div class="select-wrap"><select id="club-filter" [(ngModel)]="selectedClub">
+        <div class="select-wrap"><select id="club-filter" [(ngModel)]="selectedClub" (ngModelChange)="loadFinanceSummary($event)">
           <option [ngValue]="0">همه باشگاه‌ها</option>
           @for (c of data.clubs; track c['id']) { <option [ngValue]="c['id']">{{c['name']}}</option> }
         </select><svg><use href="#i-chevron"/></svg></div>
@@ -81,6 +81,17 @@
             </article>
           }
         </section>
+        @if (finance; as f) {
+          <section class="panel finance-panel">
+            <div class="panel-heading"><div><h2>خلاصه مالی</h2><p>مجموع مطالبات و پرداخت‌های ثبت‌شده · تومان</p></div>
+              <button class="text-button" (click)="go('invoices')">مطالبات ←</button></div>
+            <div class="finance-grid">
+              <div><span>مطالبات</span><strong>{{number(f.invoiced)}}</strong></div>
+              <div><span>پرداخت‌شده</span><strong>{{number(f.paid)}}</strong></div>
+              <div><span>مانده</span><strong>{{number(f.outstanding)}}</strong></div>
+            </div>
+          </section>
+        }
         <section class="panel">
           <div class="panel-heading"><div><h2>تیم‌های آکادمی</h2><p>فهرست تیم‌ها و تعداد عضویت‌های هر تیم</p></div>
             <button class="text-button" (click)="go('teams')">همه تیم‌ها ←</button></div>
@@ -122,7 +133,7 @@
                 @for (opt of options(f); track opt.value) { <option [ngValue]="opt.value">{{opt.label}}</option> }
               </select>
             } @else {
-              <input [name]="f.key" [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? 1 : null" [attr.dir]="f.type === 'date' ? 'ltr' : 'auto'">
+              <input [name]="f.key" [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? (f.min ?? 1) : null" [attr.dir]="f.type === 'date' ? 'ltr' : 'auto'">
             }
           </label>
         }

@@ -49,3 +49,41 @@ def summary(request):
         "players": Player.objects.count(),
         "memberships": Membership.objects.count(),
     })
+
+
+from django.db.models import Sum
+from .models import FeePlan, Invoice, Payment
+from .serializers import FeePlanSerializer, InvoiceSerializer, PaymentSerializer
+
+
+class FeePlanViewSet(ListCreateViewSet):
+    queryset = FeePlan.objects.order_by("id")
+    serializer_class = FeePlanSerializer
+
+
+class InvoiceViewSet(ListCreateViewSet):
+    queryset = Invoice.objects.select_related("player", "plan").annotate(
+        _paid_amount=Sum("payments__amount", default=0)).order_by("id")
+    serializer_class = InvoiceSerializer
+
+
+class PaymentViewSet(ListCreateViewSet):
+    queryset = Payment.objects.select_related("invoice__player", "invoice__plan").order_by("id")
+    serializer_class = PaymentSerializer
+
+
+@api_view(["GET"])
+def finance_summary(request):
+    from django.db.models import F, BigIntegerField, ExpressionWrapper
+    club_id = request.query_params.get("club")
+    invoices = Invoice.objects.all()
+    payments = Payment.objects.all()
+    if club_id:
+        if not club_id.isdecimal() or not Club.objects.filter(pk=club_id).exists():
+            return Response({"detail": "باشگاه معتبر نیست."}, status=400)
+        invoices = invoices.filter(player__club_id=club_id)
+        payments = payments.filter(invoice__player__club_id=club_id)
+    net = ExpressionWrapper(F("unit_amount") * F("quantity") - F("discount"), output_field=BigIntegerField())
+    total = invoices.aggregate(total=Sum(net, default=0))["total"]
+    paid = payments.aggregate(total=Sum("amount", default=0))["total"]
+    return Response({"invoiced": total, "paid": paid, "outstanding": total - paid, "unit": "toman"})

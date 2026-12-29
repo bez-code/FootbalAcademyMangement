@@ -9,8 +9,12 @@ router.register("seasons", views.SeasonViewSet)
 router.register("teams", views.TeamViewSet)
 router.register("players", views.PlayerViewSet)
 router.register("memberships", views.MembershipViewSet)
+router.register("fee-plans", views.FeePlanViewSet, basename="fee-plan")
+router.register("invoices", views.InvoiceViewSet, basename="invoice")
+router.register("payments", views.PaymentViewSet, basename="payment")
 
 urlpatterns = [
     path("api/summary/", views.summary),
+    path("api/finance-summary/", views.finance_summary),
     path("api/", include(router.urls)),
 ]

@@ -4,10 +4,10 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 
-type Resource = 'clubs' | 'branches' | 'seasons' | 'teams' | 'players' | 'memberships';
+type Resource = 'clubs' | 'branches' | 'seasons' | 'teams' | 'players' | 'memberships' | 'fee-plans' | 'invoices' | 'payments';
 type Page = 'dashboard' | Resource;
 type Row = Record<string, any>;
-type Field = { key: string; label: string; type: 'text' | 'date' | 'number' | 'select'; options?: Resource | 'kind'; optional?: boolean };
+type Field = { key: string; label: string; type: 'text' | 'date' | 'number' | 'select'; options?: Resource | 'kind' | 'feeKind'; optional?: boolean; min?: number };
 
 @Component({
   selector: 'app-root',
@@ -18,19 +18,25 @@ type Field = { key: string; label: string; type: 'text' | 'date' | 'number' | 's
 })
 export class AppComponent implements OnInit {
   page: Page = 'dashboard';
-  resources: Resource[] = ['clubs', 'branches', 'seasons', 'teams', 'players', 'memberships'];
-  data: Record<Resource, Row[]> = { clubs: [], branches: [], seasons: [], teams: [], players: [], memberships: [] };
+  resources: Resource[] = ['clubs', 'branches', 'seasons', 'teams', 'players', 'memberships', 'fee-plans', 'invoices', 'payments'];
+  data: Record<Resource, Row[]> = { clubs: [], branches: [], seasons: [], teams: [], players: [], memberships: [], 'fee-plans': [], invoices: [], payments: [] };
   nav: {id: Page; label: string; icon: string}[] = [
     {id:'dashboard', label:'داشبورد', icon:'grid'},
     {id:'players', label:'بازیکنان', icon:'users'},
     {id:'teams', label:'تیم‌ها', icon:'flag'},
     {id:'memberships', label:'عضویت تیمی', icon:'link'},
+    {id:'fee-plans', label:'الگوهای شهریه', icon:'calendar'},
+    {id:'invoices', label:'مطالبات شهریه', icon:'grid'},
+    {id:'payments', label:'پرداخت‌ها', icon:'link'},
     {id:'branches', label:'شعبه‌ها', icon:'building'},
     {id:'seasons', label:'فصل‌های ورزشی', icon:'calendar'},
     {id:'clubs', label:'باشگاه‌ها', icon:'building'}
   ];
-  labels: Record<Resource, string> = {clubs:'باشگاه', branches:'شعبه', seasons:'فصل', teams:'تیم', players:'بازیکن', memberships:'عضویت'};
+  labels: Record<Resource, string> = {clubs:'باشگاه', branches:'شعبه', seasons:'فصل', teams:'تیم', players:'بازیکن', memberships:'عضویت', 'fee-plans':'الگوی شهریه', invoices:'مطالبه', payments:'پرداخت'};
   fields: Record<Resource, Field[]> = {
+    'fee-plans': [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام الگو',type:'text'},{key:'kind',label:'نوع شهریه',type:'select',options:'feeKind'},{key:'unit_amount',label:'مبلغ واحد (تومان)',type:'number'},{key:'sessions_per_package',label:'تعداد جلسات بسته',type:'number',optional:true}],
+    invoices: [{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'plan',label:'الگوی شهریه',type:'select',options:'fee-plans'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'quantity',label:'تعداد واحد',type:'number'},{key:'discount',label:'تخفیف کل (تومان)',type:'number',min:0},{key:'description',label:'توضیح',type:'text',optional:true}],
+    payments: [{key:'invoice',label:'مطالبه',type:'select',options:'invoices'},{key:'amount',label:'مبلغ پرداخت (تومان)',type:'number'},{key:'paid_on',label:'تاریخ پرداخت',type:'date'},{key:'reference',label:'شناسه رسید',type:'text',optional:true}],
     clubs: [{key:'name',label:'نام باشگاه',type:'text'}],
     branches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام شعبه',type:'text'}],
     seasons: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام فصل',type:'text'},{key:'start_date',label:'شروع فصل',type:'date'},{key:'end_date',label:'پایان فصل',type:'date'}],
@@ -46,16 +52,23 @@ export class AppComponent implements OnInit {
   error = '';
   formError = '';
   notice = '';
+  finance: {invoiced:number; paid:number; outstanding:number} | null = null;
   private api = '/api/';
   constructor(private http: HttpClient) {}
   ngOnInit() { this.load(); }
   load() {
     this.loading = true; this.error = '';
+    this.loadFinanceSummary(this.selectedClub);
     const calls = Object.fromEntries(this.resources.map(r => [r, this.http.get<Row[]>(this.api + r + '/')]));
     forkJoin(calls).subscribe({
       next: result => { this.data = result as Record<Resource, Row[]>; this.loading = false; },
       error: () => { this.loading = false; this.error = 'ارتباط با بک‌اند برقرار نشد. اجرای Django را بررسی کنید.'; }
     });
+  }
+  loadFinanceSummary(club: number) {
+    this.finance = null;
+    this.http.get<{invoiced:number; paid:number; outstanding:number}>(this.api + 'finance-summary/' + (club ? '?club=' + club : ''))
+      .subscribe({next: value => { if (club === this.selectedClub) this.finance = value; }, error: () => { this.finance = null; }});
   }
   go(page: Page) { this.page = page; this.notice = ''; }
   get title() { return this.nav.find(n => n.id === this.page)?.label || ''; }
@@ -65,6 +78,11 @@ export class AppComponent implements OnInit {
     if (r === 'clubs') return row['id'];
     if (r === 'teams') return this.data.branches.find(b => b['id'] === row['branch'])?.['club'] || 0;
     if (r === 'memberships') return this.data.players.find(p => p['id'] === row['player'])?.['club'] || 0;
+    if (r === 'invoices') return this.data.players.find(p => p['id'] === row['player'])?.['club'] || 0;
+    if (r === 'payments') {
+      const invoice = this.data.invoices.find(i => i['id'] === row['invoice']);
+      return invoice ? this.clubOf('invoices', invoice) : 0;
+    }
     return row['club'];
   }
   rows(r: Resource): Row[] {
@@ -93,8 +111,14 @@ export class AppComponent implements OnInit {
     this.modal = r; this.form = {}; this.formError = '';
     if (this.selectedClub) this.form['club'] = this.selectedClub;
     if (r === 'memberships') this.form['kind'] = 'primary';
+    if (r === 'fee-plans') this.form['kind'] = 'monthly';
+    if (r === 'invoices') { this.form['quantity'] = 1; this.form['discount'] = 0; }
   }
   options(f: Field): {value: string | number; label: string}[] {
+    if (f.options === 'feeKind') return [{value:'monthly',label:'ماهانه'},{value:'sessions',label:'بسته جلسات'},{value:'custom',label:'توافقی'}];
+    if (f.options === 'invoices') return this.rows('invoices').filter(x => x['balance'] > 0).map(x => ({
+      value:x['id'], label:x['player_name'] + ' · ' + x['plan_name'] + ' · #' + this.number(x['id'])
+    }));
     if (f.options === 'kind') return [{value:'primary',label:'اصلی'},{value:'guest',label:'مهمان'}];
     if (!f.options) return [];
     return this.rows(f.options).map(x => ({value:x['id'],label:x['name'] || x['full_name']}));
@@ -125,12 +149,23 @@ export class AppComponent implements OnInit {
     if (col === 'club') return this.nameOf('clubs', row[col]);
     if (col === 'branch') return this.nameOf('branches', row[col]);
     if (col === 'season') return this.nameOf('seasons', row[col]);
-    if (col === 'kind') return row[col] === 'primary' ? 'اصلی' : 'مهمان';
-    if (col.includes('date')) return this.date(row[col]);
+    if (col === 'kind') {
+      const kinds: Record<string,string> = {primary:'اصلی', guest:'مهمان', monthly:'ماهانه', sessions:'بسته جلسات', custom:'توافقی'};
+      return kinds[row[col]] || row[col];
+    }
+    if (['unit_amount','total_amount','paid_amount','balance','amount','discount'].includes(col)) return this.number(row[col]) + ' تومان';
+    if (col === 'invoice') {
+      const i = this.data.invoices.find(x => x['id'] === row[col]);
+      return i ? i['player_name'] + ' · #' + this.number(i['id']) : '—';
+    }
+    if (col.includes('date') || ['period_start','period_end','paid_on'].includes(col)) return this.date(row[col]);
     if (col === 'age_group') return 'زیر ' + this.number(row[col]) + ' سال';
     return String(row[col] ?? '—');
   }
   columns: Record<Resource, {key:string; label:string}[]> = {
+    'fee-plans': [{key:'name',label:'نام الگو'},{key:'kind',label:'نوع'},{key:'unit_amount',label:'مبلغ واحد'},{key:'sessions_per_package',label:'جلسات بسته'},{key:'club',label:'باشگاه'}],
+    invoices: [{key:'player_name',label:'بازیکن'},{key:'plan_name',label:'الگو'},{key:'period_start',label:'شروع دوره'},{key:'total_amount',label:'مبلغ نهایی'},{key:'paid_amount',label:'پرداخت‌شده'},{key:'balance',label:'مانده'}],
+    payments: [{key:'invoice',label:'مطالبه'},{key:'amount',label:'مبلغ'},{key:'paid_on',label:'تاریخ پرداخت'},{key:'reference',label:'شناسه رسید'}],
     clubs: [{key:'name',label:'نام باشگاه'}],
     branches: [{key:'name',label:'نام شعبه'},{key:'club',label:'باشگاه'}],
     seasons: [{key:'name',label:'نام فصل'},{key:'start_date',label:'شروع'},{key:'end_date',label:'پایان'},{key:'club',label:'باشگاه'}],

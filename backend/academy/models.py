@@ -58,3 +58,51 @@ class Membership(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["player", "team"], name="unique_player_team_membership")
         ]
+
+
+class FeePlan(models.Model):
+    class Kind(models.TextChoices):
+        MONTHLY = "monthly", "Monthly"
+        SESSIONS = "sessions", "Session package"
+        CUSTOM = "custom", "Custom"
+
+    club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="fee_plans")
+    name = models.CharField(max_length=150)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    unit_amount = models.PositiveBigIntegerField(help_text="Toman")
+    sessions_per_package = models.PositiveSmallIntegerField(null=True, blank=True)
+
+
+class Invoice(models.Model):
+    player = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="invoices")
+    plan = models.ForeignKey(FeePlan, on_delete=models.PROTECT, related_name="invoices")
+    period_start = models.DateField()
+    period_end = models.DateField()
+    quantity = models.PositiveIntegerField(default=1)
+    unit_amount = models.PositiveBigIntegerField(help_text="Snapshot in toman")
+    discount = models.PositiveBigIntegerField(default=0, help_text="Toman")
+    description = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def total_amount(self):
+        return self.unit_amount * self.quantity - self.discount
+
+    @property
+    def paid_amount(self):
+        if hasattr(self, "_paid_amount"):
+            return self._paid_amount
+        from django.db.models import Sum
+        return self.payments.aggregate(total=Sum("amount"))["total"] or 0
+
+    @property
+    def balance(self):
+        return self.total_amount - self.paid_amount
+
+
+class Payment(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="payments")
+    amount = models.PositiveBigIntegerField(help_text="Toman")
+    paid_on = models.DateField()
+    reference = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

@@ -15,6 +15,7 @@ describe('Football academy workspace', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/finance-summary/').flush({invoiced:0, paid:0, outstanding:0});
     for (const resource of fixture.componentInstance.resources) {
       http.expectOne('/api/' + resource + '/').flush([]);
     }

@@ -1,7 +1,8 @@
 from datetime import date
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from academy.models import Club, Branch, Season, Team, Player, Membership
+from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment
+from academy.finance import create_invoice, record_payment
 
 
 class Command(BaseCommand):
@@ -36,4 +37,13 @@ class Command(BaseCommand):
         player = Player.objects.get(club=club, full_name=names[0])
         Membership.objects.get_or_create(player=player, team=teams[1],
             defaults={"start_date": date(2026, 4, 1), "kind": "guest"})
+        plan, _ = FeePlan.objects.get_or_create(club=club, name="شهریه ماهانه نمونه",
+            defaults={"kind": "monthly", "unit_amount": 1500000})
+        for i, name in enumerate(names[:4]):
+            p = Player.objects.get(club=club, full_name=name)
+            if not Invoice.objects.filter(player=p, plan=plan, period_start=date(2026, 4, 1)).exists():
+                invoice = create_invoice(player=p, plan=plan, period_start=date(2026, 4, 1),
+                    period_end=date(2026, 4, 30), discount=300000 if i == 0 else 0)
+                record_payment(invoice_id=invoice.id, amount=800000 if i == 0 else 1500000,
+                    paid_on=date(2026, 4, 2), reference="رسید نمونه")
         self.stdout.write("Fictional demo data is ready.")

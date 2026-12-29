@@ -62,3 +62,60 @@ class MembershipSerializer(serializers.ModelSerializer):
         if Membership.objects.filter(player=attrs["player"], team=attrs["team"]).exists():
             raise serializers.ValidationError("این عضویت قبلاً ثبت شده است.")
         return attrs
+
+
+from .models import FeePlan, Invoice, Payment
+from .finance import FinanceError, create_invoice, record_payment
+
+
+class FeePlanSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FeePlan
+        fields = ["id", "club", "name", "kind", "unit_amount", "sessions_per_package"]
+
+    def validate(self, attrs):
+        if attrs["unit_amount"] <= 0:
+            raise serializers.ValidationError("مبلغ الگو باید بیشتر از صفر باشد.")
+        if attrs["kind"] == FeePlan.Kind.SESSIONS and (attrs.get("sessions_per_package") or 0) < 1:
+            raise serializers.ValidationError("تعداد جلسات بسته را وارد کنید.")
+        if attrs["kind"] != FeePlan.Kind.SESSIONS:
+            attrs["sessions_per_package"] = None
+        return attrs
+
+
+class InvoiceSerializer(serializers.ModelSerializer):
+    player_name = serializers.CharField(source="player.full_name", read_only=True)
+    plan_name = serializers.CharField(source="plan.name", read_only=True)
+    total_amount = serializers.IntegerField(read_only=True)
+    paid_amount = serializers.IntegerField(read_only=True)
+    balance = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Invoice
+        fields = ["id", "player", "plan", "period_start", "period_end", "quantity", "unit_amount",
+                  "discount", "description", "player_name", "plan_name", "total_amount", "paid_amount", "balance"]
+        read_only_fields = ["unit_amount"]
+
+    def create(self, validated_data):
+        try:
+            return create_invoice(**validated_data)
+        except FinanceError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+
+
+class PaymentSerializer(serializers.ModelSerializer):
+    invoice_label = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Payment
+        fields = ["id", "invoice", "amount", "paid_on", "reference", "invoice_label"]
+
+    def get_invoice_label(self, obj):
+        return f"{obj.invoice.player.full_name} · {obj.invoice.plan.name} · #{obj.invoice_id}"
+
+    def create(self, validated_data):
+        invoice = validated_data.pop("invoice")
+        try:
+            return record_payment(invoice_id=invoice.pk, **validated_data)
+        except FinanceError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
