@@ -163,3 +163,47 @@ class AttendanceBatchSerializer(serializers.Serializer):
             return record_attendance(session_id=kwargs["session_id"], **self.validated_data)
         except TrainingError as exc:
             raise serializers.ValidationError(str(exc)) from exc
+
+
+from .models import PlayerEvaluation, ProgressReport
+from .progress import ProgressError, create_evaluation, create_report
+
+
+class PlayerEvaluationSerializer(serializers.ModelSerializer):
+    player_name = serializers.CharField(source="player.full_name", read_only=True)
+    session_title = serializers.CharField(source="session.title", read_only=True)
+
+    class Meta:
+        model = PlayerEvaluation
+        fields = ["id", "session", "player", "technical", "tactical", "physical", "teamwork",
+                  "feedback", "player_name", "session_title"]
+        validators = []
+        extra_kwargs = {key: {"min_value": 1, "max_value": 5}
+                        for key in ("technical", "tactical", "physical", "teamwork")}
+
+    def create(self, validated_data):
+        try:
+            return create_evaluation(**validated_data)
+        except ProgressError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+
+
+class ProgressReportSerializer(serializers.ModelSerializer):
+    player_name = serializers.CharField(source="player.full_name", read_only=True)
+
+    class Meta:
+        model = ProgressReport
+        fields = ["id", "player", "player_name", "period_start", "period_end", "strengths",
+                  "next_steps", "metrics", "status", "published_at"]
+        read_only_fields = ["metrics", "status", "published_at"]
+
+    def create(self, validated_data):
+        try:
+            return create_report(**validated_data)
+        except ProgressError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+
+
+class ReportNarrativeSerializer(serializers.Serializer):
+    strengths = serializers.CharField(allow_blank=True)
+    next_steps = serializers.CharField(allow_blank=True)

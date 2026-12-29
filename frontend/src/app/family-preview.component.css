@@ -1,0 +1,7 @@
+.panel { background: white; border: 1px solid #dfe7e2; border-radius: 17px; padding: 22px; }
+h2 { font-size: 19px; margin: 0 0 8px; color: #19363b; } p { color: #687d80; line-height: 1.8; }
+label { display: grid; gap: 7px; max-width: 320px; margin: 15px 0; }
+select { border: 1px solid #d5e0dc; border-radius: 9px; padding: 10px; }
+article { border-top: 1px solid #e3ebe6; padding: 13px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+button { border: 0; border-radius: 9px; padding: 9px 13px; background: #e9f5ef; color: #08745f; }
+.error { color: #953d29; }

@@ -39,9 +39,11 @@
           <h1>{{page === 'dashboard' ? 'داشبورد باشگاه' : title}}</h1>
           <p>{{page === 'dashboard' ? 'نمای کلی اعضا، تیم‌ها و شعبه‌های آکادمی' : 'مشاهده و ثبت اطلاعات ' + title}}</p>
         </div>
+        @if (page !== 'family') {
         <button class="primary" (click)="open(page === 'dashboard' ? 'players' : currentResource)">
           <svg><use href="#i-plus"/></svg>{{page === 'dashboard' ? 'ثبت بازیکن' : 'ثبت ' + labels[currentResource]}}
         </button>
+        }
       </div>
       <div class="filter">
         <label for="club-filter">باشگاه فعال</label>
@@ -103,16 +105,20 @@
             } @empty { <tr><td colspan="4" class="empty">هنوز تیمی ثبت نشده است.</td></tr> }
           </tbody></table></div>
         </section>
+      } @else if (!loading && page === 'family') {
+        <app-family-preview [players]="rows('players')" />
       } @else if (!loading) {
         <section class="panel">
           <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(rows(currentResource).length)}} رکورد</p></div></div>
           <div class="table-wrap"><table><thead><tr>
             @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
             @if (page === 'training-sessions') { <th>حضور و غیاب</th> }
+            @if (page === 'progress-reports') { <th>جزئیات</th> }
           </tr></thead><tbody>
             @for (row of rows(currentResource); track row['id']) {
               <tr>@for (col of columns[currentResource]; track col.key) { <td>{{display(currentResource, row, col.key)}}</td> }
                 @if (page === 'training-sessions') { <td><button class="text-button" (click)="attendanceSession = row">ثبت حضور</button></td> }
+                @if (page === 'progress-reports') { <td><button class="text-button" (click)="openReport(row)">مشاهده گزارش</button></td> }
               </tr>
             } @empty { <tr><td class="empty" [attr.colspan]="columns[currentResource].length">هنوز اطلاعاتی ثبت نشده است.</td></tr> }
           </tbody></table></div>
@@ -136,7 +142,7 @@
                 @for (opt of options(f); track opt.value) { <option [ngValue]="opt.value">{{opt.label}}</option> }
               </select>
             } @else {
-              <input [name]="f.key" [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? (f.min ?? 1) : null" [attr.dir]="f.type === 'date' || f.type === 'datetime-local' ? 'ltr' : 'auto'">
+              <input [name]="f.key" [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? (f.min ?? 1) : null" [attr.max]="modal === 'evaluations' && f.type === 'number' ? 5 : null" [attr.dir]="f.type === 'date' || f.type === 'datetime-local' ? 'ltr' : 'auto'">
             }
           </label>
         }
@@ -151,4 +157,9 @@
 @if (attendanceSession; as session) {
   <app-attendance [sessionId]="session['id']" [title]="session['title']"
     (closed)="attendanceSession = null" (saved)="attendanceSession = null; notice = 'حضور ثبت شد.'" />
+}
+
+@if (selectedReport; as report) {
+  <app-report-detail [report]="report" (closed)="selectedReport = null; load()"
+    (changed)="selectedReport = null; notice = 'گزارش به‌روز شد.'; load()" />
 }

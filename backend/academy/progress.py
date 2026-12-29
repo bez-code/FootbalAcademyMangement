@@ -1,0 +1,77 @@
+"""Player evaluation and published progress report rules."""
+from django.db import transaction
+from django.db.models import Avg, Count
+from django.utils import timezone
+from .models import Attendance, AttendanceStatus, PlayerEvaluation, ProgressReport
+from .training import roster_ids
+
+SCORE_FIELDS = ("technical", "tactical", "physical", "teamwork")
+
+
+class ProgressError(ValueError):
+    pass
+
+
+@transaction.atomic
+def create_evaluation(*, session, player, feedback="", **scores):
+    if player.pk not in roster_ids(session):
+        raise ProgressError("بازیکن در فهرست جلسه نیست.")
+    if any(not isinstance(scores.get(key), int) or not 1 <= scores[key] <= 5 for key in SCORE_FIELDS):
+        raise ProgressError("امتیازها باید بین ۱ تا ۵ باشند.")
+    if PlayerEvaluation.objects.filter(session=session, player=player).exists():
+        raise ProgressError("ارزیابی این بازیکن برای جلسه قبلاً ثبت شده است.")
+    return PlayerEvaluation.objects.create(session=session, player=player, feedback=feedback, **scores)
+
+
+def report_metrics(player, start, end):
+    evaluations = PlayerEvaluation.objects.filter(player=player, session__starts_at__date__range=(start, end))
+    averages = evaluations.aggregate(**{key: Avg(key) for key in SCORE_FIELDS})
+    attendance = Attendance.objects.filter(player=player, session__starts_at__date__range=(start, end))
+    counts = dict(attendance.values("status").annotate(n=Count("id")).values_list("status", "n"))
+    return {
+        "evaluation_count": evaluations.count(),
+        "scores": {key: round(value, 2) if value is not None else None for key, value in averages.items()},
+        "attendance": {status: counts.get(status, 0) for status in AttendanceStatus.values},
+    }
+
+
+@transaction.atomic
+def create_report(*, player, period_start, period_end, strengths="", next_steps=""):
+    if period_end < period_start:
+        raise ProgressError("پایان دوره پیش از شروع آن است.")
+    return ProgressReport.objects.create(player=player, period_start=period_start, period_end=period_end,
+        strengths=strengths, next_steps=next_steps, metrics=report_metrics(player, period_start, period_end))
+
+
+@transaction.atomic
+def publish_report(report_id):
+    report = ProgressReport.objects.select_for_update().get(pk=report_id)
+    if report.status == ProgressReport.Status.PUBLISHED:
+        return report
+    if not report.strengths.strip() or not report.next_steps.strip():
+        raise ProgressError("برای انتشار، نقاط قوت و گام بعدی را تکمیل کنید.")
+    report.status = ProgressReport.Status.PUBLISHED
+    report.published_at = timezone.now()
+    report.save(update_fields=["status", "published_at"])
+    return report
+
+
+@transaction.atomic
+def update_draft(report_id, *, strengths, next_steps):
+    report = ProgressReport.objects.select_for_update().get(pk=report_id)
+    if report.status != ProgressReport.Status.DRAFT:
+        raise ProgressError("گزارش منتشرشده قابل ویرایش نیست.")
+    report.strengths = strengths
+    report.next_steps = next_steps
+    report.save(update_fields=["strengths", "next_steps"])
+    return report
+
+
+@transaction.atomic
+def refresh_draft_metrics(report_id):
+    report = ProgressReport.objects.select_for_update().get(pk=report_id)
+    if report.status != ProgressReport.Status.DRAFT:
+        raise ProgressError("آمار گزارش منتشرشده قابل تغییر نیست.")
+    report.metrics = report_metrics(report.player, report.period_start, report.period_end)
+    report.save(update_fields=["metrics"])
+    return report

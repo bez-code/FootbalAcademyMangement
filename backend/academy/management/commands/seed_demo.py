@@ -2,9 +2,10 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment, Coach, TrainingSession
+from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment, Coach, TrainingSession, PlayerEvaluation, ProgressReport
 from academy.finance import create_invoice, record_payment
 from academy.training import record_attendance
+from academy.progress import create_evaluation, create_report, publish_report
 
 
 class Command(BaseCommand):
@@ -57,4 +58,16 @@ class Command(BaseCommand):
             first = Player.objects.get(club=club, full_name=names[0])
             record_attendance(session_id=session.id, entries=[{"player": first.id, "status": "present"}],
                               coach_status="present")
+        for i, name in enumerate([names[0], names[4]]):
+            p = Player.objects.get(club=club, full_name=name)
+            if not PlayerEvaluation.objects.filter(session=session, player=p).exists():
+                create_evaluation(session=session, player=p, technical=4, tactical=3, physical=4,
+                                  teamwork=5, feedback="پاس‌های دقیق‌تر و همکاری خوب")
+            if not ProgressReport.objects.filter(player=p, period_start=date(2026, 4, 1),
+                                                 period_end=date(2026, 4, 30)).exists():
+                report = create_report(player=p, period_start=date(2026, 4, 1), period_end=date(2026, 4, 30),
+                    strengths="همکاری و کنترل توپ" if i == 0 else "",
+                    next_steps="تمرین پاس با پای غیرتخصصی" if i == 0 else "")
+                if i == 0:
+                    publish_report(report.id)
         self.stdout.write("Fictional demo data is ready.")

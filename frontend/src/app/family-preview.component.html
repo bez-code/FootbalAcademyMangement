@@ -1,0 +1,19 @@
+<section class="panel">
+  <h2>گزارش‌های منتشرشده</h2>
+  <p>این نما برای آزمایش تجربه خانواده با داده ساختگی است.</p>
+  <label>بازیکن
+    <select [ngModel]="playerId" (ngModelChange)="choose($event)">
+      <option [ngValue]="0">انتخاب بازیکن</option>
+      @for (p of players; track p['id']) { <option [ngValue]="p['id']">{{p['full_name']}}</option> }
+    </select>
+  </label>
+  @if (loading) { <p>در حال دریافت…</p> }
+  @if (error) { <p class="error">{{error}}</p> }
+  @for (r of reports; track r.id) {
+    <article><span>{{r.player_name}} · {{r.period_start}} تا {{r.period_end}}</span>
+      <button (click)="selected = r">مشاهده گزارش</button></article>
+  } @empty { @if (playerId && !loading && !error) { <p>گزارش منتشرشده‌ای وجود ندارد.</p> } }
+</section>
+@if (selected; as report) {
+  <app-report-detail [report]="report" [familyMode]="true" (closed)="selected = null" />
+}

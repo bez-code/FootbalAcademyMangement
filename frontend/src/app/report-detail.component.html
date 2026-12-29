@@ -1,0 +1,36 @@
+<div class="overlay" (click)="closed.emit()">
+  <section class="dialog" role="dialog" aria-modal="true" aria-label="گزارش پیشرفت" (click)="$event.stopPropagation()">
+    <header><div><h2>گزارش پیشرفت {{report.player_name}}</h2>
+      <p>{{date(report.period_start)}} تا {{date(report.period_end)}}</p></div>
+      <button class="secondary" (click)="closed.emit()">بستن</button>
+    </header>
+    <p class="badge">{{report.status === 'published' ? 'منتشرشده' : 'پیش‌نویس'}}</p>
+    <h3>میانگین ارزیابی‌ها از ۵</h3>
+    <p>{{number(report.metrics.evaluation_count)}} ارزیابی در این بازه</p>
+    <div class="grid">
+      @for (s of scoreLabels; track s.key) {
+        <div><span>{{s.label}}</span><strong>{{number(report.metrics.scores[s.key])}}</strong></div>
+      }
+    </div>
+    <h3>حضور در تمرین</h3>
+    <div class="grid">
+      @for (s of attendanceLabels; track s.key) {
+        <div><span>{{s.label}}</span><strong>{{number(report.metrics.attendance[s.key])}}</strong></div>
+      }
+    </div>
+    @if (!familyMode && report.status === 'draft') {
+      <p>آمار هنگام ساخت پیش‌نویس ثبت می‌شود. در صورت تغییر داده‌ها می‌توانید آن را تازه کنید.</p>
+      <button class="secondary" [disabled]="busy || dirty" (click)="refreshMetrics()">به‌روزرسانی آمار</button>
+      <label>نقاط قوت<textarea [(ngModel)]="strengths" rows="3"></textarea></label>
+      <label>گام بعدی<textarea [(ngModel)]="nextSteps" rows="3"></textarea></label>
+      <footer>
+        <button class="primary" [disabled]="busy || !dirty" (click)="save()">ذخیره پیش‌نویس</button>
+        <button class="secondary" [disabled]="busy || dirty || !strengths.trim() || !nextSteps.trim()" (click)="publish()">انتشار برای خانواده</button>
+      </footer>
+    } @else {
+      <h3>نقاط قوت</h3><p class="narrative">{{report.strengths || '—'}}</p>
+      <h3>گام بعدی</h3><p class="narrative">{{report.next_steps || '—'}}</p>
+    }
+    @if (error) { <p class="error">{{error}}</p> }
+  </section>
+</div>

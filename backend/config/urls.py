@@ -14,9 +14,12 @@ router.register("invoices", views.InvoiceViewSet, basename="invoice")
 router.register("payments", views.PaymentViewSet, basename="payment")
 router.register("coaches", views.CoachViewSet, basename="coach")
 router.register("training-sessions", views.TrainingSessionViewSet, basename="training-session")
+router.register("evaluations", views.PlayerEvaluationViewSet, basename="evaluation")
+router.register("progress-reports", views.ProgressReportViewSet, basename="progress-report")
 
 urlpatterns = [
     path("api/summary/", views.summary),
     path("api/finance-summary/", views.finance_summary),
+    path("api/family-reports/", views.family_reports),
     path("api/", include(router.urls)),
 ]

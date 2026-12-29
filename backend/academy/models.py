@@ -139,3 +139,35 @@ class Attendance(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["session", "player"], name="unique_session_player_attendance")
         ]
+
+
+class PlayerEvaluation(models.Model):
+    session = models.ForeignKey(TrainingSession, on_delete=models.PROTECT, related_name="evaluations")
+    player = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="evaluations")
+    technical = models.PositiveSmallIntegerField()
+    tactical = models.PositiveSmallIntegerField()
+    physical = models.PositiveSmallIntegerField()
+    teamwork = models.PositiveSmallIntegerField()
+    feedback = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["session", "player"], name="unique_session_player_evaluation")
+        ]
+
+
+class ProgressReport(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+
+    player = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="progress_reports")
+    period_start = models.DateField()
+    period_end = models.DateField()
+    strengths = models.TextField(blank=True)
+    next_steps = models.TextField(blank=True)
+    metrics = models.JSONField(default=dict)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    published_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

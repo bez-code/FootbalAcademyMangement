@@ -113,3 +113,53 @@ class TrainingSessionViewSet(ListCreateViewSet):
             session = serializer.save(session_id=session.id)
         return Response({"session": session.id, "coach_status": session.coach_status,
                          "players": attendance_roster(session)})
+
+
+from .models import PlayerEvaluation, ProgressReport
+from .serializers import PlayerEvaluationSerializer, ProgressReportSerializer, ReportNarrativeSerializer
+from .progress import ProgressError, publish_report, update_draft, refresh_draft_metrics
+
+
+class PlayerEvaluationViewSet(ListCreateViewSet):
+    queryset = PlayerEvaluation.objects.select_related("player", "session").order_by("-created_at", "-id")
+    serializer_class = PlayerEvaluationSerializer
+
+
+class ProgressReportViewSet(ListCreateViewSet):
+    queryset = ProgressReport.objects.select_related("player").order_by("-created_at", "-id")
+    serializer_class = ProgressReportSerializer
+
+    @action(detail=True, methods=["post"])
+    def publish(self, request, pk=None):
+        report = self.get_object()
+        try:
+            return Response(self.get_serializer(publish_report(report.id)).data)
+        except ProgressError as exc:
+            return Response({"detail": str(exc)}, status=400)
+
+    @action(detail=True, methods=["post"])
+    def refresh_metrics(self, request, pk=None):
+        report = self.get_object()
+        try:
+            return Response(self.get_serializer(refresh_draft_metrics(report.id)).data)
+        except ProgressError as exc:
+            return Response({"detail": str(exc)}, status=400)
+
+    @action(detail=True, methods=["post"])
+    def narrative(self, request, pk=None):
+        report = self.get_object()
+        serializer = ReportNarrativeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            return Response(self.get_serializer(update_draft(report.id, **serializer.validated_data)).data)
+        except ProgressError as exc:
+            return Response({"detail": str(exc)}, status=400)
+
+
+@api_view(["GET"])
+def family_reports(request):
+    player = request.query_params.get("player", "")
+    if not player.isdecimal():
+        return Response({"detail": "بازیکن را انتخاب کنید."}, status=400)
+    reports = ProgressReport.objects.filter(player_id=player, status=ProgressReport.Status.PUBLISHED)
+    return Response(ProgressReportSerializer(reports.order_by("-period_end"), many=True).data)
