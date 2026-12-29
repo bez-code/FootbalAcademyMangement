@@ -171,3 +171,21 @@ class ProgressReport(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     published_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class FeedPost(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        PUBLISHED = "published", "Published"
+
+    club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="feed_posts")
+    coach = models.ForeignKey(Coach, on_delete=models.PROTECT, related_name="feed_posts")
+    teams = models.ManyToManyField(Team, related_name="feed_posts")
+    session = models.ForeignKey(TrainingSession, on_delete=models.PROTECT, null=True, blank=True,
+                                related_name="feed_posts")
+    title = models.CharField(max_length=150)
+    body = models.TextField(blank=True)
+    media_url = models.URLField(max_length=1000, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
+    published_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)

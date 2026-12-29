@@ -207,3 +207,29 @@ class ProgressReportSerializer(serializers.ModelSerializer):
 class ReportNarrativeSerializer(serializers.Serializer):
     strengths = serializers.CharField(allow_blank=True)
     next_steps = serializers.CharField(allow_blank=True)
+
+
+from .models import FeedPost
+from .feed import FeedError, create_post
+
+
+class FeedPostSerializer(serializers.ModelSerializer):
+    coach_name = serializers.CharField(source="coach.name", read_only=True)
+    team_names = serializers.SlugRelatedField(source="teams", slug_field="name", many=True, read_only=True)
+
+    class Meta:
+        model = FeedPost
+        fields = ["id", "club", "coach", "coach_name", "teams", "team_names", "session",
+                  "title", "body", "media_url", "status", "published_at", "created_at"]
+        read_only_fields = ["status", "published_at", "created_at"]
+
+    def create(self, validated_data):
+        try:
+            return create_post(**validated_data)
+        except FeedError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+
+    def validate_media_url(self, value):
+        if value and not value.lower().startswith(("https://", "http://")):
+            raise serializers.ValidationError("پیوند باید با http یا https شروع شود.")
+        return value

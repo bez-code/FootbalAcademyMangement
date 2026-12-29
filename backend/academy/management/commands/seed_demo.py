@@ -2,10 +2,11 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from django.core.management.base import BaseCommand
 from django.db import transaction
-from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment, Coach, TrainingSession, PlayerEvaluation, ProgressReport
+from academy.models import Club, Branch, Season, Team, Player, Membership, FeePlan, Invoice, Payment, Coach, TrainingSession, PlayerEvaluation, ProgressReport, FeedPost
 from academy.finance import create_invoice, record_payment
 from academy.training import record_attendance
 from academy.progress import create_evaluation, create_report, publish_report
+from academy.feed import create_post, publish_post
 
 
 class Command(BaseCommand):
@@ -70,4 +71,11 @@ class Command(BaseCommand):
                     next_steps="تمرین پاس با پای غیرتخصصی" if i == 0 else "")
                 if i == 0:
                     publish_report(report.id)
+        if not FeedPost.objects.filter(club=club, title="تمرین پاس دونفره").exists():
+            post = create_post(club=club, coach=coach, teams=teams[:2], session=session,
+                title="تمرین پاس دونفره", body="در خانه حرکت دریافت توپ و پاس را مرور کنید.")
+            publish_post(post.id)
+        if not FeedPost.objects.filter(club=club, title="مرور کنترل توپ").exists():
+            create_post(club=club, coach=coach, teams=[teams[2]], title="مرور کنترل توپ",
+                body="نکات تمرین جلسه بعد را مرور کنید.")
         self.stdout.write("Fictional demo data is ready.")

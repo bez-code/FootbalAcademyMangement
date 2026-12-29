@@ -163,3 +163,27 @@ def family_reports(request):
         return Response({"detail": "بازیکن را انتخاب کنید."}, status=400)
     reports = ProgressReport.objects.filter(player_id=player, status=ProgressReport.Status.PUBLISHED)
     return Response(ProgressReportSerializer(reports.order_by("-period_end"), many=True).data)
+
+
+from .models import FeedPost, Team
+from .serializers import FeedPostSerializer
+from .feed import publish_post
+
+
+class FeedPostViewSet(ListCreateViewSet):
+    queryset = FeedPost.objects.select_related("coach").prefetch_related("teams").order_by("-created_at", "-id")
+    serializer_class = FeedPostSerializer
+
+    @action(detail=True, methods=["post"])
+    def publish(self, request, pk=None):
+        post = self.get_object()
+        return Response(self.get_serializer(publish_post(post.id)).data)
+
+
+@api_view(["GET"])
+def team_feed(request):
+    team = request.query_params.get("team", "")
+    if not team.isdecimal() or not Team.objects.filter(pk=team).exists():
+        return Response({"detail": "تیم معتبر انتخاب کنید."}, status=400)
+    posts = FeedPost.objects.filter(teams__id=team, status=FeedPost.Status.PUBLISHED).order_by("-published_at", "-id")
+    return Response(FeedPostSerializer(posts, many=True).data)

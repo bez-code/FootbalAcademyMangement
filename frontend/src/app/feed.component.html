@@ -1,0 +1,48 @@
+<section class="panel">
+  <header><div><h2>مطالب آموزشی</h2><p>پیش‌نویس‌ها و مطالب منتشرشده باشگاه</p></div>
+    <button class="primary" (click)="composing = !composing" [disabled]="!clubId">مطلب جدید</button></header>
+  @if (!clubId) { <p>ابتدا یک باشگاه ایجاد کنید.</p> }
+  @if (composing) {
+    <form (ngSubmit)="save()">
+      <label>عنوان<input name="title" [(ngModel)]="title" maxlength="150"></label>
+      <label>مربی<select name="coach" [(ngModel)]="coachId"><option [ngValue]="0">انتخاب مربی</option>
+        @for (c of clubCoaches; track c['id']) { <option [ngValue]="c['id']">{{c['name']}}</option> }</select></label>
+      <fieldset><legend>تیم‌های دریافت‌کننده</legend>
+        @for (t of clubTeams; track t['id']) {
+          <label class="check"><input type="checkbox" [checked]="teamIds.includes(t['id'])"
+            (change)="chooseTeam(t['id'], $any($event.target).checked)">{{t['name']}}</label>
+        }
+      </fieldset>
+      <label>جلسه مرتبط <small>اختیاری</small><select name="session" [(ngModel)]="sessionId">
+        <option [ngValue]="0">بدون جلسه</option>
+        @for (s of availableSessions; track s['id']) { <option [ngValue]="s['id']">{{s['title']}}</option> }
+      </select></label>
+      <label>متن آموزشی<textarea name="body" [(ngModel)]="body" rows="4"></textarea></label>
+      <label>پیوند ویدئو یا تصویر<input name="media" type="url" dir="ltr" [(ngModel)]="mediaUrl" placeholder="https://"></label>
+      <footer><button class="primary" type="submit" [disabled]="busy">ذخیره پیش‌نویس</button>
+        <button type="button" (click)="reset()">انصراف</button></footer>
+    </form>
+  }
+  @if (error) { <p class="error">{{error}}</p> }
+  @for (p of posts; track p['id']) {
+    <article><div class="meta">{{p['coach_name']}} · {{p['team_names'].join('، ')}}</div>
+      <h3>{{p['title']}}</h3><p class="body">{{p['body']}}</p>
+      @if (p['media_url']) { <a [href]="p['media_url']" target="_blank" rel="noopener">مشاهده محتوای پیوست</a> }
+      <footer><span class="badge">{{p['status'] === 'published' ? 'منتشرشده' : 'پیش‌نویس'}}</span>
+        @if (p['status'] === 'draft') { <button (click)="publish(p['id'])" [disabled]="busy">انتشار برای تیم‌ها</button> }
+      </footer>
+    </article>
+  } @empty { <p>هنوز مطلبی ثبت نشده است.</p> }
+</section>
+<section class="panel">
+  <h2>پیش‌نمایش فید تیم</h2><p>نمای آزمایشی مطالب منتشرشده برای تیم انتخابی</p>
+  <select [ngModel]="teamId" (ngModelChange)="previewTeam($event)">
+    <option [ngValue]="0">انتخاب تیم</option>
+    @for (t of clubTeams; track t['id']) { <option [ngValue]="t['id']">{{t['name']}}</option> }
+  </select>
+  @for (p of preview; track p['id']) {
+    <article><div class="meta">{{p['coach_name']}}</div><h3>{{p['title']}}</h3><p class="body">{{p['body']}}</p>
+      @if (p['media_url']) { <a [href]="p['media_url']" target="_blank" rel="noopener">مشاهده محتوا</a> }
+    </article>
+  } @empty { @if (teamId) { <p>مطلب منتشرشده‌ای برای این تیم وجود ندارد.</p> } }
+</section>
