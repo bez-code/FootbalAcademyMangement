@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     services:
       postgres:
@@ -42,4 +42,6 @@ jobs:
           python manage.py shell -c "from django.db import connection; assert connection.vendor == 'postgresql'; print(connection.pg_version)"
           python manage.py migrate --noinput
           python manage.py makemigrations --check --dry-run
-          python manage.py test --noinput --verbosity 2
+          set -o pipefail
+          python manage.py test --noinput --verbosity 2 2>&1 | tee "$RUNNER_TEMP/tests.log"
+          grep -E "^(Ran [0-9]+ tests|OK|FAILED)" "$RUNNER_TEMP/tests.log" >> "$GITHUB_STEP_SUMMARY"
