@@ -10,7 +10,7 @@
   @if (loading) { <p>در حال دریافت…</p> }
   @if (error) { <p class="error">{{error}}</p> }
   @for (r of reports; track r.id) {
-    <article><span>{{r.player_name}} · {{r.period_start}} تا {{r.period_end}}</span>
+    <article><span>{{r.player_name}}<br>{{date(r.period_start)}} تا {{date(r.period_end)}}</span>
       <button (click)="selected = r">مشاهده گزارش</button></article>
   } @empty { @if (playerId && !loading && !error) { <p>گزارش منتشرشده‌ای وجود ندارد.</p> } }
 </section>

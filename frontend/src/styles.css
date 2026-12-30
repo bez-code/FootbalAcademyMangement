@@ -4,3 +4,17 @@ body { font-family: Tahoma, 'Segoe UI', sans-serif; background: #f3f5f4; color: 
 button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid #168b79; outline-offset: 3px; }
+
+@media (max-width: 700px) {
+  app-root .records { display:block; min-width:0; width:100%; }
+  .records thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .records tbody, .records tr { display:block; }
+  .records tr { padding:8px 14px; border-top:1px solid #dfe7e2; }
+  app-root .records tbody td {
+    display:flex; justify-content:space-between; align-items:center;
+    gap:12px; padding:6px 0; border:0; white-space:normal; overflow-wrap:anywhere;
+  }
+  .records td[data-label]::before { content:attr(data-label); color:#50686b; flex:none; }
+  .records td button { min-height:40px; }
+  app-root .dialog, app-root .field, app-root select, app-root textarea, app-root input { min-width:0; max-width:100%; }
+}

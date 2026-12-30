@@ -99,11 +99,11 @@
         <section class="panel">
           <div class="panel-heading"><div><h2>تیم‌های آکادمی</h2><p>فهرست تیم‌ها و تعداد عضویت‌های هر تیم</p></div>
             <button class="text-button" (click)="go('teams')">همه تیم‌ها ←</button></div>
-          <div class="table-wrap"><table><thead><tr><th>نام تیم</th><th>رده سنی</th><th>شعبه</th><th>عضویت</th></tr></thead>
+          <div class="table-wrap"><table class="records"><thead><tr><th>نام تیم</th><th>رده سنی</th><th>شعبه</th><th>عضویت</th></tr></thead>
           <tbody>
             @for (t of rows('teams'); track t['id']) {
-              <tr><td><div class="team-name"><span class="team-icon"><svg><use href="#i-flag"/></svg></span>{{t['name']}}</div></td>
-                <td><span class="pill">{{display('teams', t, 'age_group')}}</span></td><td>{{t['branch_name']}}</td><td>{{number(teamCount(t['id']))}} نفر</td></tr>
+              <tr><td data-label="نام تیم"><div class="team-name"><span class="team-icon"><svg><use href="#i-flag"/></svg></span>{{t['name']}}</div></td>
+                <td data-label="رده سنی"><span class="pill">{{display('teams', t, 'age_group')}}</span></td><td data-label="شعبه">{{t['branch_name']}}</td><td data-label="عضویت">{{number(teamCount(t['id']))}} نفر</td></tr>
             } @empty { <tr><td colspan="4" class="empty">هنوز تیمی ثبت نشده است.</td></tr> }
           </tbody></table></div>
         </section>
@@ -117,13 +117,13 @@
       } @else if (!loading) {
         <section class="panel">
           <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(rows(currentResource).length)}} رکورد</p></div></div>
-          <div class="table-wrap"><table><thead><tr>
+          <div class="table-wrap"><table class="records"><thead><tr>
             @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
             @if (page === 'training-sessions') { <th>حضور و غیاب</th> }
             @if (page === 'progress-reports') { <th>جزئیات</th> }
           </tr></thead><tbody>
             @for (row of rows(currentResource); track row['id']) {
-              <tr>@for (col of columns[currentResource]; track col.key) { <td>{{display(currentResource, row, col.key)}}</td> }
+              <tr>@for (col of columns[currentResource]; track col.key) { <td [attr.data-label]="col.label">{{display(currentResource, row, col.key)}}</td> }
                 @if (page === 'training-sessions') { <td><button class="text-button" (click)="attendanceSession = row">ثبت حضور</button></td> }
                 @if (page === 'progress-reports') { <td><button class="text-button" (click)="openReport(row)">مشاهده گزارش</button></td> }
               </tr>

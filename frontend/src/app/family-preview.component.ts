@@ -8,6 +8,8 @@ import { Report, ReportDetailComponent } from './report-detail.component';
   templateUrl:'./family-preview.component.html', styleUrl:'./family-preview.component.css'
 })
 export class FamilyPreviewComponent implements OnChanges {
+  private dates = new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium', timeZone:'UTC'});
+  date(day:string) { return this.dates.format(new Date(day + 'T12:00:00Z')); }
   @Input() players: Record<string, any>[] = [];
   playerId = 0;
   reports: Report[] = [];
