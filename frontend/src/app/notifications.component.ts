@@ -22,12 +22,19 @@ export class NotificationsComponent implements OnChanges {
   busy = false;
   error = '';
   notice = '';
+  recipients: Row[] | null = null;
+  private generation = 0;
+  invalidate() {
+    this.generation++;
+    this.recipients = null;
+    this.error = ''; this.notice = '';
+  }
   private request = 0;
   constructor(private http:HttpClient) {}
   ngOnChanges() {
-    const club = this.selectedClub || this.clubs[0]?.['id'] || 0;
+    const club = this.selectedClub || (this.clubs.length === 1 ? this.clubs[0]['id'] : 0);
     if (club === this.clubId) return;
-    this.clubId = club; this.teamIds = []; this.title = ''; this.body = '';
+    this.invalidate(); this.clubId = club; this.teamIds = []; this.title = ''; this.body = '';
     this.error = ''; this.notice = ''; this.load();
   }
   get clubTeams() {
@@ -35,7 +42,7 @@ export class NotificationsComponent implements OnChanges {
     return this.teams.filter(t => branches.has(t['branch']));
   }
   chooseTeam(id:number, checked:boolean) {
-    this.teamIds = checked ? [...this.teamIds, id] : this.teamIds.filter(x => x !== id);
+    this.invalidate(); this.teamIds = checked ? [...this.teamIds, id] : this.teamIds.filter(x => x !== id);
   }
   load() {
     const n = ++this.request; this.batches = [];
@@ -46,18 +53,22 @@ export class NotificationsComponent implements OnChanges {
     });
   }
   queue() {
-    if (this.busy) return;
-    if (!this.clubId || !this.teamIds.length || !this.title.trim() || !this.body.trim()) {
-      this.error = 'عنوان، متن و تیم‌ها را تکمیل کنید.'; return;
-    }
+    if (this.busy || !this.clubId || !this.teamIds.length) return;
+    const preview = this.recipients === null;
+    if (!preview && !this.recipients?.length) return;
+    const generation = this.generation;
     this.busy = true; this.error = ''; this.notice = '';
-    this.http.post('/api/notification-batches/', {club:this.clubId, teams:this.teamIds,
-      channel:this.channel, title:this.title, body:this.body}).subscribe({
-      next: () => {
-        this.busy = false; this.title = ''; this.body = ''; this.teamIds = [];
+    this.http.post<Row[]>('/api/notification-batches/' + (preview ? 'preview/' : ''), {
+      club:this.clubId, teams:this.teamIds, channel:this.channel, title:this.title, body:this.body
+    }).subscribe({
+      next: rows => {
+        this.busy = false;
+        if (generation !== this.generation) return;
+        if (preview) { this.recipients = rows; return; }
+        this.invalidate(); this.title = ''; this.body = ''; this.teamIds = [];
         this.notice = 'پیام‌ها در صف آزمایشی قرار گرفتند.'; this.load();
       },
-      error: e => { this.busy = false; this.error = this.message(e); }
+      error: e => { this.busy = false; if (generation === this.generation) this.error = this.message(e); }
     });
   }
   simulate(id:number) {

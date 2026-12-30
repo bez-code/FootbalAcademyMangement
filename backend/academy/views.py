@@ -204,12 +204,23 @@ class ClubExpenseViewSet(ListCreateViewSet):
 
 from .models import NotificationBatch
 from .serializers import NotificationBatchSerializer
-from .notifications import simulate_batch
+from .notifications import simulate_batch, audience_ids, NotificationError
 
 
 class NotificationBatchViewSet(ListCreateViewSet):
     queryset = NotificationBatch.objects.prefetch_related("teams", "messages__player").order_by("-id")
     serializer_class = NotificationBatchSerializer
+
+    @action(detail=False, methods=["post"])
+    def preview(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            ids = audience_ids(data["club"], data["teams"])
+        except NotificationError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response(Player.objects.filter(pk__in=ids).order_by("full_name", "id").values("id", "full_name"))
 
     @action(detail=True, methods=["post"])
     def simulate(self, request, pk=None):

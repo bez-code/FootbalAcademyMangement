@@ -20,6 +20,9 @@ describe('NotificationsComponent', () => {
     const component = fixture.componentInstance;
     component.title = 'تمرین'; component.body = 'جلسه فردا'; component.chooseTeam(3, true);
     component.queue();
+    http.expectOne('/api/notification-batches/preview/').flush([{id:7, full_name:'نمونه'}]);
+    expect(component.recipients?.length).toBe(1);
+    component.queue();
     const create = http.expectOne('/api/notification-batches/');
     expect(create.request.body).toEqual({club:1, teams:[3], channel:'sms', title:'تمرین', body:'جلسه فردا'});
     create.flush({id:9});

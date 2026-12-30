@@ -54,3 +54,15 @@ class NotificationTests(TestCase):
         response = self.api.post("/api/notification-batches/", self.payload, format="json")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(NotificationMessage.objects.count(), 0)
+
+    def test_preview_is_unique_and_read_only(self):
+        from .models import NotificationBatch
+        url = "/api/notification-batches/preview/"
+        result = self.api.post(url, self.payload, format="json")
+        self.assertEqual(result.json(), [{"id": self.player.pk, "full_name": "Player"}])
+        other = Club.objects.create(name="B")
+        self.assertEqual(self.api.post(url, {**self.payload, "club": other.pk}, format="json").status_code, 400)
+        Membership.objects.all().delete()
+        self.assertEqual(self.api.post(url, self.payload, format="json").json(), [])
+        self.assertFalse(NotificationBatch.objects.exists())
+        self.assertFalse(NotificationMessage.objects.exists())

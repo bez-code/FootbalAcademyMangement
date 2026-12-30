@@ -9,18 +9,22 @@ class NotificationError(ValueError):
     pass
 
 
-@transaction.atomic
-def queue_batch(*, club, teams, channel, title, body):
+def audience_ids(club, teams):
     if not teams or any(t.branch.club_id != club.id for t in teams):
         raise NotificationError("تیم‌ها باید متعلق به باشگاه انتخابی باشند.")
+    today = timezone.localdate()
+    return list(Membership.objects.filter(
+        team__in=teams, player__club=club, start_date__lte=today
+    ).filter(Q(end_date__isnull=True) | Q(end_date__gte=today)).values_list("player_id", flat=True).distinct())
+
+
+@transaction.atomic
+def queue_batch(*, club, teams, channel, title, body):
     if channel not in NotificationBatch.Channel.values:
         raise NotificationError("کانال معتبر نیست.")
     if not title.strip() or not body.strip():
         raise NotificationError("عنوان و متن پیام را وارد کنید.")
-    today = timezone.localdate()
-    players = list(Membership.objects.filter(
-        team__in=teams, player__club=club, start_date__lte=today
-    ).filter(Q(end_date__isnull=True) | Q(end_date__gte=today)).values_list("player_id", flat=True).distinct())
+    players = audience_ids(club, teams)
     if not players:
         raise NotificationError("در تیم‌های انتخابی بازیکن با عضویت فعال وجود ندارد.")
     batch = NotificationBatch.objects.create(club=club, channel=channel, title=title, body=body)
