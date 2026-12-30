@@ -1,6 +1,6 @@
 """Player evaluation and published progress report rules."""
 from django.db import transaction
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.utils import timezone
 from .models import Attendance, AttendanceStatus, PlayerEvaluation, ProgressReport
 from .training import roster_ids
@@ -23,10 +23,14 @@ def create_evaluation(*, session, player, feedback="", **scores):
     return PlayerEvaluation.objects.create(session=session, player=player, feedback=feedback, **scores)
 
 
-def report_metrics(player, start, end):
+def report_metrics(player, start, end, team=None):
     evaluations = PlayerEvaluation.objects.filter(player=player, session__starts_at__date__range=(start, end))
+    if team:
+        evaluations = evaluations.filter(session__team=team)
     averages = evaluations.aggregate(**{key: Avg(key) for key in SCORE_FIELDS})
     attendance = Attendance.objects.filter(player=player, session__starts_at__date__range=(start, end))
+    if team:
+        attendance = attendance.filter(session__team=team)
     counts = dict(attendance.values("status").annotate(n=Count("id")).values_list("status", "n"))
     return {
         "evaluation_count": evaluations.count(),
@@ -36,11 +40,14 @@ def report_metrics(player, start, end):
 
 
 @transaction.atomic
-def create_report(*, player, period_start, period_end, strengths="", next_steps=""):
+def create_report(*, player, period_start, period_end, strengths="", next_steps="", team=None):
+    if team and not player.memberships.filter(team=team, start_date__lte=period_end).filter(
+            Q(end_date__isnull=True) | Q(end_date__gte=period_start)).exists():
+        raise ProgressError("بازیکن در این بازه عضو تیم انتخابی نیست.")
     if period_end < period_start:
         raise ProgressError("پایان دوره پیش از شروع آن است.")
     return ProgressReport.objects.create(player=player, period_start=period_start, period_end=period_end,
-        strengths=strengths, next_steps=next_steps, metrics=report_metrics(player, period_start, period_end))
+        strengths=strengths, next_steps=next_steps, team=team, metrics=report_metrics(player, period_start, period_end, team))
 
 
 @transaction.atomic
@@ -72,6 +79,6 @@ def refresh_draft_metrics(report_id):
     report = ProgressReport.objects.select_for_update().get(pk=report_id)
     if report.status != ProgressReport.Status.DRAFT:
         raise ProgressError("آمار گزارش منتشرشده قابل تغییر نیست.")
-    report.metrics = report_metrics(report.player, report.period_start, report.period_end)
+    report.metrics = report_metrics(report.player, report.period_start, report.period_end, report.team)
     report.save(update_fields=["metrics"])
     return report

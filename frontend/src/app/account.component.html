@@ -40,7 +40,20 @@
           <label>بخش‌های مجاز<select name="features" multiple [(ngModel)]="form.features">
             @for(o of options;track o.id){<option [ngValue]="o.id">{{o.name}}</option>}
           </select></label>
-          <p>برای انتخاب چند مورد در مک کلید Command را نگه دارید. دسترسی هر بخش شامل همه شعبه‌های همین باشگاه است.</p>
+          <p>برای انتخاب چند مورد در مک کلید Command را نگه دارید.</p>
+        }
+        @if(form.role==='staff' && form.features.includes('training')){
+          <fieldset>
+            <legend>تیم‌های تحت مسئولیت مربی</legend>
+            <p>حداقل یک تیم انتخاب کنید. فید و اطلاع‌رسانی هم به همین تیم‌ها محدود می‌شوند. مجوز مالی و مدیریت اعضا را هم‌زمان انتخاب نکنید.</p>
+            @for(t of teams;track t.id){
+              <label class="team"><input type="checkbox" [checked]="form.teams.includes(t.id)"
+                (change)="toggleTeam(t.id,$any($event.target).checked)">
+                {{t.branch_name}} · {{t.name}} · {{t.season_name}}</label>
+            } @empty {<p>ابتدا تیم بسازید.</p>}
+          </fieldset>
+        } @else if(form.role==='staff'){
+          <p>مجوزهای کارمند بدون نقش مربی در سطح تمام شعب باشگاه اعمال می‌شوند.</p>
         }
         @if(form.role==='family'){
           <label>بازیکنان مرتبط<select multiple name="children" [(ngModel)]="form.children">

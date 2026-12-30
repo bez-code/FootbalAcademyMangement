@@ -189,11 +189,19 @@ class PlayerEvaluationSerializer(serializers.ModelSerializer):
 
 
 class ProgressReportSerializer(serializers.ModelSerializer):
+    team_name = serializers.CharField(source="team.name", default="کل باشگاه", read_only=True)
+
+    def validate(self, attrs):
+        from .access import is_coach
+        if is_coach(getattr(self.context.get("request"), "access", None)) and not attrs.get("team"):
+            raise serializers.ValidationError("تیم گزارش را انتخاب کنید.")
+        return attrs
+
     player_name = serializers.CharField(source="player.full_name", read_only=True)
 
     class Meta:
         model = ProgressReport
-        fields = ["id", "player", "player_name", "period_start", "period_end", "strengths",
+        fields = ["id", "team", "team_name", "player", "player_name", "period_start", "period_end", "strengths",
                   "next_steps", "metrics", "status", "published_at"]
         read_only_fields = ["metrics", "status", "published_at"]
 

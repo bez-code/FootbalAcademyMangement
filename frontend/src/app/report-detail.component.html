@@ -1,6 +1,6 @@
 <div class="overlay" (click)="closed.emit()">
   <section class="dialog" role="dialog" aria-modal="true" aria-label="گزارش پیشرفت" (click)="$event.stopPropagation()">
-    <header><div><h2>گزارش پیشرفت {{report.player_name}}</h2>
+    <header><div><h2>گزارش پیشرفت {{report.player_name}} · {{report.team_name}}</h2>
       <p>{{date(report.period_start)}} تا {{date(report.period_end)}}</p></div>
       <button class="secondary" (click)="closed.emit()">بستن</button>
     </header>

@@ -158,6 +158,7 @@ class PlayerEvaluation(models.Model):
 
 
 class ProgressReport(models.Model):
+    team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.PROTECT, related_name="reports")
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         PUBLISHED = "published", "Published"
@@ -239,6 +240,7 @@ class ClubAccess(models.Model):
         ("manager", "مدیر"), ("staff", "کارمند"), ("family", "خانواده")])
     features = models.JSONField(default=list)
     children = models.ManyToManyField(Player, blank=True)
+    teams = models.ManyToManyField(Team, blank=True, related_name="assigned_staff")
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["club", "user"], name="one_access_per_club")]

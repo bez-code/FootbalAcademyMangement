@@ -140,7 +140,7 @@
           <label class="field"><span>{{f.label}} @if (f.optional) { <small>اختیاری</small> }</span>
             @if (f.type === 'select') {
               <select [name]="f.key" [(ngModel)]="form[f.key]"
-                (ngModelChange)="f.key === 'club' && expenseClubChanged()">
+                (ngModelChange)="f.key === 'club' && expenseClubChanged(); f.key === 'team' && modal === 'progress-reports' && (form['player'] = undefined)">
                 <option [ngValue]="undefined">انتخاب کنید</option>
                 @for (opt of options(f); track opt.value) { <option [ngValue]="opt.value">{{opt.label}}</option> }
               </select>

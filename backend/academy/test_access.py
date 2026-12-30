@@ -8,6 +8,10 @@ class AccessTests(TestCase):
     def setUp(self):
         self.api = APIClient()
         self.a, self.b = [Club.objects.create(name=x) for x in "AB"]
+        from .models import Team, Season
+        self.branch = Branch.objects.create(club=self.a, name='North')
+        self.season = Season.objects.create(club=self.a, name='S', start_date='2026-01-01', end_date='2026-12-31')
+        self.team = Team.objects.create(branch=self.branch, season=self.season, name='A', age_group=12)
         self.u = User.objects.create_user("manager")
         self.grant = ClubAccess.objects.create(user=self.u, club=self.a, role="manager")
         self.api.force_authenticate(self.u)
@@ -32,7 +36,7 @@ class AccessTests(TestCase):
         self.assertEqual(self.api.get('/api/finance-summary/').json()['expenses'],0)
         self.assertEqual(self.post('branches',club=self.b.pk,name='wrong').status_code,400)
         self.assertEqual(self.post('branches',club=self.a.pk,name='right').status_code,201)
-        self.assertEqual(Branch.objects.count(),1)
+        self.assertEqual(Branch.objects.count(),2)
         coach = Coach.objects.create(club=self.b,name='other')
         self.assertEqual(self.post('expenses',club=self.a.pk,title='x',category='x',amount=1,
                                    paid_on='2026-04-02',coach=coach.pk).status_code,400)
@@ -70,7 +74,7 @@ class AccessTests(TestCase):
         ClubAccess.objects.create(user=other,club=self.b,role='manager')
         self.assertEqual(self.post('accounts',username='other',role='staff',password='fictional-long-pass').status_code,400)
         self.assertEqual(self.post('accounts',username='other',role='family',children=[self.players[-1].pk]).status_code,400)
-        self.assertEqual(self.post('accounts',username='other',role='staff',features=['training']).status_code,200)
+        self.assertEqual(self.post('accounts',username='other',role='staff',features=['training'],teams=[self.team.pk]).status_code,200)
         self.assertEqual(self.post('accounts',username='manager',role='remove').status_code,403)
         self.assertEqual(self.post('accounts',username='other',role='remove').status_code,200)
         self.assertEqual(ClubAccess.objects.get(user=other).club,self.b)
@@ -104,7 +108,7 @@ class AccessTests(TestCase):
             result = self.post(endpoint,club=self.a.pk,teams=[team.pk],channel='sms',title='test',body='sample')
             self.assertEqual(result.status_code,400)
         self.assertFalse(NotificationBatch.objects.exists())
-        self.assertEqual(self.api.get('/api/teams/').json(),[])
+        self.assertEqual([t['id'] for t in self.api.get('/api/teams/').json()],[self.team.id])
         self.assertEqual(self.post('teams').status_code,403)
 
     def test_manager_changes_feature_set_without_new_login(self):
@@ -113,6 +117,86 @@ class AccessTests(TestCase):
         client.force_authenticate(staff)
         client.credentials(HTTP_X_CLUB=str(self.a.pk))
         for feature in ['training','finance']:
-            self.assertEqual(self.post('accounts',username='assistant',role='staff',features=[feature]).status_code,200)
+            self.assertEqual(self.post('accounts',username='assistant',role='staff',features=[feature],teams=[self.team.pk]).status_code,200)
             self.assertEqual(client.get('/api/training-sessions/').status_code,200 if feature=='training' else 403)
             self.assertEqual(client.get('/api/payments/').status_code,200 if feature=='finance' else 403)
+
+    def test_manager_must_assign_valid_teams(self):
+        from .models import Team, Season
+        branch = Branch.objects.create(club=self.b,name='South')
+        season = Season.objects.create(club=self.b,name='S',start_date='2026-01-01',end_date='2026-12-31')
+        foreign = Team.objects.create(branch=branch,season=season,name='Other',age_group=12)
+        for teams, features in [([],['training']),([foreign.id],['training']),
+                                ([self.team.id],['training','members']),([self.team.id],['training','finance'])]:
+            self.assertEqual(self.post('accounts',username='invalid',role='staff',teams=teams,
+                features=features,password='fictional-long-pass').status_code,400)
+        self.assertFalse(User.objects.filter(username='invalid').exists())
+
+    def coach_setup(self):
+        from .models import Team, Membership, TrainingSession
+        from django.utils import timezone
+        south = Branch.objects.create(club=self.a,name='South')
+        second = Team.objects.create(branch=self.branch,season=self.season,name='B',age_group=12)
+        third = Team.objects.create(branch=south,season=self.season,name='C',age_group=12)
+        self.coach = Coach.objects.create(club=self.a,name='Coach')
+        self.sessions = []
+        for team in (self.team,second,third):
+            Membership.objects.create(team=team,player=self.players[0],start_date='2020-01-01')
+            self.sessions.append(TrainingSession.objects.create(team=team,coach=self.coach,
+                title=team.name,starts_at=timezone.now()))
+        Membership.objects.create(team=third,player=self.players[1],start_date='2020-01-01')
+        self.grant.role='staff'
+        self.grant.features=['training','feed','notify']
+        self.grant.save()
+        self.grant.teams.set([self.team])
+        return second,third
+
+    def test_coach_team_scope_and_reassignment(self):
+        second,third=self.coach_setup()
+        for resource,pk in [('branches',self.branch.id),('teams',self.team.id),
+                            ('players',self.players[0].id),('training-sessions',self.sessions[0].id)]:
+            self.assertEqual([x['id'] for x in self.api.get('/api/'+resource+'/').json()],[pk])
+        self.assertEqual(len(self.api.get('/api/memberships/').json()),1)
+        for session in self.sessions[1:]:
+            url=f'/api/training-sessions/{session.id}/attendance/'
+            self.assertEqual(self.api.get(url).status_code,404)
+            self.assertEqual(self.api.post(url,{},format='json').status_code,404)
+            self.assertEqual(self.post('training-sessions',team=session.team_id,coach=self.coach.id,
+                title='Test',starts_at='2026-07-07T10:00:00Z').status_code,400)
+        self.grant.teams.set([third])
+        self.assertEqual(self.api.get('/api/teams/').json()[0]['id'],third.id)
+        self.grant.teams.clear()
+        self.assertEqual(self.api.get('/api/players/').json(),[])
+
+    def test_shared_player_report_keeps_team_filter(self):
+        from .models import PlayerEvaluation, Attendance
+        self.coach_setup()
+        player = self.players[0]
+        for s in self.sessions:
+            PlayerEvaluation.objects.create(session=s,player=player,technical=3,tactical=3,physical=3,teamwork=3)
+            Attendance.objects.create(session=s,player=player,status='present')
+        self.assertEqual(len(self.api.get('/api/evaluations/').json()),1)
+        data=dict(player=player.pk,period_start='2020-01-01',period_end='2099-01-01')
+        ProgressReport.objects.create(player_id=player.pk, period_start=data['period_start'], period_end=data['period_end'])
+        self.assertEqual(self.api.get('/api/progress-reports/').json(),[])
+        self.assertEqual(self.post('progress-reports',**data).status_code,400)
+        report=self.post('progress-reports',team=self.team.id,**data).json()
+        refreshed=self.post(f"progress-reports/{report['id']}/refresh_metrics").json()
+        for row in [report,refreshed]:
+            self.assertEqual(row['metrics']['evaluation_count'],1)
+            self.assertEqual(row['metrics']['attendance']['present'],1)
+
+    def test_mixed_audience_not_exposed(self):
+        from .models import FeedPost, NotificationBatch
+        second,_=self.coach_setup()
+        for model,resource,action in [(FeedPost,'feed-posts','publish'),(NotificationBatch,'notification-batches','simulate')]:
+            fields={'coach':self.coach} if model==FeedPost else {'channel':'sms'}
+            item=model.objects.create(club=self.a,title='Test',body='sample',**fields)
+            item.teams.set([self.team,second])
+            self.assertEqual(self.api.get('/api/'+resource+'/').json(),[])
+            self.assertEqual(self.post(f'{resource}/{item.pk}/{action}').status_code,404)
+            self.grant.teams.add(second)
+            self.assertEqual(len(self.api.get('/api/'+resource+'/').json()),1)
+            self.grant.teams.remove(second)
+        self.assertEqual(self.post('notification-batches/preview',club=self.a.id,teams=[second.id],
+            title='Sample',body='Text',channel='sms').status_code,400)

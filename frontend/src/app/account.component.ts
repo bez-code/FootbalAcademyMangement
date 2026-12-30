@@ -5,7 +5,7 @@ import { AppComponent } from './app.component';
 
 type Club = {id:number,name:string,role:string,read:string[],write:string[]};
 type Profile = {username:string,platform:boolean,clubs:Club[]};
-type Account = {username:string,role:string,features:string[],children:number[]};
+type Account = {username:string,role:string,features:string[],teams:number[],children:number[]};
 @Component({
   selector:'app-portal', standalone:true, imports:[FormsModule,AppComponent],
   templateUrl:'./account.component.html', styleUrl:'./account.component.css'
@@ -14,12 +14,16 @@ export class AccountComponent {
   profile?:Profile;
   club?:Club;
   accounts:Account[]=[];
+  teams:{id:number,name:string,branch_name:string,season_name:string}[]=[];
+  toggleTeam(id:number,checked:boolean) {
+    this.form.teams=checked ? [...this.form.teams,id] : this.form.teams.filter(x=>x!==id);
+  }
   players:{id:number,full_name:string}[]=[];
   roles:Record<string,string>={manager:'مدیر باشگاه',staff:'کارمند',family:'خانواده یا بازیکن'};
-  options = [{id:'members',name:'مدیریت اعضا'},{id:'training',name:'تمرین و گزارش'},
+  options = [{id:'members',name:'مدیریت اعضا'},{id:'training',name:'مربی تیم · تمرین و گزارش'},
     {id:'finance',name:'امور مالی'},{id:'feed',name:'فید آموزشی'},{id:'notify',name:'اطلاع‌رسانی'}];
   loginName=''; password=''; newClub=''; error=''; managing=false; busy=false;
-  form:Account={username:'',role:'staff',features:[],children:[]};
+  form:Account={username:'',role:'staff',features:[],teams:[],children:[]};
   constructor(private http:HttpClient) {
     http.get<Profile>('/api/session/').subscribe({next:p=>{
       this.profile=p;
@@ -42,12 +46,13 @@ export class AccountComponent {
   }
   edit(a?:Account) {
     this.error=''; this.password='';
-    this.form=a?structuredClone(a):{username:'',role:'staff',features:[],children:[]};
+    this.form=a?structuredClone(a):{username:'',role:'staff',features:[],teams:[],children:[]};
   }
   manage() {
     this.managing=!this.managing;this.edit();
     if (!this.managing) return;
     this.http.get<Account[]>('/api/accounts/').subscribe({next:r=>this.accounts=r,error:this.fail});
+    this.http.get<typeof this.teams>('/api/teams/').subscribe({next:r=>this.teams=r,error:this.fail});
     this.http.get<typeof this.players>('/api/players/').subscribe({next:r=>this.players=r,error:this.fail});
   }
   save(remove=false) {

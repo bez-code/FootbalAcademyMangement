@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 
 export interface Report {
-  id:number; player:number; player_name:string; period_start:string; period_end:string;
+  id:number; team_name?:string; player:number; player_name:string; period_start:string; period_end:string;
   strengths:string; next_steps:string; status:'draft'|'published';
   metrics:{evaluation_count:number; scores:Record<string,number|null>; attendance:Record<string,number>};
 }

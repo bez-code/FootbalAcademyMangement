@@ -10,7 +10,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
-from .models import Club, ClubAccess, Player
+from .models import Club, ClubAccess, Player, Team
 
 GROUPS = {
     "members": ["branches", "seasons", "teams", "players", "memberships", "coaches"],
@@ -34,7 +34,34 @@ LOOKUP = {"club": "pk", "team": "branch__club_id", "membership": "player__club_i
 def scope(request, qs):
     if request.club_id is None:
         return qs
-    return qs.filter(**{LOOKUP.get(qs.model._meta.model_name, "club_id"): request.club_id})
+    model = qs.model._meta.model_name
+    qs = qs.filter(**{LOOKUP.get(model, "club_id"): request.club_id})
+    if not is_coach(request.access):
+        return qs
+    teams = request.access.teams.filter(branch__club_id=request.club_id)
+    if model == "branch":
+        return qs.filter(pk__in=teams.values("branch_id"))
+    if model == "season":
+        return qs.filter(pk__in=teams.values("season_id"))
+    if model == "team":
+        return qs.filter(pk__in=teams)
+    if model == "player":
+        return qs.filter(memberships__team__in=teams).distinct()
+    if model in ("membership", "trainingsession", "progressreport"):
+        return qs.filter(team__in=teams)
+    if model == "playerevaluation":
+        return qs.filter(session__team__in=teams)
+    if model in ("feedpost", "notificationbatch"):
+        # A shared post or batch exposes all its recipients, so require every team.
+        links = qs.model.teams.through.objects.exclude(team__in=teams)
+        return qs.filter(teams__in=teams).exclude(pk__in=links.values(model + "_id")).distinct()
+    if model in ("club", "coach"):
+        return qs
+    return qs.none()
+
+
+def is_coach(access):
+    return access and access.role == "staff" and "training" in access.features
 
 
 def authorize(request, resource):
@@ -57,6 +84,8 @@ def authorize(request, resource):
             return
         raise PermissionDenied()
     for key in access.features:
+        if is_coach(access) and key not in ("training", "feed", "notify"):
+            continue
         if resource in GROUPS[key] or (read and resource in REFERENCES.get(key, [])):
             return
     raise PermissionDenied()
@@ -73,6 +102,8 @@ def profile(user):
     clubs = []
     for club, role, features in rows:
         keys = list(GROUPS) if role == "manager" else features
+        if role == "staff" and "training" in keys:
+            keys = [k for k in keys if k in ("training", "feed", "notify")]
         write = [item for k in keys for item in GROUPS[k]]
         read = set(write + ["clubs"] + [item for k in keys for item in REFERENCES.get(k, [])])
         if role == "family":
@@ -102,6 +133,7 @@ class AccessInput(serializers.Serializer):
     password = serializers.CharField(required=False, min_length=12, trim_whitespace=False)
     role = serializers.ChoiceField(choices=["manager", "staff", "family", "remove"])
     features = serializers.ListField(child=serializers.ChoiceField(choices=list(GROUPS)), default=list)
+    teams = serializers.ListField(child=serializers.IntegerField(min_value=1), default=list)
     children = serializers.ListField(child=serializers.IntegerField(min_value=1), default=list)
 
 
@@ -116,6 +148,13 @@ def accounts(request):
         form.is_valid(raise_exception=True)
         d = form.validated_data
         role = d["role"]
+        teams = set()
+        if role == "staff" and "training" in d["features"]:
+            if set(d["features"]) - {"training", "feed", "notify"}:
+                raise serializers.ValidationError("برای مربی فقط تمرین، فید و اطلاع‌رسانی مجاز است.")
+            teams = set(d["teams"])
+            if not teams or Team.objects.filter(branch__club_id=request.club_id, pk__in=teams).count() != len(teams):
+                raise serializers.ValidationError("حداقل یک تیم از همین باشگاه انتخاب کنید.")
         children = set(d["children"]) if role == "family" else set()
         try:
             with transaction.atomic():
@@ -140,8 +179,9 @@ def accounts(request):
                     row, _ = rows.update_or_create(club=club, user=user, defaults={
                         "role": role, "features": d["features"] if role == "staff" else []})
                     row.children.set(children)
+                    row.teams.set(teams)
         except (IntegrityError, ValidationError, Club.DoesNotExist):
             raise serializers.ValidationError("ثبت حساب ممکن نشد.")
     return Response([dict(username=a.user.username, role=a.role, features=a.features,
-                          children=[p.pk for p in a.children.all()])
-                     for a in rows.select_related("user").prefetch_related("children")])
+                          teams=[t.pk for t in a.teams.all()], children=[p.pk for p in a.children.all()])
+                     for a in rows.select_related("user").prefetch_related("children", "teams")])

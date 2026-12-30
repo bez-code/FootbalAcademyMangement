@@ -52,7 +52,7 @@ export class AppComponent implements OnInit {
       {key:'paid_on',label:'تاریخ پرداخت',type:'date'},{key:'branch',label:'شعبه',type:'select',options:'branches',optional:true},
       {key:'coach',label:'مربی',type:'select',options:'coaches',optional:true},{key:'reference',label:'شناسه رسید',type:'text',optional:true}],
     evaluations: [{key:'session',label:'جلسه',type:'select',options:'training-sessions'},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'technical',label:'فنی از ۵',type:'number'},{key:'tactical',label:'تاکتیکی از ۵',type:'number'},{key:'physical',label:'جسمانی از ۵',type:'number'},{key:'teamwork',label:'همکاری از ۵',type:'number'},{key:'feedback',label:'بازخورد مربی',type:'text',optional:true}],
-    'progress-reports': [{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'strengths',label:'نقاط قوت',type:'text',optional:true},{key:'next_steps',label:'گام بعدی',type:'text',optional:true}],
+    'progress-reports': [{key:'team',label:'تیم گزارش',type:'select',options:'teams',optional:true},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'strengths',label:'نقاط قوت',type:'text',optional:true},{key:'next_steps',label:'گام بعدی',type:'text',optional:true}],
     coaches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام مربی',type:'text'}],
     'training-sessions': [{key:'team',label:'تیم',type:'select',options:'teams'},{key:'coach',label:'مربی',type:'select',options:'coaches'},{key:'title',label:'عنوان جلسه',type:'text'},{key:'starts_at',label:'زمان شروع به وقت تهران',type:'datetime-local'},{key:'duration_minutes',label:'مدت به دقیقه',type:'number'},{key:'training_plan',label:'برنامه تمرین',type:'text',optional:true}],
     'fee-plans': [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام الگو',type:'text'},{key:'kind',label:'نوع شهریه',type:'select',options:'feeKind'},{key:'unit_amount',label:'مبلغ واحد (تومان)',type:'number'},{key:'sessions_per_package',label:'تعداد جلسات بسته',type:'number',optional:true}],
@@ -84,6 +84,9 @@ export class AppComponent implements OnInit {
     const a=this.access;
     if(a){
       this.selectedClub=a.id;
+      if(a.role==='staff' && a.write.includes('training-sessions')){
+        this.fields['progress-reports'][0].optional=false;
+      }
       const aliases:Record<string,string>={feed:'feed-posts',notifications:'notification-batches',family:'progress-reports'};
       this.resources=this.resources.filter(r=>a.read.includes(r));
       this.nav=this.nav.filter(n=>a.role==='family'? n.id==='family':
@@ -171,6 +174,11 @@ export class AppComponent implements OnInit {
     if (f.options === 'kind') return [{value:'primary',label:'اصلی'},{value:'guest',label:'مهمان'}];
     if (!f.options) return [];
     let rows = this.rows(f.options);
+    if(this.modal==='progress-reports' && f.key==='player' && this.form['team']){
+      const ids=new Set(this.data.memberships.filter(m=>m['team']===this.form['team']).map(m=>m['player']));
+      rows=rows.filter(p=>ids.has(p['id']));
+    }
+    if(f.options==='teams') return rows.map(t=>({value:t['id'],label:[t['branch_name'],t['name'],t['season_name']].join(' · ')}));
     if (this.modal === 'expenses' && (f.key === 'branch' || f.key === 'coach')) {
       rows = rows.filter(x => x['club'] === this.form['club']);
     }
@@ -224,7 +232,7 @@ export class AppComponent implements OnInit {
     expenses: [{key:'title',label:'عنوان'},{key:'category',label:'دسته'},{key:'amount',label:'مبلغ'},
       {key:'paid_on',label:'تاریخ'},{key:'branch_name',label:'شعبه'},{key:'coach_name',label:'مربی'},{key:'club',label:'باشگاه'}],
     evaluations: [{key:'player_name',label:'بازیکن'},{key:'session_title',label:'جلسه'},{key:'technical',label:'فنی'},{key:'tactical',label:'تاکتیکی'},{key:'physical',label:'جسمانی'},{key:'teamwork',label:'همکاری'}],
-    'progress-reports': [{key:'player_name',label:'بازیکن'},{key:'period_start',label:'شروع دوره'},{key:'period_end',label:'پایان دوره'},{key:'status',label:'وضعیت'}],
+    'progress-reports': [{key:'team_name',label:'تیم'},{key:'player_name',label:'بازیکن'},{key:'period_start',label:'شروع دوره'},{key:'period_end',label:'پایان دوره'},{key:'status',label:'وضعیت'}],
     coaches: [{key:'name',label:'نام مربی'},{key:'club',label:'باشگاه'}],
     'training-sessions': [{key:'title',label:'جلسه'},{key:'team_name',label:'تیم'},{key:'coach_name',label:'مربی'},{key:'starts_at',label:'زمان'},{key:'duration_minutes',label:'مدت'}],
     'fee-plans': [{key:'name',label:'نام الگو'},{key:'kind',label:'نوع'},{key:'unit_amount',label:'مبلغ واحد'},{key:'sessions_per_package',label:'جلسات بسته'},{key:'club',label:'باشگاه'}],

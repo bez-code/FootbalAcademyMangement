@@ -9,3 +9,5 @@ button {background:#087c69;color:white;border:0}
 [role=alert]{position:sticky;top:0;z-index:5;margin:0}
 select[multiple]{height:125px}
 summary {cursor:pointer}
+
+fieldset{border:1px solid #ccdcd5;border-radius:12px;min-width:0}.team{display:flex;align-items:center;gap:8px}.team input{accent-color:#087c69}
