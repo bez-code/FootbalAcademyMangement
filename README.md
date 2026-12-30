@@ -52,7 +52,7 @@ python manage.py test academy
 
 ```bash
 npm run build
-npm test -- --watch=false --browsers=ChromeHeadless
+npm run test:browser
 ```
 
 ## محدودیت نسخه
@@ -63,7 +63,7 @@ npm test -- --watch=false --browsers=ChromeHeadless
 
 مدل‌های داده در backend/academy/models.py، قواعد ثبت در serializers.py و مسیرهای API در views.py و config/urls.py قرار دارند. رابط Angular در frontend/src/app است. توضیحات بیشتر در docs/LEARNING.md و وضعیت فعلی در docs/STATUS.md ثبت شده است.
 
-آزمایش مرورگری Angular به Chrome یا Chromium قابل اجرا نیاز دارد. در محیط تهیه این نسخه، ساخت موفق بود ولی ChromeHeadless شروع نشد.
+فرمان آزمون مرورگر در اولین اجرا برای دریافت Chromium به اینترنت نیاز دارد. در مک از حالت تک‌پردازشی برای آزمون محلی استفاده می‌کند. اگر CHROME_BIN تنظیم شده باشد همان برنامه اجرا می‌شود. برای بررسی دستی در عرض ۳۹۰ پیکسل، مانده مطالبه و دکمه حضور را بدون پیمایش افقی بررسی کنید. در نمای خانواده بازیکن نمونه آرمان مهر را انتخاب و تاریخ شمسی گزارش را بررسی کنید.
 
 ## آزمایش دستی شهریه
 
