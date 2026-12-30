@@ -32,3 +32,7 @@
 ## آزمون مرورگر و بازبینی ظاهر
 
 ثبت cd16fc3 در frontend/scripts و رابط، اجرای مرورگر و دسترسی به ستون‌ها در موبایل را اصلاح کرد. npm run test:browser با ۶ آزمون، npm run build و python manage.py test academy با ۳۹ آزمون موفق شدند. مرورگر مستقل از بسته رسمی به‌صورت دستی در حافظه محلی نصب شد. دانلود خودکار از ابتدا بررسی نشد. در ۱۸ صفحه، ۱۵ فرم و ۴ نمای تکمیلی در دو عرض سرریز افقی سند دیده نشد. قدم بعدی بررسی PostgreSQL است.
+
+## آزمون PostgreSQL
+
+ثبت‌های 2ba0490 و a374c7d برای نصب محلی، بررسی اتصال و اجرای کل آزمون‌ها روی PostgreSQL 17 ایجاد شدند. فرمان python manage.py test روی SQLite با ۳۹ آزمون موفق بود. نسخه محلی 17.12 تأیید شد. اجرای backend/test-postgres.sh پیش از مهاجرت در initdb با خطای مجوز shmget متوقف شد. فایل نصب با sh -n بررسی شد و بسته واقعی پس از بررسی SHA-256 استخراج شد. معیار پذیرش، اتمام مهاجرت و تمام آزمون‌ها روی PostgreSQL است. تا زمان ثبت، [اجرای اول](https://github.com/bez-code/FootbalAcademyMangement/actions/runs/52808568485) و [اجرای ARM](https://github.com/bez-code/FootbalAcademyMangement/actions/runs/52809646820) در صف بودند. ابتدا نتیجه این دو اجرا را بررسی کنید.
