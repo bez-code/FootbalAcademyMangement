@@ -4,7 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { AppComponent } from './app.component';
 
 type Club = {id:number,name:string,role:string,read:string[],write:string[]};
-type Profile = {username:string,platform:boolean,clubs:Club[]};
+type Profile = {can_link:boolean,username:string,platform:boolean,clubs:Club[]};
 type Account = {username:string,role:string,features:string[],teams:number[],children:number[]};
 @Component({
   selector:'app-portal', standalone:true, imports:[FormsModule,AppComponent],
@@ -35,6 +35,27 @@ export class AccountComponent {
   }
   select(id:string) { sessionStorage.setItem('club',id); location.reload(); }
   fail= (e:any)=>{this.busy=false;this.error=e.error?.detail || e.error?.[0] || 'اطلاعات و مجوز دسترسی را بررسی کنید.';};
+  mobile=false; phone=''; code=''; sent=false; local=false; linkPassword='';
+  switchMode(){
+    this.mobile=!this.mobile; this.error=''; this.code=''; this.sent=false;
+    this.password=''; this.linkPassword='';
+  }
+  otp(resend=false){
+    if(this.busy) return;
+    this.error='';this.busy=true;
+    const verify=this.sent && !resend;
+    const payload=verify ? {phone:this.phone,code:this.code} : {phone:this.phone,password:this.linkPassword};
+    this.http.post<{local:boolean}>('/api/mobile/'+(verify?'verify':'request')+'/',payload).subscribe({
+      next:r=>{
+        if(verify){ location.reload();return; }
+        this.busy=false;this.local=r.local;this.sent=true;this.code='';
+      },
+      error:e=>{
+        this.fail(e);
+        if(e.status===429)this.error='تعداد درخواست‌ها زیاد است. برای ارسال مجدد حداقل یک دقیقه صبر کنید.';
+      }
+    });
+  }
   session(logout=false) {
     this.busy=true;
     this.http.post('/api/session/',logout?{logout:true}:{username:this.loginName,password:this.password})

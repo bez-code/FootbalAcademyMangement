@@ -109,7 +109,7 @@ def profile(user):
         if role == "family":
             read.add("players")
         clubs.append(dict(id=club.pk, name=club.name, role=role, read=sorted(read), write=write))
-    return dict(username=user.username, platform=user.is_superuser, clubs=clubs)
+    return dict(username=user.username, can_link=user.has_usable_password() and not hasattr(user, "mobileidentity"), platform=user.is_superuser, clubs=clubs)
 
 
 @ensure_csrf_cookie

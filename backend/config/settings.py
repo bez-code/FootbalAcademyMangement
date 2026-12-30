@@ -48,3 +48,8 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+
+# Enable console delivery explicitly for fictional local tests only.
+OTP_MODE = os.getenv("OTP_MODE", "disabled")
+OTP_GATEWAY = os.getenv("OTP_GATEWAY", "")
+OTP_TOKEN = os.getenv("OTP_TOKEN", "")

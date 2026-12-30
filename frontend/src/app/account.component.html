@@ -1,8 +1,28 @@
 @if(error){<p role="alert">{{error}}</p>}
 @if(profile; as p){
- @if(!p.username){
+ @if(mobile){
+  <form class="card" (ngSubmit)="otp()">
+    <h1>{{p.username?'اتصال شماره به حساب':'ورود یا ثبت‌نام با موبایل'}}</h1>
+    <label>شماره همراه<input name="phone" type="tel" dir="ltr" autocomplete="tel" placeholder="09xxxxxxxxx" [readonly]="sent || busy" [(ngModel)]="phone"></label>
+    @if(p.username && !sent){
+      <label>رمز فعلی حساب<input name="proof" type="password" dir="ltr" autocomplete="current-password" [(ngModel)]="linkPassword"></label>
+    }
+    @if(sent){
+      <p>{{local?'حالت آزمایشی است. کد را از ترمینال سرور بخوانید.':'کد پیامک‌شده را وارد کنید.'}} اعتبار کد دو دقیقه است.</p>
+      <label>کد شش‌رقمی<input name="otp" dir="ltr" inputmode="numeric" autocomplete="one-time-code" maxlength="6" [(ngModel)]="code"></label>
+      <button type="button" class="row" [disabled]="busy" (click)="otp(true)">ارسال مجدد پس از یک دقیقه</button>
+      <button type="button" class="row" [disabled]="busy" (click)="sent=false;code='';error=''">تغییر شماره</button>
+    } @else if(!p.username){
+      <p>اگر از قبل حساب رمزی دارید، ابتدا با رمز وارد شوید و شماره را به همان حساب وصل کنید. شماره جدید یک حساب بدون دسترسی باشگاهی می‌سازد.</p>
+    }
+    <button [disabled]="busy || !phone || (sent && code.length!==6)">{{sent?'تأیید کد':'دریافت کد'}}</button>
+    <button type="button" class="row" [disabled]="busy" (click)="switchMode()">بازگشت</button>
+  </form>
+ } @else if(!p.username){
   <form class="card" (ngSubmit)="session()">
     <h1>ورود به فوتبالیار</h1>
+    <button type="button" (click)="switchMode()">ورود یا ثبت‌نام با موبایل</button>
+    <h3>ورود با رمز عبور</h3>
     <label>نام کاربری<input dir="ltr" name="user" autocomplete="username" required [(ngModel)]="loginName"></label>
     <label>رمز عبور<input dir="ltr" name="password" type="password" autocomplete="current-password" required [(ngModel)]="password"></label>
     <button [disabled]="busy">ورود</button>
@@ -14,6 +34,7 @@
       @for(c of p.clubs;track c.id){<option [ngValue]="c.id">{{c.name}}</option>}
     </select>
     @if(club?.role==='manager'){<button (click)="manage()">{{managing?'بازگشت به باشگاه':'کاربران و دسترسی‌ها'}}</button>}
+    @if(p.can_link){<button (click)="switchMode()">اتصال شماره همراه</button>}
     <button (click)="session(true)">خروج</button>
   </header>
   @if(p.platform){
@@ -21,7 +42,7 @@
       <input name="name" placeholder="نام باشگاه" [(ngModel)]="newClub"><button [disabled]="busy || !newClub.trim()">ایجاد</button>
     </form></details>
   }
-  @if(!club){<section class="card">{{p.clubs.length?'باشگاه را از بالای صفحه انتخاب کنید.':'هنوز دسترسی باشگاهی ندارید.'}}</section>}
+  @if(!club){<section class="card">{{p.clubs.length?'باشگاه را از بالای صفحه انتخاب کنید.':'برای دریافت دسترسی، نام کاربری بالای صفحه را به مدیر باشگاه بدهید.'}}</section>}
   @else if(managing){
     <section class="card">
       <h2>کاربران {{club.name}}</h2>

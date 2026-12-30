@@ -1,3 +1,4 @@
+from academy import mobile
 from academy import access
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
@@ -22,6 +23,8 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/mobile/request/", mobile.request_code),
+    path("api/mobile/verify/", mobile.verify_code),
     path("api/session/", access.session),
     path("api/accounts/", access.accounts),
     path("api/summary/", views.summary),

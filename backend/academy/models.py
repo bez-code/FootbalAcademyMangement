@@ -244,3 +244,20 @@ class ClubAccess(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["club", "user"], name="one_access_per_club")]
+
+
+class MobileIdentity(models.Model):
+    user = models.OneToOneField("auth.User", on_delete=models.CASCADE)
+    phone = models.CharField(max_length=11, unique=True)
+    verified_at = models.DateTimeField(auto_now_add=True)
+
+
+class MobileChallenge(models.Model):
+    phone = models.CharField(max_length=11, primary_key=True)
+    target = models.ForeignKey("auth.User", null=True, on_delete=models.CASCADE)
+    digest = models.CharField(max_length=128)
+    expires = models.DateTimeField()
+    requested = models.DateTimeField()
+    window = models.DateTimeField()
+    sends = models.PositiveSmallIntegerField(default=1)
+    attempts = models.PositiveSmallIntegerField(default=0)
