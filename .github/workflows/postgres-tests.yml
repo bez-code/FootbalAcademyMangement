@@ -1,0 +1,45 @@
+name: PostgreSQL backend tests
+on:
+  push:
+    branches: [football-yar-django]
+    paths: ['backend/**', '.github/workflows/postgres-tests.yml']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: football_yar
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d football_yar"
+          --health-interval 3s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-lock.txt
+      - name: Verify PostgreSQL, apply migrations and run every test
+        env:
+          POSTGRES_DB: football_yar
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          python manage.py shell -c "from django.db import connection; assert connection.vendor == 'postgresql'; print(connection.pg_version)"
+          python manage.py migrate --noinput
+          python manage.py makemigrations --check --dry-run
+          python manage.py test --noinput --verbosity 2
