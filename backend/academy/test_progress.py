@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from django.test import TestCase
@@ -10,6 +11,7 @@ from .progress import create_evaluation, create_report, publish_report, update_d
 class ProgressTests(TestCase):
     def setUp(self):
         self.api = APIClient()
+        self.api.force_authenticate(User.objects.create_superuser("operator"))
         club = Club.objects.create(name="A")
         branch = Branch.objects.create(club=club, name="North")
         season = Season.objects.create(club=club, name="Season", start_date="2026-03-21", end_date="2027-03-20")

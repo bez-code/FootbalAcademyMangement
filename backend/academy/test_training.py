@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from django.test import TestCase
@@ -9,6 +10,7 @@ from .training import attendance_roster, record_attendance, TrainingError
 class TrainingTests(TestCase):
     def setUp(self):
         self.api = APIClient()
+        self.api.force_authenticate(User.objects.create_superuser("operator"))
         self.club = Club.objects.create(name="A")
         branch = Branch.objects.create(club=self.club, name="North")
         season = Season.objects.create(club=self.club, name="Season", start_date="2026-03-21", end_date="2027-03-20")

@@ -1,0 +1,11 @@
+header,details {display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#102a32;color:white;padding:10px 4%}
+header b {margin-inline-end:auto}
+.card {margin:5vh auto;background:white;width:min(94%,510px);padding:24px;border-radius:16px;line-height:1.9}
+label {display:grid;gap:5px;margin:12px 0}
+input,select,button {border:1px solid #ccdcd5;padding:10px;border-radius:9px;min-width:0;max-width:100%}
+button {background:#087c69;color:white;border:0}
+.row {background:#e8f4f1;color:#154238;margin:4px}
+.danger,[role=alert] {background:#ffeded;color:#842a32;padding:12px}
+[role=alert]{position:sticky;top:0;z-index:5;margin:0}
+select[multiple]{height:125px}
+summary {cursor:pointer}

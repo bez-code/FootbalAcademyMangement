@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from django.test import TestCase
@@ -8,6 +9,7 @@ from .models import Club, Branch, Season, Team, Coach, TrainingSession
 class FeedTests(TestCase):
     def setUp(self):
         self.api = APIClient()
+        self.api.force_authenticate(User.objects.create_superuser("operator"))
         self.club = Club.objects.create(name="A")
         branch = Branch.objects.create(club=self.club, name="North")
         season = Season.objects.create(club=self.club, name="Season",

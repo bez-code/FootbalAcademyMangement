@@ -1,3 +1,4 @@
+from academy import access
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from academy import views
@@ -21,6 +22,8 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/session/", access.session),
+    path("api/accounts/", access.accounts),
     path("api/summary/", views.summary),
     path("api/finance-summary/", views.finance_summary),
     path("api/family-reports/", views.family_reports),

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -78,13 +78,26 @@ export class AppComponent implements OnInit {
   finance: {invoiced:number; paid:number; outstanding:number; expenses:number; tuition_net:number} | null = null;
   private api = '/api/';
   constructor(private http: HttpClient) {}
-  ngOnInit() { this.load(); }
+  @Input() access?: {id:number,role:string,read:string[],write:string[]};
+  canWrite(key:string) {return !this.access || this.access.write.includes(key);}
+  ngOnInit() {
+    const a=this.access;
+    if(a){
+      this.selectedClub=a.id;
+      const aliases:Record<string,string>={feed:'feed-posts',notifications:'notification-batches',family:'progress-reports'};
+      this.resources=this.resources.filter(r=>a.read.includes(r));
+      this.nav=this.nav.filter(n=>a.role==='family'? n.id==='family':
+        n.id==='dashboard'||this.canWrite(aliases[n.id]||n.id));
+      if(a.role==='family') this.page='family';
+    }
+    this.load();
+  }
   load() {
     this.loading = true; this.error = '';
-    this.loadFinanceSummary(this.selectedClub);
+    if(this.canWrite('invoices')) this.loadFinanceSummary(this.selectedClub);
     const calls = Object.fromEntries(this.resources.map(r => [r, this.http.get<Row[]>(this.api + r + '/')]));
     forkJoin(calls).subscribe({
-      next: result => { this.data = result as Record<Resource, Row[]>; this.loading = false; },
+      next: result => { this.data = {...this.data,...result} as Record<Resource, Row[]>; this.loading = false; },
       error: () => { this.loading = false; this.error = 'ارتباط با بک‌اند برقرار نشد. اجرای Django را بررسی کنید.'; }
     });
   }

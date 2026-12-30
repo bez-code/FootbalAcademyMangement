@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from datetime import timedelta
 from django.test import TestCase
 from django.utils import timezone
@@ -8,6 +9,7 @@ from .models import Club, Branch, Season, Team, Player, Membership, Notification
 class NotificationTests(TestCase):
     def setUp(self):
         self.api = APIClient()
+        self.api.force_authenticate(User.objects.create_superuser("operator"))
         self.today = timezone.localdate()
         self.club = Club.objects.create(name="A")
         branch = Branch.objects.create(club=self.club, name="North")

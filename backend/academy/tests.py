@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.test import TestCase
 from rest_framework.test import APIClient
 from .models import Club, Branch, Season, Team, Player, Membership
@@ -6,6 +7,7 @@ from .models import Club, Branch, Season, Team, Player, Membership
 class AcademyFlowTests(TestCase):
     def setUp(self):
         self.client = APIClient()
+        self.client.force_authenticate(User.objects.create_superuser("operator"))
         self.club = Club.objects.create(name="Club A")
         self.branch = Branch.objects.create(club=self.club, name="North")
         self.season = Season.objects.create(club=self.club, name="Season",

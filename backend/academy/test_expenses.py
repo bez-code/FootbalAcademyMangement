@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from datetime import date
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -8,6 +9,7 @@ from .finance import create_invoice, record_payment
 class ExpenseTests(TestCase):
     def setUp(self):
         self.api = APIClient()
+        self.api.force_authenticate(User.objects.create_superuser("operator"))
         self.club = Club.objects.create(name="A")
         self.branch = Branch.objects.create(club=self.club, name="North")
         self.coach = Coach.objects.create(club=self.club, name="Coach")

@@ -1,0 +1,61 @@
+@if(error){<p role="alert">{{error}}</p>}
+@if(profile; as p){
+ @if(!p.username){
+  <form class="card" (ngSubmit)="session()">
+    <h1>ورود به فوتبالیار</h1>
+    <label>نام کاربری<input dir="ltr" name="user" autocomplete="username" required [(ngModel)]="loginName"></label>
+    <label>رمز عبور<input dir="ltr" name="password" type="password" autocomplete="current-password" required [(ngModel)]="password"></label>
+    <button [disabled]="busy">ورود</button>
+  </form>
+ } @else {
+  <header><b>{{p.username}} · {{club ? roles[club.role] : 'انتخاب باشگاه'}}</b>
+    <select aria-label="باشگاه فعال" [ngModel]="club?.id || 0" (ngModelChange)="select($event)">
+      <option [ngValue]="0">انتخاب باشگاه</option>
+      @for(c of p.clubs;track c.id){<option [ngValue]="c.id">{{c.name}}</option>}
+    </select>
+    @if(club?.role==='manager'){<button (click)="manage()">{{managing?'بازگشت به باشگاه':'کاربران و دسترسی‌ها'}}</button>}
+    <button (click)="session(true)">خروج</button>
+  </header>
+  @if(p.platform){
+    <details><summary>ایجاد باشگاه مستقل</summary><form (ngSubmit)="createClub()">
+      <input name="name" placeholder="نام باشگاه" [(ngModel)]="newClub"><button [disabled]="busy || !newClub.trim()">ایجاد</button>
+    </form></details>
+  }
+  @if(!club){<section class="card">{{p.clubs.length?'باشگاه را از بالای صفحه انتخاب کنید.':'هنوز دسترسی باشگاهی ندارید.'}}</section>}
+  @else if(managing){
+    <section class="card">
+      <h2>کاربران {{club.name}}</h2>
+      @for(a of accounts;track a.username){
+        <button class="row" (click)="edit(a)">{{a.username}} · {{roles[a.role]}}</button>
+      }
+      <form (ngSubmit)="save()">
+        <h3>افزودن یا تغییر دسترسی</h3>
+        <label>نام کاربری انگلیسی، حداقل ۳ حرف<input dir="ltr" name="username" [(ngModel)]="form.username"></label>
+        <label>رمز فقط برای حساب جدید، حداقل ۱۲ کاراکتر<input dir="ltr" type="password" name="new" autocomplete="new-password" [(ngModel)]="password"></label>
+        <label>نقش<select name="role" [(ngModel)]="form.role">
+          <option value="manager">مدیر با دسترسی کامل به این باشگاه</option>
+          <option value="staff">کارمند با دسترسی انتخابی</option><option value="family">خانواده یا بازیکن</option>
+        </select></label>
+        @if(form.role==='staff'){
+          <label>بخش‌های مجاز<select name="features" multiple [(ngModel)]="form.features">
+            @for(o of options;track o.id){<option [ngValue]="o.id">{{o.name}}</option>}
+          </select></label>
+          <p>برای انتخاب چند مورد در مک کلید Command را نگه دارید. دسترسی هر بخش شامل همه شعبه‌های همین باشگاه است.</p>
+        }
+        @if(form.role==='family'){
+          <label>بازیکنان مرتبط<select multiple name="children" [(ngModel)]="form.children">
+            @for(child of players;track child.id){<option [ngValue]="child.id">{{child.full_name}} · {{child.id}}</option>}
+          </select></label>
+        }
+        <button [disabled]="busy || !form.username">ذخیره دسترسی</button>
+        <button type="button" class="row" (click)="edit()">فرم جدید</button>
+        @for(a of accounts;track a.username){
+          @if(a.username===form.username && a.username!==p.username){
+            <button type="button" class="danger" [disabled]="busy" (click)="save(true)">قطع دسترسی باشگاه</button>
+          }
+        }
+      </form>
+    </section>
+  } @else {<app-root [access]="club"/>}
+ }
+}

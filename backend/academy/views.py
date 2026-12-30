@@ -1,4 +1,5 @@
 from rest_framework import mixins, viewsets
+from .access import authorize, scope
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .models import Club, Branch, Season, Team, Player, Membership
@@ -7,7 +8,29 @@ from .serializers import (ClubSerializer, BranchSerializer, SeasonSerializer,
 
 
 class ListCreateViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet):
-    pass
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        authorize(request, request.path.split("/")[2])
+
+    def get_queryset(self):
+        qs = scope(self.request, super().get_queryset())
+        a = self.request.access
+        if qs.model == Player and a and a.role == "family":
+            return qs.filter(pk__in=a.children.all())
+        return qs
+
+    def get_serializer(self, *args, **kwargs):
+        obj = super().get_serializer(*args, **kwargs)
+        serializer = getattr(obj, "child", obj)
+        for field in serializer.fields.values():
+            relation = getattr(field, "child_relation", field)
+            if getattr(relation, "queryset", None) is not None:
+                relation.queryset = scope(self.request, relation.queryset)
+        a = self.request.access
+        if isinstance(serializer, PlayerSerializer) and a and a.role != "manager" and "members" not in a.features:
+            for name in ("guardian_phone", "guardian_name", "birth_date"):
+                serializer.fields.pop(name)
+        return obj
 
 
 class ClubViewSet(ListCreateViewSet):
@@ -42,12 +65,13 @@ class MembershipViewSet(ListCreateViewSet):
 
 @api_view(["GET"])
 def summary(request):
+    authorize(request, "memberships")
     return Response({
-        "clubs": Club.objects.count(),
-        "branches": Branch.objects.count(),
-        "teams": Team.objects.count(),
-        "players": Player.objects.count(),
-        "memberships": Membership.objects.count(),
+        "clubs": scope(request, Club.objects.all()).count(),
+        "branches": scope(request, Branch.objects.all()).count(),
+        "teams": scope(request, Team.objects.all()).count(),
+        "players": scope(request, Player.objects.all()).count(),
+        "memberships": scope(request, Membership.objects.all()).count(),
     })
 
 
@@ -74,13 +98,14 @@ class PaymentViewSet(ListCreateViewSet):
 
 @api_view(["GET"])
 def finance_summary(request):
+    authorize(request, "invoices")
     from django.db.models import F, BigIntegerField, ExpressionWrapper
     club_id = request.query_params.get("club")
-    invoices = Invoice.objects.all()
-    payments = Payment.objects.all()
-    expenses = ClubExpense.objects.all()
+    invoices = scope(request, Invoice.objects.all())
+    payments = scope(request, Payment.objects.all())
+    expenses = scope(request, ClubExpense.objects.all())
     if club_id:
-        if not club_id.isdecimal() or not Club.objects.filter(pk=club_id).exists():
+        if not club_id.isdecimal() or not scope(request, Club.objects.all()).filter(pk=club_id).exists():
             return Response({"detail": "باشگاه معتبر نیست."}, status=400)
         invoices = invoices.filter(player__club_id=club_id)
         payments = payments.filter(invoice__player__club_id=club_id)
@@ -162,10 +187,13 @@ class ProgressReportViewSet(ListCreateViewSet):
 
 @api_view(["GET"])
 def family_reports(request):
+    authorize(request, "family")
     player = request.query_params.get("player", "")
     if not player.isdecimal():
         return Response({"detail": "بازیکن را انتخاب کنید."}, status=400)
-    reports = ProgressReport.objects.filter(player_id=player, status=ProgressReport.Status.PUBLISHED)
+    reports = scope(request, ProgressReport.objects.all()).filter(player_id=player, status=ProgressReport.Status.PUBLISHED)
+    if request.access and request.access.role == "family":
+        reports = reports.filter(player__in=request.access.children.all())
     return Response(ProgressReportSerializer(reports.order_by("-period_end"), many=True).data)
 
 
@@ -186,10 +214,11 @@ class FeedPostViewSet(ListCreateViewSet):
 
 @api_view(["GET"])
 def team_feed(request):
+    authorize(request, "feed-posts")
     team = request.query_params.get("team", "")
-    if not team.isdecimal() or not Team.objects.filter(pk=team).exists():
+    if not team.isdecimal() or not scope(request, Team.objects.all()).filter(pk=team).exists():
         return Response({"detail": "تیم معتبر انتخاب کنید."}, status=400)
-    posts = FeedPost.objects.filter(teams__id=team, status=FeedPost.Status.PUBLISHED).order_by("-published_at", "-id")
+    posts = scope(request, FeedPost.objects.all()).filter(teams__id=team, status=FeedPost.Status.PUBLISHED).order_by("-published_at", "-id")
     return Response(FeedPostSerializer(posts, many=True).data)
 
 

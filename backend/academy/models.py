@@ -230,3 +230,15 @@ class NotificationMessage(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["batch", "player"], name="unique_notification_batch_player")
         ]
+
+
+class ClubAccess(models.Model):
+    user = models.ForeignKey("auth.User", on_delete=models.CASCADE)
+    club = models.ForeignKey(Club, on_delete=models.CASCADE)
+    role = models.CharField(max_length=16, choices=[
+        ("manager", "مدیر"), ("staff", "کارمند"), ("family", "خانواده")])
+    features = models.JSONField(default=list)
+    children = models.ManyToManyField(Player, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["club", "user"], name="one_access_per_club")]
