@@ -1,0 +1,49 @@
+name: Academy load trial
+on:
+  push:
+    branches: [football-yar-django]
+    paths: ['backend/academy/load_trial.py', '.github/workflows/load-trial.yml']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: football_yar
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --cpuset-cpus=0
+          --health-cmd "pg_isready -U postgres -d football_yar"
+          --health-interval 3s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-lock.txt
+      - name: Run isolated PostgreSQL load trial
+        env:
+          POSTGRES_DB: football_yar
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+        run: |
+          python -m pip install gunicorn==23.0.0 psutil==7.0.0
+          pid=$(docker inspect -f '{{.State.Pid}}' ${{ job.services.postgres.id }})
+          export PG_GROUP="/sys/fs/cgroup$(awk -F: '$1=="0"{print $3}' /proc/$pid/cgroup)"
+          test -r "$PG_GROUP/memory.current"
+          set -o pipefail
+          taskset -c 2,3 python manage.py test academy.load_trial --noinput 2>&1 | tee "$RUNNER_TEMP/load.log"
+          grep '^BENCH' "$RUNNER_TEMP/load.log" >> "$GITHUB_STEP_SUMMARY"
