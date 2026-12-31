@@ -1,0 +1,104 @@
+const {chromium}=require('playwright-core');
+const path=require('node:path');
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+
+(async()=>{
+  const base=process.env.SCALE_URL;
+  assert.match(base,/^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
+  const local=path.resolve('.angular/browsers');
+  const shell=fs.existsSync(local) && fs.readdirSync(local,{recursive:true})
+    .find(p=>/(headless_shell|chrome-headless-shell)(\.exe)?$/.test(p));
+  const browser=await chromium.launch({
+    executablePath:process.env.CHROME_BIN || (shell?path.join(local,shell):undefined),
+    args:process.platform==='darwin'?['--single-process','--disable-gpu']:[]
+  });
+  const errors=[];
+  try {
+    const page=await browser.newPage();
+    page.setDefaultTimeout(20000);
+      page.on('pageerror',e=>errors.push(e.message));
+      page.on('response',r=>{if(r.status()>=400 && r.url().includes('/api/'))errors.push(r.url())});
+    for(const width of [1440,390]){
+      await page.setViewportSize({width,height:900});
+      async function check(label){
+        await page.locator('.loading').waitFor({state:'hidden'});
+        await page.waitForLoadState('networkidle');
+        const result=await page.evaluate(()=>({
+          width:document.documentElement.scrollWidth,
+          viewport:innerWidth,
+          rows:document.querySelectorAll('.records tbody tr').length,
+          failure:document.querySelector('.error,[role=alert]')?.innerText
+        }));
+        console.log(width,label,JSON.stringify(result));
+        if(result.width>result.viewport+1 || result.failure)errors.push([width,label,result]);
+        assert(!result.failure);
+        assert(result.rows<=40);
+        if(process.env.SCALE_SHOTS){
+          fs.mkdirSync(process.env.SCALE_SHOTS,{recursive:true});
+          await page.screenshot({path:path.join(process.env.SCALE_SHOTS,width+'-'+label+'.png')});
+        }
+      }
+      const button=name=>page.getByRole('button',{name,exact:true});
+      await page.goto(base);
+      await check('login');
+      await button('ورود یا ثبت‌نام با موبایل').click();
+      await check('mobile');
+      await button('بازگشت').click();
+      for(const user of ['manager0','coach0','family0']){
+        await page.locator('[name=user]').fill(user);
+        await page.locator('[name=password]').fill(process.env.SCALE_PASSWORD);
+        await button('ورود').click();
+        const nav=page.locator('.nav-item');
+        await nav.first().waitFor();
+        await page.locator('.loading').waitFor({state:'hidden'});
+        const labels=await nav.allTextContents();
+        console.log(user,labels.join('|'));assert(labels.length>=(user==='manager0'?17:1));
+        for(let i=0;i<labels.length;i++){
+          await nav.nth(i).click();
+          await check(user+'-'+i);
+          if(user==='manager0' && labels[i]==='پرداخت‌ها'){
+            await button('ثبت پرداخت').click();
+            const payer=page.locator('[name=payer]');
+            const option=payer.locator('option').filter({hasText:'بازیکن 0 ردیف 0 ·'});
+            await payer.selectOption({label:await option.innerText()});
+            const invoices=page.getByRole('combobox',{name:'مطالبه'}).locator('option');
+            await invoices.nth(12).waitFor({state:'attached'});
+            assert.equal(await invoices.count(),13);
+            await check('payment-entry');
+            await button('انصراف').click();
+          }
+          if(user==='manager0' && await page.locator('.pager button.next').count()){
+            const next=page.locator('.pager button.next');
+            if(await next.isEnabled()){
+              const first=page.locator('.records tbody tr').first();
+              const old=await first.innerText();
+              await next.click();
+              await page.locator('.loading').waitFor({state:'hidden'});
+              await page.waitForLoadState('networkidle');
+              await page.waitForFunction(text=>{const el=document.querySelector('.records tbody tr');return el && el.innerText!==text},old);
+            }
+          }
+        }
+        if(user==='manager0'){
+          await button('کاربران و دسترسی‌ها').click();
+          await check('accounts');
+        }
+        await button('خروج').click();
+        await page.locator('[name=user]').waitFor();
+      }
+
+      await page.locator('[name=user]').fill('platform');
+      await page.locator('[name=password]').fill(process.env.SCALE_PASSWORD);
+      await button('ورود').click();
+      await page.locator('app-portal header select').waitFor();
+      await check('platform');
+      await page.locator('app-portal header select').selectOption({index:2});
+      await page.locator('.hero h2').filter({hasText:'آکادمی نمونه 1'}).waitFor();
+      await check('switch-club');
+      await button('خروج').click();
+      await page.locator('[name=user]').waitFor();
+    }
+    assert.deepEqual(errors,[]);
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
