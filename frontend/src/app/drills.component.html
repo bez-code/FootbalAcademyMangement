@@ -1,7 +1,7 @@
 @if(msg){<p role="status">{{msg}}</p>}
 @if(!childId){
-<div class="bar"><button [class.on]="!planning" (click)="planning=false">{{draft?'طراحی روی زمین':'تمرین‌ها'}}</button>
-<button [class.on]="planning" (click)="planning=true">برنامه‌ریز جلسه</button></div>
+<div class="bar tabs"><button [class.on]="!planning" (click)="planning=false">{{draft?'طراحی روی زمین':'تمرین‌ها'}}</button>
+<button [class.on]="planning" (click)="planner()">برنامه‌ریز جلسه</button></div>
 <div [hidden]="planning">
 @if(draft;as d){
  <div class="bar"><button (click)="draft=undefined;msg=''">→ کتابخانه</button>
@@ -40,31 +40,48 @@
  <input class="short" placeholder="رده سنی" [(ngModel)]="age">
  <label>نفرات<input class="short" type="number" min="0" [(ngModel)]="count"></label>
  <label>تا دقیقه<input class="short" type="number" min="0" [(ngModel)]="limit"></label>
- <button [class.on]="own" (click)="own=!own">فقط باشگاه</button><small>{{results.length}} تمرین</small></div>
+ <button [class.on]="own" (click)="own=!own">فقط باشگاه</button><button (click)="reset()">پاک کردن فیلترها</button><small>{{fa(results.length)}} تمرین</small></div>
  <div class="grid library">
- @for(d of results;track d){<button class="tile" (click)="open(d)">
+ @for(d of results;track d){<article class="card"><button class="tile" (click)="open(d)">
  <app-pitch [frames]="d.frames"/><small>{{d.id?'باشگاه':'آماده'}} · {{d.skill}} · {{d.category}} · {{d.age}}</small>
- <strong>{{d.title}}</strong>{{d.players}} نفر · {{d.minutes}} دقیقه · {{d.level}}</button>}@empty{<p>تمرینی با این مشخصات پیدا نشد.</p>}</div>
+ <strong>{{d.title}}</strong>{{fa(d.players)}} نفر · {{fa(d.minutes)}} دقیقه · {{d.level}}</button>
+ <div class="bar"><button class="on" (click)="planner(d)">＋ به جلسه</button><button (click)="open(d)">ویرایش طرح</button></div></article>}@empty{<p>تمرینی با این مشخصات پیدا نشد.</p>}</div>
 }
 </div>
 }
 @if(planning||childId){
 @if(!childId){
-@if(draft){<strong>تمرین انتخابی · {{draft.title}}</strong>}@else{<small>برای افزودن تمرین، ابتدا یک طرح از کتابخانه انتخاب کنید.</small>}
-<div class="bar"><strong>برنامه جلسه</strong>
+<section class="schedule">
+<div class="bar"><strong>برنامه جلسه</strong><button (click)="createSession.emit()">＋ جلسه جدید</button>
 <select [(ngModel)]="session" (ngModelChange)="report=null;shared=false">
 @for(s of sessions;track s.id){<option [ngValue]="s.id">{{s.team_name}} · {{s.title}} · {{date(s.starts_at)}}</option>}</select>
-@if(current){<small>{{remaining}} از {{current.duration_minutes}} دقیقه باقی مانده</small>
+@if(current){<small>{{fa(remaining)}} از {{fa(current.duration_minutes)}} دقیقه باقی مانده</small>
 <button [disabled]="!plan.length" (click)="print(program)">چاپ جلسه / PDF</button>}
-@else{ابتدا یک جلسه تمرین بسازید.}</div>
-@if(draft && current){
-<div class="bar"><select [(ngModel)]="phase">@for(p of phases;track p){<option [ngValue]="$index">{{p}}</option>}</select>
+@else{تیم و زمان تمرین را با «جلسه جدید» ثبت کنید.}</div>
+@if(current){
+ <div class="timeline">@for(p of phases;track p){<button [class.on]="phase===$index" (click)="phase=$index">{{p}} · {{fa(total($index))}} دقیقه</button>}</div>
+ <progress [value]="current.duration_minutes-remaining" [max]="current.duration_minutes"></progress>
+ <div class="compose">
+ @if(choice){<app-pitch [frames]="choice.frames"/>}
+ <div>
+ <label>انتخاب تمرین از کتابخانه
+ <select [ngModel]="choice" (ngModelChange)="choose($event)" aria-label="انتخاب تمرین">
+ @if(draft){<option [ngValue]="draft">طرح باز · {{draft.title}}</option>}
+ @for(d of items;track d){<option [ngValue]="d">{{d.id?'باشگاه':'آماده'}} · {{d.title}} · {{fa(d.minutes)}} دقیقه</option>}
+ </select></label>
+ @if(choice;as picked){
+ <p>{{picked.steps}}</p>
+ <div class="bar"><select [(ngModel)]="phase">@for(p of phases;track p){<option [ngValue]="$index">{{p}}</option>}</select>
 <label>دقیقه<input class="short" type="number" min="1" [(ngModel)]="minutes"></label>
 <select [(ngModel)]="report" (ngModelChange)="shared=false"><option [ngValue]="null">کل تیم</option>
 @for(r of goals;track r.id){<option [ngValue]="r.id">{{r.player_name}} · {{r.development.goal}}</option>}</select>
 <label><input type="checkbox" [(ngModel)]="shared"> نمایش برای {{report?'خانواده بازیکن':'خانواده‌های تیم'}}</label>
-<button class="accent" [disabled]="busy||!unchanged||minutes<1||minutes>remaining" (click)="add(draft)">افزودن به جلسه</button>
-@if(!unchanged){<small>ابتدا نسخه را ذخیره کنید.</small>}</div>}
+<button class="accent" [disabled]="busy||!minutes||minutes<1||minutes>remaining||minutes%1!==0" (click)="add(picked)">افزودن به جلسه</button>
+</div>
+ @if(minutes>remaining){<small>مدت تمرین را به زمان باقی‌مانده کاهش دهید.</small>}
+ @if(!picked.id){<small>در صورت افزودن، یک نسخه در کتابخانه باشگاه ذخیره می‌شود.</small>}
+ }</div></div>}
+ </section>
 }
 <div class="grid">
 @for(b of plan;track b.id){<article>
@@ -78,7 +95,7 @@
 }@else{
 <small>{{b.shared?'منتشر شده':'داخلی'}}</small>
 <button (click)="open(b.design)">مشاهده طرح</button> <button (click)="remove(b)">حذف از جلسه</button>
-}</article>}@empty{<small>تمرینی برای نمایش وجود ندارد.</small>}</div>
+}</article>}@empty{<small>{{childId?'هنوز تمرینی برای این بازیکن منتشر نشده است.':'برای شروع، تمرین و بخش جلسه را در بالا انتخاب کنید.'}}</small>}</div>
 <div hidden #program>@for(b of plan;track b.id){<article><h2>{{b.title}} · {{date(b.starts)}} · {{phases[b.phase]}}</h2>
 <h3>{{b.design.title}} · {{b.minutes}} دقیقه · {{b.design.players}} نفر · {{b.design.area}}</h3>
 <p>{{b.design.steps}}</p><p>{{b.design.tips}}</p><div>@for(f of b.design.frames;track f){<app-pitch [frames]="[f]"/>}</div></article>}</div>

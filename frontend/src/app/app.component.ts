@@ -1,3 +1,4 @@
+import {PersianDateComponent} from './persian-date.component';
 import {DrillsComponent} from './drills.component';
 import { PlayerProfileComponent, Skill } from './player-profile.component';
 import { Component, Input, OnInit } from '@angular/core';
@@ -21,7 +22,7 @@ type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-loc
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [DrillsComponent,PlayerProfileComponent,CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
+  imports:[PersianDateComponent,DrillsComponent,PlayerProfileComponent,CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })

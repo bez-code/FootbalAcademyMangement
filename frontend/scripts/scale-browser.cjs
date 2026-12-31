@@ -64,6 +64,23 @@ const assert=require('node:assert/strict');
           if(user==='manager0' && i===0 && width===1440){
             assert(await page.locator('main').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
           }
+          if(user==='manager0' && labels[i]==='کتابخانه تمرین'){
+            await button('برنامه‌ریز جلسه').click();
+            await check('direct-plan');
+            await button('افزودن به جلسه').click();
+            await page.locator('app-drills article:visible').first().waitFor();
+            await button('حذف از جلسه').first().click();
+            await page.locator('app-drills article:visible').first().waitFor({state:'hidden'});
+          }
+          if(user==='coach0' && labels[i]==='جلسات تمرینی'){
+            await button('ثبت جلسه تمرینی').click();
+            await page.locator('fa-date .pick').click();
+            await check('jalali');
+            await button('امروز').click();
+            await button('تأیید').click();
+            assert.match(await page.locator('fa-date .pick').innerText(),/۱۴[۰-۹]{2}/);
+            await button('انصراف').click();
+          }
           if(user==='manager0' && labels[i]==='گزارش پیشرفت'){
             await button('آزمون‌های اختصاصی').click();
             if(width===1440){

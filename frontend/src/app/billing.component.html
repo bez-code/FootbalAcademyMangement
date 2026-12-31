@@ -27,8 +27,8 @@
         @if(plan?.['kind']==='custom'){
           <label>تکرار صدور به روز (صفر برای یک‌بار)<input required type="number" min="0" max="1096" name="cycle" [(ngModel)]="draft.cycle_days"></label>
         }
-        <label>شروع<input required type="date" name="start" [(ngModel)]="draft.start"></label>
-        <label>پایان<input required type="date" name="end" [(ngModel)]="draft.end"></label>
+        <label>شروع<fa-date required  name="start" [(ngModel)]="draft.start"/></label>
+        <label>پایان<fa-date required  name="end" [(ngModel)]="draft.end"/></label>
         <label>تخفیف ثابت هر مطالبه (تومان)<input required type="number" min="0" name="discount" [(ngModel)]="draft.discount"></label>
         <label>یا تخفیف درصدی<input required type="number" min="0" max="100" name="percent" [(ngModel)]="draft.percent"></label>
         <label>تعداد اقساط<input required type="number" min="1" max="36" name="installments" [(ngModel)]="draft.installments"></label>

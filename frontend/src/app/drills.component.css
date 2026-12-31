@@ -20,3 +20,17 @@ app-pitch{margin-bottom:7px}
 .short{width:72px;margin-inline:4px}
 [role=status]{color:#2845bc;background:#edf2ff;padding:7px}
 @media(max-width:800px){.studio{grid-template-columns:100%}.library{max-height:55dvh}}
+.tabs{background:#e8ecf7;width:fit-content;border-radius:13px;padding:4px}
+.tabs button{background:transparent;border:0;padding:8px 18px;font-weight:bold}
+.tabs .on{background:white;box-shadow:0 2px 6px #11255312}
+.card{padding:9px;transition:border-color .15s}
+.card:hover{border-color:#7584ea}
+.card .tile{padding:0;border:0;width:100%;background:white}
+.card .bar{margin:8px 0 0}.card .bar button{flex:1}
+.schedule{background:white;border:1px solid #dfe5ec;padding:14px;border-radius:16px;margin-bottom:12px}
+.timeline,.compose{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.compose{grid-template-columns:minmax(180px,26%) minmax(0,1fr);align-items:center;gap:18px}
+.compose p{color:#53617c;line-height:1.9}
+.compose select{max-width:100%}
+progress{width:100%;height:9px;accent-color:#3954dd;margin:10px 0}
+@media(max-width:750px){.compose{grid-template-columns:100%}.compose app-pitch{max-width:220px;margin:auto}.timeline button{padding:4px}}

@@ -1,10 +1,11 @@
+import {PersianDateComponent} from './persian-date.component';
 import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {HttpClient} from '@angular/common/http';
 
 type Row = Record<string,any>;
 @Component({
-  selector:'app-billing', standalone:true, imports:[FormsModule],
+  selector:'app-billing', standalone:true, imports:[PersianDateComponent,FormsModule],
   templateUrl:'./billing.component.html', styleUrl:'./billing.component.css'
 })
 export class BillingComponent implements OnInit {

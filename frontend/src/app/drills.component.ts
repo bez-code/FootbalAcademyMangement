@@ -1,4 +1,5 @@
-import {Component,Input,OnInit,inject} from '@angular/core';
+import {of,switchMap,tap} from 'rxjs';
+import {Component,Output,EventEmitter,Input,OnInit,inject} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {FormsModule} from '@angular/forms';
 import {PitchComponent} from './pitch.component';
@@ -7,6 +8,7 @@ import {blank,examples,Drill,tools,levels,skills,categories} from './drills';
 interface Block {id:number; session:number; title:string; starts:string; design:Drill; minutes:number; phase:number; shared:boolean; report:number|null; goal:string}
 @Component({selector:'app-drills',standalone:true,imports:[FormsModule,PitchComponent],templateUrl:'./drills.component.html',styleUrl:'./drills.component.css'})
 export class DrillsComponent implements OnInit{
+ @Output() createSession=new EventEmitter<void>();
  @Input() sessions:any[]=[];
  @Input() reports:any[]=[];
  @Input() childId=0;
@@ -37,7 +39,7 @@ export class DrillsComponent implements OnInit{
  get remaining(){return (this.current?.duration_minutes||0)-this.plan.reduce((n,b)=>n+b.minutes,0)}
  get goals(){return this.reports.filter(r=>r.team===this.current?.team&&r.status==='published'&&r.development?.goal)}
  name(id:number|null){return this.reports.find(r=>r.id===id)?.player_name}
- date(v:string){return new Date(v).toLocaleDateString('fa-IR')}
+ date(v:string){return new Date(v).toLocaleDateString('fa-IR',{timeZone:'Asia/Tehran',hour:'2-digit',minute:'2-digit'})}
  open(d=blank()){
   this.planning=false;this.msg='';this.draft=structuredClone(d);this.minutes=d.minutes;this.report=null;this.shared=false;this.tool='move';
  }
@@ -47,11 +49,35 @@ export class DrillsComponent implements OnInit{
    this.items=[r,...this.items];this.draft=structuredClone(r);this.minutes=r.minutes;this.busy=false;this.msg='نسخه جدید در کتابخانه باشگاه ذخیره شد.';
   },error:this.fail});
  }
- get unchanged(){return this.draft?.id&&JSON.stringify(this.draft)===JSON.stringify(this.items.find(x=>x.id===this.draft?.id))}
+ choice?:Drill;
+ fa=(v:number)=>v.toLocaleString('fa-IR');
+ reset(){this.values=['','',''];this.query=this.age='';this.count=this.limit=0;this.own=false}
+ choose(d?:Drill){
+  this.choice=d;this.minutes=d?.minutes??10;this.shared=false;this.report=null;this.msg='';
+ }
+ planner(d?:Drill){
+  this.planning=true;
+  this.choose(d||this.draft||this.items[0]);
+ }
+ total(i:number){return this.plan.reduce((n,b)=>n+(b.phase===i?b.minutes:0),0)}
+ same(a:Drill,b:Drill){
+  const {id,...x}=a,{id:other,...y}=b;
+  return Object.keys(x).every(k=>JSON.stringify(x[k as keyof typeof x])===JSON.stringify(y[k as keyof typeof y]));
+ }
+ get unchanged(){return this.draft?.id&&this.items.some(x=>x.id===this.draft?.id&&this.same(x,this.draft!))}
  add(d:Drill){
+  if(this.busy||!this.current||!Number.isInteger(this.minutes)||this.minutes<1||this.minutes>this.remaining)return;
   this.busy=true;
-  this.http.post('/api/plan/',{session:this.session,drill:d.id,phase:this.phase,report:this.report,shared:this.shared,minutes:this.minutes})
-   .subscribe({next:()=>{this.busy=false;this.load();this.msg='به جلسه اضافه شد.';this.shared=false},error:this.fail});
+  const data={session:this.session,phase:this.phase,report:this.report,shared:this.shared,minutes:this.minutes};
+  const known=this.items.find(x=>x.id&&this.same(x,d));
+  const source=known?of(known):this.http.post<Drill>('/api/drills/',d).pipe(tap(r=>{
+   this.items=[r,...this.items];
+   if(this.choice===d)this.choice=r;
+  }));
+  source.pipe(switchMap(r=>this.http.post('/api/plan/',{...data,drill:r.id}))).subscribe({
+   next:()=>{this.busy=false;this.load();this.msg='«'+d.title+'» به جلسه اضافه شد.';this.shared=false},
+   error:e=>{this.busy=false;this.msg=Array.isArray(e.error)?e.error.join(' '):'طرح ذخیره نشد. عنوان، مراحل، نکات و نشانه‌های زمین را بررسی کنید.'}
+  });
  }
  remove(b:Block){this.http.delete('/api/plan/'+b.id+'/').subscribe({next:()=>this.load(),error:this.fail})}
  animate(sheet:HTMLElement,d:Drill){

@@ -115,7 +115,7 @@
         }
         </div>
       } @else if (!loading && page === 'drills') {
-        <app-drills [sessions]="rows('training-sessions')" [reports]="rows('progress-reports')"/>
+        <app-drills (createSession)="open('training-sessions')" [sessions]="rows('training-sessions')" [reports]="rows('progress-reports')"/>
       } @else if (!loading && page === 'feed') {
         <app-feed [canSeePlayers]="!access || access.read.includes('players')" [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams"
           [coaches]="data.coaches" [sessions]="data['training-sessions']" [selectedClub]="selectedClub" />
@@ -226,7 +226,7 @@
     <form (ngSubmit)="adjust()">
       @if(correction){
         <label class="field">مبلغ صحیح (تومان)<input name="amount" type="number" min="1" required [(ngModel)]="r['amount']"></label>
-        <label class="field">تاریخ<input name="paid_on" type="date" required [(ngModel)]="r['paid_on']"></label>
+        <label class="field">تاریخ<fa-date name="paid_on"  required [(ngModel)]="r['paid_on']"/></label>
         <label class="field">مرجع<input name="reference" maxlength="100" [(ngModel)]="r['reference']"></label>
       }
       <label class="field">دلیل تغییر<input name="reason" required maxlength="250" [(ngModel)]="reason"></label>
@@ -244,7 +244,7 @@
       <h2>تغییر زمان {{session['title']}}</h2>
       <form (ngSubmit)="move()">
         <label class="field">زمان جدید به وقت تهران
-          <input required name="newStart" type="datetime-local" [(ngModel)]="newStart">
+          <fa-date required name="newStart" [timed]="true" [(ngModel)]="newStart"/>
         </label>
         <p>با تغییر زمان، خانواده‌های مرتبط اعلان داخلی دریافت می‌کنند.</p>
         @if(moveError){<p role="alert">{{moveError}}</p>}
@@ -277,8 +277,10 @@
                 <option [ngValue]="undefined">انتخاب کنید</option>
                 @for (opt of options(f); track opt.value) { <option [ngValue]="opt.value">{{opt.label}}</option> }
               </select>
+             } @else if(f.type==='date'||f.type==='datetime-local'){
+              <fa-date [name]="f.key" [timed]="f.type==='datetime-local'" [(ngModel)]="form[f.key]"/>
             } @else {
-              <input [name]="f.key" [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? (f.min ?? 1) : null" [attr.max]="modal === 'evaluations' && f.type === 'number' ? 5 : null" [attr.dir]="f.type === 'date' || f.type === 'datetime-local' ? 'ltr' : 'auto'">
+              <input [name]="f.key"  [type]="f.type" [(ngModel)]="form[f.key]" [attr.min]="f.type === 'number' ? (f.min ?? 1) : null" [attr.max]="modal === 'evaluations' && f.type === 'number' ? 5 : null">
             }
           </label>
         }

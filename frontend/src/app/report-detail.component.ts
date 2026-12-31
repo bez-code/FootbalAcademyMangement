@@ -1,3 +1,4 @@
+import {PersianDateComponent} from './persian-date.component';
 import { Skill, standard } from './player-profile.component';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ export interface Report {
 @Component({
   selector:'app-report-detail',
   standalone:true,
-  imports:[FormsModule],
+  imports:[PersianDateComponent,FormsModule],
   templateUrl:'./report-detail.component.html',
   styleUrl:'./report-detail.component.css'
 })

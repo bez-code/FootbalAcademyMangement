@@ -17,7 +17,7 @@
           <label>تمرین و دفعات اجرا<textarea rows="2" placeholder="در هر تمرین، دو دور دریافت پاس با هر دو پا" [(ngModel)]="nextSteps"></textarea></label>
           <label>معیار موفقیت<input maxlength="250" placeholder="۸ کنترل جهت‌دار از ۱۰ پاس" [(ngModel)]="plan['criterion']"></label>
           <label>نظر بازیکن<input maxlength="500" placeholder="در بازی چه چیزی بهتر شد؟" [(ngModel)]="plan['reflection']"></label>
-          <label>بازبینی بعدی (میلادی)<input type="date" [min]="report.period_end" [(ngModel)]="plan['review']"></label>
+          <label>بازبینی بعدی<fa-date  [min]="report.period_end" [(ngModel)]="plan['review']"/></label>
         </fieldset>
       } @else {
         <div class="read">
