@@ -11,6 +11,23 @@
 @if(loading){<p role="status">در حال دریافت اطلاعات…</p>}
 @if(error){<p role="alert">{{error}}</p>}
 @if(dashboard;as d){
+  <section class="feed">
+    <h2>آموزش و اطلاعیه‌ها</h2>
+    @for(post of d.feed; track post.id){
+      <article>
+        <span>{{post.kind==='notice'?'اطلاعیه':'تمرین و آموزش'}}</span>
+        <small>{{post.coach_name}} · {{time(post.published_at)}}</small>
+        <h3>{{post.title}}</h3>
+        <p>{{post.body}}</p>
+        @if(post.media_url){<a [href]="post.media_url" target="_blank" rel="noopener noreferrer">مشاهده ویدئو یا تصویر ↗</a>}
+        @if(d.can_confirm){
+          @if(post.read_at){<small>خوانده شد · {{time(post.read_at)}}</small>}
+          @else {<button [disabled]="post.saving" (click)="confirm(post)">خواندم</button>}
+          @if(post.failed){<p role="alert">تأیید ثبت نشد. دوباره تلاش کنید.</p>}
+        }
+      </article>
+    } @empty {<p>هنوز مطلبی برای تیم‌های این فرزند منتشر نشده است.</p>}
+  </section>
   <div class="cards">
     <section>
       <h2>برنامه تمرین</h2><small>جلسات جاری و آینده به وقت تهران</small>

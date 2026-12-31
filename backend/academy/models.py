@@ -175,6 +175,8 @@ class ProgressReport(models.Model):
 
 
 class FeedPost(models.Model):
+    kind = models.CharField(max_length=12, default="lesson",
+                            choices=[("lesson", "آموزش"), ("notice", "اطلاعیه")])
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
         PUBLISHED = "published", "Published"
@@ -261,3 +263,15 @@ class MobileChallenge(models.Model):
     window = models.DateTimeField()
     sends = models.PositiveSmallIntegerField(default=1)
     attempts = models.PositiveSmallIntegerField(default=0)
+
+
+class FeedRead(models.Model):
+    post = models.ForeignKey(FeedPost, related_name="receipts", on_delete=models.CASCADE)
+    player = models.ForeignKey(Player, on_delete=models.CASCADE)
+    user = models.ForeignKey("auth.User", on_delete=models.CASCADE)
+    read_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["post", "player", "user"], name="unique_feed_read")
+        ]

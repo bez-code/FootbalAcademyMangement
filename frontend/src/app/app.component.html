@@ -103,7 +103,7 @@
         </section>
         }
       } @else if (!loading && page === 'feed') {
-        <app-feed [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams"
+        <app-feed [canSeePlayers]="!access || access.read.includes('players')" [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams"
           [coaches]="data.coaches" [sessions]="data['training-sessions']" [selectedClub]="selectedClub" />
       } @else if (!loading && page === 'notifications') {
         <app-notifications [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams" [selectedClub]="selectedClub" />

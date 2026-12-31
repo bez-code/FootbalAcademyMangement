@@ -23,7 +23,7 @@ describe('FeedComponent', () => {
     feed.chooseTeam(3, true);
     feed.save();
     const create = http.expectOne('/api/feed-posts/');
-    expect(create.request.body).toEqual({club:1, coach:4, teams:[3], session:null,
+    expect(create.request.body).toEqual({kind:"lesson", club:1, coach:4, teams:[3], session:null,
       title:'تمرین', body:'پاس', media_url:''});
     create.flush({id:9, status:'draft'});
     http.expectOne('/api/feed-posts/').flush([{id:9, club:1}]);
@@ -43,5 +43,15 @@ describe('FeedComponent', () => {
     request.flush([{id:9}]);
     expect(fixture.componentInstance.preview[0]['id']).toBe(9);
     http.verify();
+  });
+
+  it('selects a whole branch without duplicating individual teams', () => {
+    const feed = TestBed.createComponent(FeedComponent).componentInstance;
+    const teams = [{id:1},{id:2}];
+    feed.chooseTeam(1,true);
+    feed.toggleBranch(teams);
+    expect(feed.teamIds).toEqual([1,2]);
+    feed.toggleBranch(teams);
+    expect(feed.teamIds).toEqual([]);
   });
 });

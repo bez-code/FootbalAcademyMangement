@@ -1,24 +1,41 @@
-"""Read-only family projection for one authorized child."""
+"""Family dashboard and explicit read confirmations."""
 from datetime import timedelta
 
 from django.db.models import F, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.decorators import api_view
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from .access import authorize, scope
-from .models import Attendance, Invoice, Player, ProgressReport, TrainingSession
+from .feed import family_feed, visible_posts
+from .models import FeedRead, Attendance, Invoice, Player, ProgressReport, TrainingSession
 from .serializers import ProgressReportSerializer
+
+
+def child(request, player_id):
+    players = scope(request, Player.objects.all())
+    if request.access and request.access.role == "family":
+        players = players.filter(pk__in=request.access.children.all())
+    return get_object_or_404(players, pk=player_id)
+
+
+@api_view(["POST"])
+def mark_read(request, player_id, post_id):
+    authorize(request, "feed-read")
+    if not request.access or request.access.role != "family":
+        raise PermissionDenied()
+    player = child(request, player_id)
+    post = get_object_or_404(visible_posts(player), pk=post_id)
+    receipt, _ = FeedRead.objects.get_or_create(post=post, player=player, user=request.user)
+    return Response({"read_at": receipt.read_at})
 
 
 @api_view(["GET"])
 def child_dashboard(request, player_id):
     authorize(request, "family")
-    players = scope(request, Player.objects.all())
-    if request.access and request.access.role == "family":
-        players = players.filter(pk__in=request.access.children.all())
-    player = get_object_or_404(players, pk=player_id)
+    player = child(request, player_id)
     now = timezone.now()
     # Both membership boundaries are inclusive in the academy's Tehran time zone.
     sessions = TrainingSession.objects.filter(
@@ -45,7 +62,9 @@ def child_dashboard(request, player_id):
                  total=i.total_amount, paid=i.paid_amount, balance=i.balance) for i in invoices]
     reports = ProgressReport.objects.filter(player=player, status=ProgressReport.Status.PUBLISHED
         ).select_related("team", "player").order_by("-period_end", "-id")
-    response = Response(dict(player=player.id, schedule=schedule, history=history[::-1], fees=fees,
+    response = Response(dict(player=player.id, feed=family_feed(player, request.user),
+                             can_confirm=bool(request.access and request.access.role == "family"),
+                             schedule=schedule, history=history[::-1], fees=fees,
                              balance=sum(i["balance"] for i in fees),
                              reports=ProgressReportSerializer(reports, many=True).data))
     response["Cache-Control"] = "private, no-store"

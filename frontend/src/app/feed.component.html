@@ -4,20 +4,28 @@
   @if (!clubId) { <p>ابتدا یک باشگاه ایجاد کنید.</p> }
   @if (composing) {
     <form (ngSubmit)="save()">
+      <label>نوع مطلب<select name="kind" [(ngModel)]="kind">
+        <option value="lesson">آموزش و تمرین</option><option value="notice">اطلاعیه</option>
+      </select></label>
       <label>عنوان<input name="title" [(ngModel)]="title" maxlength="150"></label>
       <label>مربی<select name="coach" [(ngModel)]="coachId"><option [ngValue]="0">انتخاب مربی</option>
         @for (c of clubCoaches; track c['id']) { <option [ngValue]="c['id']">{{c['name']}}</option> }</select></label>
       <fieldset><legend>تیم‌های دریافت‌کننده</legend>
-        @for (t of clubTeams; track t['id']) {
+        @for (group of audience; track group.branch['id']) {
+          <button type="button" (click)="toggleBranch(group.teams)">
+            {{selected(group.teams)?'لغو انتخاب':'انتخاب همه تیم‌های'}} {{group.branch['name']}}
+          </button>
+          @for (t of group.teams; track t['id']) {
           <label class="check"><input type="checkbox" [checked]="teamIds.includes(t['id'])"
             (change)="chooseTeam(t['id'], $any($event.target).checked)">{{t['name']}}</label>
+        }
         }
       </fieldset>
       <label>جلسه مرتبط <small>اختیاری</small><select name="session" [(ngModel)]="sessionId">
         <option [ngValue]="0">بدون جلسه</option>
         @for (s of availableSessions; track s['id']) { <option [ngValue]="s['id']">{{s['title']}}</option> }
       </select></label>
-      <label>متن آموزشی<textarea name="body" [(ngModel)]="body" rows="4"></textarea></label>
+      <label>متن مطلب<textarea name="body" [(ngModel)]="body" rows="4"></textarea></label>
       <label>پیوند ویدئو یا تصویر<input name="media" type="url" dir="ltr" [(ngModel)]="mediaUrl" placeholder="https://"></label>
       <footer><button class="primary" type="submit" [disabled]="busy">ذخیره پیش‌نویس</button>
         <button type="button" (click)="reset()">انصراف</button></footer>
@@ -25,12 +33,23 @@
   }
   @if (error) { <p class="error">{{error}}</p> }
   @for (p of posts; track p['id']) {
-    <article><div class="meta">{{p['coach_name']}} · {{p['team_names'].join('، ')}}</div>
+    <article><div class="meta">{{p['kind']==='notice'?'اطلاعیه':'آموزش'}} · {{p['coach_name']}} · {{p['team_names'].join('، ')}}</div>
       <h3>{{p['title']}}</h3><p class="body">{{p['body']}}</p>
       @if (p['media_url']) { <a [href]="p['media_url']" target="_blank" rel="noopener">مشاهده محتوای پیوست</a> }
       <footer><span class="badge">{{p['status'] === 'published' ? 'منتشرشده' : 'پیش‌نویس'}}</span>
         @if (p['status'] === 'draft') { <button (click)="publish(p['id'])" [disabled]="busy">انتشار برای تیم‌ها</button> }
+        @else if(canSeePlayers) {
+          <button [disabled]="p['checking']" (click)="readStatus(p)">وضعیت مطالعه</button>
+        }
       </footer>
+      @if(p['readers']; as readers){
+        <details open>
+          <summary>تأیید خانواده · {{p['count']}} از {{readers.length}} بازیکن فعال</summary>
+          @for(row of readers; track row.id){
+            <p>{{row.full_name}} · کد {{row.id}} — {{row.read_at?stamp(row.read_at):'تأیید نشده'}}</p>
+          }
+        </details>
+      }
     </article>
   } @empty { <p>هنوز مطلبی ثبت نشده است.</p> }
 </section>

@@ -199,12 +199,20 @@ def family_reports(request):
 
 from .models import FeedPost, Team
 from .serializers import FeedPostSerializer
-from .feed import publish_post
+from .feed import publish_post, readership
 
 
 class FeedPostViewSet(ListCreateViewSet):
     queryset = FeedPost.objects.select_related("coach").prefetch_related("teams").order_by("-created_at", "-id")
     serializer_class = FeedPostSerializer
+
+    @action(detail=True, methods=["get"])
+    def reads(self, request, pk=None):
+        authorize(request, "players")
+        post = self.get_object()
+        if post.status != FeedPost.Status.PUBLISHED:
+            return Response(status=404)
+        return Response(readership(post), headers={"Cache-Control": "private, no-store"})
 
     @action(detail=True, methods=["post"])
     def publish(self, request, pk=None):

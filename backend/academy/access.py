@@ -80,7 +80,7 @@ def authorize(request, resource):
     if access.role == "manager" or (read and resource == "clubs"):
         return
     if access.role == "family":
-        if read and resource in ("players", "family"):
+        if (read and resource in ("players", "family")) or resource == "feed-read":
             return
         raise PermissionDenied()
     for key in access.features:

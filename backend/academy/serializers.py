@@ -227,7 +227,7 @@ class FeedPostSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = FeedPost
-        fields = ["id", "club", "coach", "coach_name", "teams", "team_names", "session",
+        fields = ["id", "club", "coach", "coach_name", "teams", "team_names", "session", "kind",
                   "title", "body", "media_url", "status", "published_at", "created_at"]
         read_only_fields = ["status", "published_at", "created_at"]
 

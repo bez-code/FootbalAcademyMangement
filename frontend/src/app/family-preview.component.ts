@@ -6,7 +6,12 @@ import { Report, ReportDetailComponent } from './report-detail.component';
 interface Practice {
   id:number; title:string; team:string; branch:string; coach:string; starts_at:string; minutes:number;
 }
+interface Post {
+  id:number; kind:string; title:string; body:string; media_url:string; coach_name:string;
+  published_at:string; read_at:string|null; saving?:boolean; failed?:boolean;
+}
 interface Dashboard {
+  feed:Post[]; can_confirm:boolean;
   player:number; schedule:Practice[]; history:(Practice & {status:string})[];
   fees:{id:number;plan:string;start:string;end:string;total:number;paid:number;balance:number}[];
   balance:number; reports:Report[];
@@ -32,6 +37,14 @@ export class FamilyPreviewComponent implements OnChanges {
   constructor(private http:HttpClient) {}
   ngOnChanges() {
     if (!this.playerId || !this.players.some(p=>p["id"]===this.playerId)) this.choose(this.players[0]?.["id"] || 0);
+  }
+  confirm(post:Post) {
+    if (!this.dashboard?.can_confirm || post.saving || post.read_at) return;
+    post.saving=true; post.failed=false;
+    this.http.post<{read_at:string}>('/api/family/players/'+this.playerId+'/feed/'+post.id+'/read/',{}).subscribe({
+      next:r=>{post.saving=false; post.read_at=r.read_at;},
+      error:()=>{post.saving=false; post.failed=true;}
+    });
   }
   choose(id:number) {
     this.playerId=id; this.dashboard=null; this.selected=null; this.error=''; this.loading=!!id;

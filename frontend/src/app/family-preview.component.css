@@ -14,3 +14,8 @@ span,.balance {background:#e8f6f0;color:#086955;padding:5px 10px;border-radius:9
 span {display:inline-block;margin-inline-start:8px;font-size:12px}
 .absent,[role=alert]{color:#923432;background:#fff0ee}
 @media(max-width:850px){.cards{grid-template-columns:1fr}section{padding:15px}}
+.feed {margin-bottom:16px;max-height:26rem;overflow:auto}
+.feed h3 {margin:8px 0 0;font-size:16px}
+.feed p {white-space:pre-wrap}
+.feed a {display:block;color:#07695e;margin:8px 0}
+.feed span {margin:0 0 0 8px}

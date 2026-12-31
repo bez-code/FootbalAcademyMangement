@@ -13,3 +13,8 @@ article { border-top: 1px solid #e3ebe6; padding: 15px 0; margin-top: 10px; }
 article footer { margin-top: 10px; } .badge { background: #e6f4ed; color: #176f5e; padding: 4px 10px; border-radius: 20px; font-size: 11px; }
 .body { white-space: pre-wrap; } .error { color: #953d29; }
 a { color: #08745f; }
+details {padding:12px;background:#f3f7f4;margin-top:12px;border-radius:10px}
+summary {cursor:pointer;color:#08745f}
+fieldset,select,input,textarea {min-width:0;max-width:100%}
+article {overflow-wrap:anywhere}
+header,footer {flex-wrap:wrap}

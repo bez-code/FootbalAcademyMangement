@@ -1,4 +1,4 @@
-from academy.family import child_dashboard
+from academy.family import child_dashboard, mark_read
 from academy import mobile
 from academy import access
 from django.urls import include, path
@@ -24,6 +24,7 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/family/players/<int:player_id>/feed/<int:post_id>/read/", mark_read),
     path("api/family/players/<int:player_id>/", child_dashboard),
     path("api/mobile/request/", mobile.request_code),
     path("api/mobile/verify/", mobile.verify_code),
