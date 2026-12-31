@@ -11,13 +11,14 @@ from pathlib import Path
 from threading import Barrier, Event, Thread
 from urllib.request import Request, urlopen
 
+from django.contrib.auth.models import User
 from django.db import connection, connections
 from django.test import Client, TransactionTestCase
 from django.utils import timezone
 
 from .billing import issue, reverse
 from .finance import FinanceError, record_payment
-from .models import BillingRule, Invoice, Payment, TrainingSession
+from .models import ClubAccess, BillingRule, Invoice, Payment, TrainingSession
 from .test_scale import populate
 from .training import record_attendance
 
@@ -61,6 +62,10 @@ class LoadTrial(TransactionTestCase):
         receipt = Payment.objects.get()
         self.assertEqual(race(lambda i: reverse(receipt, manager, 'trial')).count('rejected'), 9)
         self.assertFalse(Payment.objects.filter(reversed_at=None).exists())
+        partial = race(lambda i: record_payment(invoice_id=invoice.pk, amount=1,
+                       paid_on=timezone.localdate(), reference='partial'))
+        self.assertEqual(partial.count('rejected'), 9)
+        reverse(Payment.objects.get(reversed_at=None), manager, 'trial')
         Payment.objects.bulk_create([Payment(invoice=i, amount=i.total_amount//2,
             paid_on=i.period_start,reference=f'test-{i.pk}') for i in Invoice.objects.all()])
         session = TrainingSession.objects.first()
@@ -79,14 +84,25 @@ class LoadTrial(TransactionTestCase):
             client = Client()
             role = i%10
             if role < 5:
-                user, route, key, expected = family, f'family/players/{players[0].pk}/', 'history', 96
+                user, key = family, 'history'
             elif role < 7:
                 user, route, key, expected = coach, 'players/', None, 55
             elif role == 7:
                 user, route, key, expected = admin, 'finance-summary/', 'paid', billed//2
             else:
                 user, route, key, expected = admin, ('payments/' if role==8 else 'invoices/')+'?page=1','results',40
-            client.force_login(user)
+            template = ClubAccess.objects.get(user=user, club=club)
+            account = User.objects.create_user(f'load-{i}')
+            grant = ClubAccess.objects.create(user=account, club=club, role=template.role,
+                                               features=template.features)
+            if role < 5:
+                child = players[i*4]
+                grant.children.add(child)
+                route = f'family/players/{child.pk}/'
+                expected = 96 if i*4 % 50 < 5 else 48
+            elif role < 7:
+                grant.teams.set(template.teams.all())
+            client.force_login(account)
             clients.append((Request('http://127.0.0.1:8123/api/'+route, headers={
                 'X-Club': str(club.pk), 'Cookie':'sessionid='+client.cookies['sessionid'].value}),key,expected))
 

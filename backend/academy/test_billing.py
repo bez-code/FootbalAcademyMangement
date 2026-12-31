@@ -96,6 +96,13 @@ class BillingTests(TestCase):
                 call_command("issue_tuition")
             self.assertEqual(plan.invoices.count(), count)
 
+    def test_partial_receipt_retry(self):
+        invoice = Payment.objects.first().invoice
+        data = dict(invoice=invoice.pk, amount=1, paid_on=str(self.today), reference='partial-1')
+        self.assertEqual(self.post('/api/payments/', **data).status_code, 201)
+        self.assertEqual(self.post('/api/payments/', **data).status_code, 400)
+        self.assertEqual(invoice.payments.filter(reference='partial-1').count(), 1)
+
     def test_adjustment_history_totals_and_export(self):
         payment = Payment.objects.order_by("pk").first()
         original = payment.amount

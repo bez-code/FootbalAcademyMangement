@@ -61,6 +61,9 @@ def create_invoice(*, player, plan, period_start, period_end, quantity=1, discou
 def record_payment(*, invoice_id, amount, paid_on, reference=""):
     # PostgreSQL serializes concurrent payments against the same invoice.
     invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
+    reference = reference.strip()
+    if reference and invoice.payments.filter(reversed_at=None, reference=reference).exists():
+        raise FinanceError("این شناسه رسید قبلاً برای این مطالبه ثبت شده است.")
     paid = invoice.payments.filter(reversed_at=None).aggregate(total=Sum("amount"))["total"] or 0
     if amount <= 0:
         raise FinanceError("مبلغ پرداخت باید بیشتر از صفر باشد.")
