@@ -1,10 +1,10 @@
 :host {display:block;line-height:1.9}
-section {background:white;border:1px solid #dfe7e2;border-radius:17px;padding:20px;min-width:0;overflow-wrap:anywhere}
+section {background:white;border:1px solid #e4e8f3;border-radius:17px;padding:20px;min-width:0;overflow-wrap:anywhere}
 .picker,label {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .picker {justify-content:space-between;margin-bottom:16px}
 label,select {min-width:0;max-width:100%}
-select,button {border:1px solid #d5e0dc;border-radius:9px;padding:10px;background:white}
-button {background:#087c69;color:white;border:0}
+select,button {border:1px solid #dce1ef;border-radius:9px;padding:10px;background:white}
+button {background:#394dde;color:white;border:0}
 .cards {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 h2 {font-size:18px;margin:0;color:#163b40}
 p {margin:6px 0}

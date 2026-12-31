@@ -1,13 +1,21 @@
-header,details {display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#102a32;color:white;padding:10px 4%}
+header,details {display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#1c2653;color:white;padding:10px 4%}
 header b {margin-inline-end:auto}
 .card {margin:5vh auto;background:white;width:min(94%,510px);padding:24px;border-radius:16px;line-height:1.9}
 label {display:grid;gap:5px;margin:12px 0}
 input,select,button {border:1px solid #ccdcd5;padding:10px;border-radius:9px;min-width:0;max-width:100%}
-button {background:#087c69;color:white;border:0}
-.row {background:#e8f4f1;color:#154238;margin:4px}
+button {background:#394dde;color:white;border:0}
+.row {background:#eff2ff;color:#154238;margin:4px}
 .danger,[role=alert] {background:#ffeded;color:#842a32;padding:12px}
 [role=alert]{position:sticky;top:0;z-index:5;margin:0}
 select[multiple]{height:125px}
 summary {cursor:pointer}
 
-fieldset{border:1px solid #ccdcd5;border-radius:12px;min-width:0}.team{display:flex;align-items:center;gap:8px}.team input{accent-color:#087c69}
+fieldset{border:1px solid #ccdcd5;border-radius:12px;min-width:0}.team{display:flex;align-items:center;gap:8px}.team input{accent-color:#394dde}
+header{padding:7px 4%;font-size:13px}
+header select{padding-block:6px;max-width:45%}
+header .user-menu{position:relative;padding:0;display:block}
+.user-menu summary{cursor:pointer;list-style:none;padding:7px 12px;background:#ffffff16;border-radius:9px}
+.user-menu div{position:absolute;left:0;top:110%;z-index:8;border-radius:13px;background:white;box-shadow:0 10px 40px #1c26532e;display:grid;min-width:195px;padding:7px}
+.user-menu button{background:white;color:#243456;text-align:right}
+.user-menu button:hover{background:#edf1ff}
+@media(max-width:600px){header{gap:6px;font-size:12px}header b{width:100%}}

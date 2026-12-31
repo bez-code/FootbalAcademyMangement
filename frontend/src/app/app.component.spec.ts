@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ReportDetailComponent, Report } from './report-detail.component';
 import { AppComponent } from './app.component';
 
 describe('Football academy workspace', () => {
@@ -20,6 +21,19 @@ describe('Football academy workspace', () => {
     http.expectOne('/api/invoices/?player=1').flush([{id:2,balance:10}]);
     expect(app.unpaid.map(row => row['id'])).toEqual([4]);
     http.verify();
+  });
+
+  it('compares only earlier published records for the same player and team', () => {
+    const component = TestBed.createComponent(ReportDetailComponent).componentInstance;
+    component.report = {player:1, team:4, period_end:'2026-04-30'} as Report;
+    const past:Partial<Report> = {player:1, team:4, period_end:'2026-03-30', status:'published',
+      development:{sprint20:4.5,controls:0}};
+    component.history=[past,...[{team:3},{player:2},{status:'draft' as const},{period_end:'2026-05-30'}]
+      .map(change=>({...past,...change,development:{sprint20:3,controls:9}}))];
+    component.plan={sprint20:4,controls:1};
+    expect(component.best('controls')).toBe(0);
+    expect(component.improved('sprint20')).toBeTrue();
+    expect(component.best('juggling')).toBeNull();
   });
 
   it('loads records and shows the dashboard', () => {

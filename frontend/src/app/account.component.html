@@ -33,9 +33,10 @@
       <option [ngValue]="0">انتخاب باشگاه</option>
       @for(c of p.clubs;track c.id){<option [ngValue]="c.id">{{c.name}}</option>}
     </select>
+    <details class="user-menu" #actions (keydown.escape)="actions.open=false"><summary>حساب کاربری ⌄</summary><div (click)="actions.open=false">
     @if(club?.role==='manager'){<button (click)="manage()">{{managing?'بازگشت به باشگاه':'کاربران و دسترسی‌ها'}}</button>}
     @if(p.can_link){<button (click)="switchMode()">اتصال شماره همراه</button>}
-    <button (click)="session(true)">خروج</button>
+    <button (click)="session(true)">خروج</button></div></details>
   </header>
   @if(p.platform){
     <details><summary>ایجاد باشگاه مستقل</summary><form (ngSubmit)="createClub()">

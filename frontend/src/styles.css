@@ -30,3 +30,98 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .pager,.filter-player {display:flex;align-items:center;gap:14px;padding:8px 18px}
 .pager button:disabled {opacity:.5;cursor:default}
 .filter-player select {max-width:75%;min-width:0}
+
+@font-face{font-family:Vazirmatn;src:url('/vazirmatn.woff2') format('woff2');font-weight:100 900;font-display:swap}
+body{background:#f5f7fc;color:#192342;font:14px/1.65 Vazirmatn,Tahoma,sans-serif}
+body :is(button,input,select,textarea){font-family:inherit;transition:background-color .16s,box-shadow .16s,border-color .16s}
+body button:enabled:hover{filter:brightness(.96)}
+body :focus-visible{outline:2px solid #596af0;outline-offset:3px}
+body select:not([multiple]){appearance:none;padding-left:34px!important;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%2357678b' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat left 11px center/14px;color:#243452;border:1px solid #dfe4ef;border-radius:10px}
+body :is(select,input,textarea):focus{box-shadow:0 0 0 4px #4254ee14;border-color:#6374ed}
+body .overlay{backdrop-filter:blur(5px);background:#121c3a52}
+@keyframes reveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){body :is(.dialog,.fly,.card,.read,.family-nav,.metric){animation:reveal .19s ease-out}}
+body app-portal>header{padding:7px 4%;background:white;color:#233052;border-bottom:1px solid #edf0f7;font-size:12px}
+body app-portal>header :is(select,button){padding:6px 12px;color:#455475;background-color:#f3f5fc;font-weight:500}
+body app-portal>details{background:#f1f3fc;color:#4151bb;font-size:12px;padding:4px 4%;cursor:pointer}
+app-portal .card{box-shadow:0 15px 50px #26396e0c;border:1px solid #e5e9f4}
+app-portal .card button:not(.row,.danger),body app-root button.primary,body app-family-preview button{background:#394dde;color:white}
+.workspace{display:flex;align-items:center;gap:3vw;padding:0 4%;min-height:66px;background:white;border-bottom:1px solid #e4e9f5;position:relative;z-index:5}
+.workspace small{margin-inline-start:auto;color:#6b7692}
+.logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:900;color:#202b51}
+.workspace .logo svg{width:36px;height:36px;color:white;background:#4054e4;border-radius:12px;padding:6px}
+.workspace nav{display:flex;flex-wrap:wrap;gap:4px}
+.group{position:relative}
+.workspace button{border:0;display:flex;align-items:center;gap:8px;white-space:nowrap;background:none;color:#58617d;padding:9px 13px;border-radius:9px;font-size:13px;font-weight:550}
+.workspace button svg{width:17px;height:17px}
+.workspace :is(.active,button:hover,[aria-expanded=true]){background:#edf0ff;color:#3446d4}
+.fly{position:absolute;top:calc(100% + 7px);right:0;padding:7px;background:white;border:1px solid #e5e9f2;border-radius:14px;box-shadow:0 12px 40px #1a2a551c;min-width:180px;z-index:6}
+.fly button{width:100%}
+.dismiss{position:fixed;inset:0;z-index:4}
+.content{width:min(92%,1320px);margin:auto;padding:20px 0}
+.content h1{font-size:23px;margin:0;font-weight:800}
+.academy{color:#667394}
+.content .heading{margin-bottom:14px}
+body .content .stats{margin:0 0 16px}
+body .content .stat{align-items:center;padding:13px 20px;box-shadow:none}
+.content .stat strong{font-size:23px;line-height:1.2;color:#1b2546;margin:3px 0 0}
+body .stat small,body .overview .panel-heading p{display:none}
+.stat:nth-child(2) .stat-icon{color:#077962;background:#def8ee}
+.stat:nth-child(3) .stat-icon{color:#904dd8;background:#f5eaff}
+.stat:nth-child(4) .stat-icon{color:#bf6419;background:#fff0db}
+.overview{display:grid;grid-template-columns: minmax(0,4fr) minmax(0,6fr);gap:16px}
+.overview>:only-child{grid-column:1/-1}
+.content .panel-heading{padding:14px 20px}
+.content .panel-heading h2{font-size:16px;margin:0}
+body .overview .panel.finance-panel{color:white;background:linear-gradient(125deg,#394ab6,#192658);border:none}
+body .overview .finance-panel .panel-heading h2,body .overview .finance-panel .text-button{color:white}
+body .overview .finance-panel .text-button{background:#ffffff19}
+.collection{display:flex;align-items:center;gap:20px;padding:0 24px 12px}
+.collection strong{display:block;font-size:24px}
+.ring{display:grid;place-items:center;border-radius:50%;height:88px;width:88px;background:conic-gradient(#84edd8 var(--paid),#ffffff24 0)}
+.ring b{background:#243376;width:74px;height:74px;display:grid;place-items:center;border-radius:50%;font-size:19px}
+.finance-grid{display:grid;grid-template-columns:1fr 1fr;padding:0 22px 12px;gap:8px}
+.finance-grid>div{border-top:1px solid #ffffff25;padding-top:7px}
+.finance-grid span,.collection small{color:#d7defb;font-size:12px}
+.finance-grid strong{display:block;font-size:17px}
+.content td,.content th{padding:10px 16px}
+.content tbody tr:hover{background:#f8faff}
+.shortcuts{padding:16px}
+.shortcuts button{margin:4px}
+.family-nav{display:flex;gap:5px;margin:10px 0;flex-wrap:wrap}
+body .family-nav button:not(.current){background:white;color:#475786}
+body app-family-preview .cards{display:block}
+body [hidden]{display:none!important}
+@media screen and (min-width:1000px){
+  app-portal:has(app-root){display:flex;height:100dvh;flex-direction:column}
+  app-portal>app-root,.shell{flex:1;display:flex;flex-direction:column;min-height:0}
+  .shell main{overflow:auto;scrollbar-gutter:stable;min-height:0}
+  .content .table-wrap{max-height:calc(100dvh - 350px);min-height:0;overflow:auto}
+  .records thead{position:sticky;top:0;z-index:1}
+  .overview .table-wrap{max-height:none}
+}
+@media(max-width:1100px){.workspace small{display:none}.overview{grid-template-columns:1fr}.workspace{gap:12px}}
+@media(max-width:880px){
+ .workspace{flex-direction:column;align-items:start;padding:9px 4%;gap:5px}
+ .workspace button{font-size:12px;padding:6px 8px;gap:5px}
+ .group{position:static}.fly{top:100%;right:4%;left:4%}
+ body .content .stats{grid-template-columns:1fr 1fr;gap:8px}
+ body .content .stat{padding:10px;gap:8px}.content h1{font-size:19px}
+ body app-portal>header{gap:5px;flex-wrap:wrap}body app-portal>header b{width:100%}
+ .content .primary{padding:9px;font-size:12px}
+}
+body .lookup{width:min(50%,280px);min-width:0}
+body .overview .panel-heading{padding:14px 20px}
+body .overview .panel-heading h2{margin:0;font-size:16px}
+body .panel .panel-heading p{margin:0;color:#697493}
+body .overview td,body .overview th{padding:10px 16px}
+body app-root .stat-icon{border-radius:13px}
+body app-root .dialog{max-width:100%;min-width:0}
+body .records td{max-width:320px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){body .records td{max-width:none}.content .heading{align-items:center}}
+body .overview .panel.coach-summary{padding:22px;color:white;background:linear-gradient(125deg,#394ab6,#192658)}
+.coach-summary strong{font-size:28px}
+.overview h2{margin:0 0 12px;font-size:17px}
+.schedule-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px solid #e8ebf3;padding:10px 0}
+.schedule-row span{color:#576885;font-size:13px}
+.draft-list{grid-column:1/-1}

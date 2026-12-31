@@ -85,7 +85,7 @@ export class AppComponent implements OnInit {
       {key:'team',label:'تیم هزینه',type:'select',options:'teams',optional:true},
       {key:'coach',label:'مربی',type:'select',options:'coaches',optional:true},{key:'reference',label:'شناسه رسید',type:'text',optional:true}],
     evaluations: [{key:'session',label:'جلسه',type:'select',options:'training-sessions'},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'technical',label:'فنی از ۵',type:'number'},{key:'tactical',label:'تاکتیکی از ۵',type:'number'},{key:'physical',label:'جسمانی از ۵',type:'number'},{key:'teamwork',label:'همکاری از ۵',type:'number'},{key:'feedback',label:'بازخورد مربی',type:'text',optional:true}],
-    'progress-reports': [{key:'team',label:'تیم گزارش',type:'select',options:'teams',optional:true},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'strengths',label:'نقاط قوت',type:'text',optional:true},{key:'next_steps',label:'گام بعدی',type:'text',optional:true}],
+    'progress-reports': [{key:'team',label:'تیم گزارش',type:'select',options:'teams',optional:true},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'}],
     coaches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام مربی',type:'text'}],
     'training-sessions': [{key:'team',label:'تیم',type:'select',options:'teams'},{key:'coach',label:'مربی',type:'select',options:'coaches'},{key:'title',label:'عنوان جلسه',type:'text'},{key:'starts_at',label:'زمان شروع به وقت تهران',type:'datetime-local'},{key:'duration_minutes',label:'مدت به دقیقه',type:'number'},{key:'training_plan',label:'برنامه تمرین',type:'text',optional:true}],
     'fee-plans': [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام الگو',type:'text'},{key:'kind',label:'نوع شهریه',type:'select',options:'feeKind'},{key:'unit_amount',label:'مبلغ واحد (تومان)',type:'number'},{key:'sessions_per_package',label:'تعداد جلسات بسته',type:'number',optional:true}],
@@ -123,10 +123,32 @@ export class AppComponent implements OnInit {
       const aliases:Record<string,string>={feed:'feed-posts',notifications:'notification-batches',family:'progress-reports'};
       this.resources=this.resources.filter(r=>a.read.includes(r));
       this.nav=this.nav.filter(n=>a.role==='family'? n.id==='family':
-        n.id==='dashboard'||(n.id==='family' ? a.role==='manager' : this.canWrite(aliases[n.id]||n.id)));
+        n.id==='dashboard'||(n.id==='family' ? false : this.canWrite(aliases[n.id]||n.id)));
       if(a.role==='family') this.page='family';
     }
+    if(!a)this.nav=this.nav.filter(n=>n.id!=='family');
     this.load();
+  }
+  get coaching(){ return this.access?.role==='staff' && this.canWrite('training-sessions'); }
+  get practices(){
+    const sessions = this.rows('training-sessions').slice().sort((a,b)=>a['starts_at'].localeCompare(b['starts_at']));
+    const upcoming = sessions.filter(s=>Date.parse(s['starts_at'])>=Date.now());
+    return {title:upcoming.length?'تمرین‌های پیش رو':'تمرین‌های اخیر',items:(upcoming.length?upcoming:sessions.reverse()).slice(0,4)};
+  }
+  get drafts(){return this.rows('progress-reports').filter(r=>r['status']==='draft');}
+  get groups(){
+    return [
+      {name:'خانه',ids:['dashboard','family']},
+      {name:'اعضای باشگاه',ids:['players','teams','memberships','coaches']},
+      {name:'تمرین و رشد',ids:['training-sessions','evaluations','progress-reports']},
+      {name:'امور مالی',ids:['fee-plans','invoices','payments','expenses']},
+      {name:'ارتباطات',ids:['feed','notifications']},
+      {name:'سازمان',ids:['branches','seasons','clubs']}
+    ].map(g=>({...g,items:this.nav.filter(n=>g.ids.includes(n.id))})).filter(g=>g.items.length);
+  }
+  menu='';
+  get paidRatio(){
+    return this.finance?.invoiced?Math.round(this.finance.paid*100/this.finance.invoiced):0;
   }
   tablePage=1;
   readonly pageSize=40;
@@ -137,9 +159,15 @@ export class AppComponent implements OnInit {
   private generation=0;
   private selectorVersion=0;
   get financial(){return this.page==='invoices'||this.page==='payments';}
-  get totalRows(){return this.financial?this.financialCount:this.rows(this.currentResource).length;}
+  search='';
+  get filtered(){
+    const items=this.rows(this.currentResource);
+    const q=this.search.trim();
+    return !q?items:items.filter(row=>String(row['player_name']||row['full_name']||'').includes(q));
+  }
+  get totalRows(){return this.financial?this.financialCount:this.filtered.length;}
   get tableRows(){
-    const rows=this.rows(this.currentResource);
+    const rows=this.filtered;
     return this.financial?rows:rows.slice((this.tablePage-1)*this.pageSize,this.tablePage*this.pageSize);
   }
   load(){
@@ -197,7 +225,9 @@ export class AppComponent implements OnInit {
   }
   openReport(row: Row) { this.selectedReport = row as Report; }
   go(page: Page) {
-    this.page=page;this.notice='';this.filterPlayer=0;this.tablePage=1;
+    this.menu='';
+    if(!this.nav.some(n=>n.id===page))return;
+    this.search='';this.page=page;this.notice='';this.filterPlayer=0;this.tablePage=1;
     if(!this.loading && !this.error)this.showPage(1);
     else this.load();
   }
@@ -292,7 +322,7 @@ export class AppComponent implements OnInit {
     }
     this.saving = true; this.formError = '';
     this.http.post<Row>(this.api + r + '/', payload).subscribe({
-      next: () => { this.saving = false; this.modal = null; this.notice = 'اطلاعات با موفقیت ثبت شد.'; this.page = r; this.load(); },
+      next: row => { if(r==='progress-reports')this.openReport(row); this.saving = false; this.modal = null; this.notice = 'اطلاعات با موفقیت ثبت شد.'; this.page = r; this.load(); },
       error: err => {
         this.saving = false;
         const detail = err.error;
@@ -304,6 +334,7 @@ export class AppComponent implements OnInit {
   }
   display(r: Resource, row: Row, col: string): string {
     if(col==='state')return row['reversed_at']?'برگشت خورده · '+row['reason']:row['replaces']?'جایگزین رسید '+row['replaces']:'ثبت شده';
+    if (col === 'goal') return row['development']?.goal || '—';
     if (col === 'status') return row[col] === 'published' ? 'منتشرشده' : 'پیش‌نویس';
     if (['technical','tactical','physical','teamwork'].includes(col)) return this.number(row[col]);
     if (col === 'starts_at' && row[col]) return this.times.format(new Date(row[col]));
@@ -331,7 +362,7 @@ export class AppComponent implements OnInit {
     expenses: [{key:'title',label:'عنوان'},{key:'team',label:'تیم'},{key:'category',label:'دسته'},{key:'amount',label:'مبلغ'},
       {key:'paid_on',label:'تاریخ'},{key:'branch_name',label:'شعبه'},{key:'coach_name',label:'مربی'},{key:'club',label:'باشگاه'}],
     evaluations: [{key:'player_name',label:'بازیکن'},{key:'session_title',label:'جلسه'},{key:'technical',label:'فنی'},{key:'tactical',label:'تاکتیکی'},{key:'physical',label:'جسمانی'},{key:'teamwork',label:'همکاری'}],
-    'progress-reports': [{key:'team_name',label:'تیم'},{key:'player_name',label:'بازیکن'},{key:'period_start',label:'شروع دوره'},{key:'period_end',label:'پایان دوره'},{key:'status',label:'وضعیت'}],
+    'progress-reports': [{key:'team_name',label:'تیم'},{key:'player_name',label:'بازیکن'},{key:'period_start',label:'شروع دوره'},{key:'period_end',label:'پایان دوره'},{key:'goal',label:'هدف رشد'},{key:'status',label:'وضعیت'}],
     coaches: [{key:'name',label:'نام مربی'},{key:'club',label:'باشگاه'}],
     'training-sessions': [{key:'title',label:'جلسه'},{key:'team_name',label:'تیم'},{key:'coach_name',label:'مربی'},{key:'starts_at',label:'زمان'},{key:'duration_minutes',label:'مدت'}],
     'fee-plans': [{key:'name',label:'نام الگو'},{key:'kind',label:'نوع'},{key:'unit_amount',label:'مبلغ واحد'},{key:'sessions_per_package',label:'جلسات بسته'},{key:'club',label:'باشگاه'}],

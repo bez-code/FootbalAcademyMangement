@@ -12,32 +12,32 @@
 </svg>
 
 <div class="shell">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark"><svg><use href="#i-ball"/></svg></div>
-      <div><strong>فوتبالیار</strong><small>مدیریت آکادمی فوتبال</small></div>
-    </div>
-    <div class="nav-caption">فضای کاری باشگاه</div>
+  <div class="workspace" (keydown.escape)="menu=''">
+    <strong class="logo"><svg><use href="#i-ball"/></svg>فوتبالیار</strong>
     <nav aria-label="منوی اصلی">
-      @for (item of nav; track item.id) {
-        <button class="nav-item" [class.active]="page === item.id" (click)="go(item.id)">
-          <svg><use [attr.href]="'#i-' + item.icon"/></svg><span>{{item.label}}</span>
-        </button>
+      @for(group of groups;track group.name){
+        <div class="group">
+          @if(group.items.length>1){
+            <button class="trigger" [class.active]="group.ids.includes(page)" [attr.aria-expanded]="menu===group.name"
+              (click)="menu=menu===group.name?'':group.name">{{group.name}} <span>⌄</span></button>
+          }
+          <div [class.fly]="group.items.length>1" [hidden]="group.items.length>1 && menu!==group.name">
+            @for(item of group.items;track item.id){
+              <button class="nav-item" [class.active]="page===item.id" (click)="go(item.id)">
+                <svg><use [attr.href]="'#i-'+item.icon"/></svg>{{item.label}}</button>
+            }
+          </div>
+        </div>
       }
     </nav>
-    <div class="side-bottom"><div class="side-avatar">م</div><div><b>فضای باشگاه</b><small>نسخه آزمایشی محلی</small></div></div>
-  </aside>
-
+    <small>{{today}}</small>
+  </div>
+  @if(menu){<div class="dismiss" (click)="menu=''"></div>}
   <main>
-    <header class="topbar">
-      <div class="breadcrumb"><span>فضای کاری</span><i>/</i><b>{{title}}</b></div>
-      <div class="date"><svg><use href="#i-calendar"/></svg>{{today}}</div>
-    </header>
     <div class="content">
       <div class="heading">
-        <div><div class="eyebrow"><span></span> سامانه مدیریت آکادمی</div>
-          <h1>{{page === 'dashboard' ? 'داشبورد باشگاه' : title}}</h1>
-          <p>{{page === 'dashboard' ? 'نمای کلی اعضا، تیم‌ها و شعبه‌های آکادمی' : page === 'family' ? 'برنامه و سوابق فرزندان در باشگاه فعال' : 'مشاهده و ثبت اطلاعات ' + title}}</p>
+        <div><h1>{{page==='dashboard'?(coaching?'میز مربی':'داشبورد باشگاه'):title}}</h1>
+          <small class="academy">{{clubName}}</small>
         </div>
         @if (canWrite(currentResource) && page !== 'family' && page !== 'feed' && page !== 'notifications') {
         <button class="primary" (click)="open(page === 'dashboard' ? 'players' : currentResource)">
@@ -49,26 +49,6 @@
       @if (notice) { <div class="notice">{{notice}}</div> }
       @if (loading) { <div class="loading">در حال دریافت اطلاعات…</div> }
       @if (!loading && page === 'dashboard') {
-        <section class="hero">
-          <div class="hero-copy"><div class="hero-tag"><span></span> نمای کلی آکادمی</div>
-            <h2>{{clubName}}</h2>
-            <p>اطلاعات تیم‌ها و بازیکنان را از یک فضای کاری مدیریت کنید.</p>
-            @if(canWrite('teams')){<button class="hero-button"  (click)="go('teams')">مشاهده تیم‌ها <span>←</span></button>}
-          </div>
-          <svg class="pitch" viewBox="0 0 360 200" aria-label="طرح زمین فوتبال">
-            <defs><linearGradient id="grass" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#36c8a0"/><stop offset="1" stop-color="#087d70"/></linearGradient>
-              <clipPath id="pitch-clip"><path d="M64 31 304 15 350 151 14 178Z"/></clipPath></defs>
-            <g clip-path="url(#pitch-clip)">
-              <path d="M0 0H360V200H0Z" fill="url(#grass)"/>
-              <g fill="#fff" opacity=".09"><path d="m51 0 30 0-51 200H0Z"/><path d="m113 0 30 0-23 200H83Z"/><path d="m174 0 30 0 8 200h-37Z"/><path d="m236 0 30 0 40 200h-37Z"/><path d="m299 0 30 0 31 130v70h-6Z"/></g>
-            </g>
-            <g fill="none" stroke="#d3fff0" stroke-width="1.7" opacity=".86">
-              <path d="M64 31 304 15 350 151 14 178Z"/><path d="m183 23-3 141"/>
-              <ellipse cx="181" cy="92" rx="27" ry="17" transform="rotate(-5 181 92)"/>
-              <path d="m48 76 34-3-15 57-37 4m28-78 13-1-8 26-14 1m270-31-34 2 17 58 38-4m-12-47-15 1 8 26 17-2"/>
-            </g>
-          </svg>
-        </section>
         @if(canWrite('memberships')){<section class="stats">
           @for (s of stats; track s.label) {
             <article class="stat"><div class="stat-icon"><svg><use [attr.href]="'#i-' + s.icon"/></svg></div>
@@ -77,13 +57,16 @@
           }
         </section>
         }
+        <div class="overview">
         @if (finance; as f) {
           <section class="panel finance-panel">
             <div class="panel-heading"><div><h2>خلاصه مالی</h2><p>مطالبات، دریافت شهریه و هزینه‌های ثبت‌شده · تومان</p></div>
               <button class="text-button" (click)="go('expenses')">هزینه‌ها ←</button></div>
+            <div class="collection"><div class="ring" [style.--paid]="paidRatio+'%'"><b>{{f.invoiced?number(paidRatio)+'٪':'—'}}</b></div>
+              <div><small>شهریه وصول‌شده · تومان</small><strong>{{number(f.paid)}}</strong></div></div>
             <div class="finance-grid">
               <div><span>مطالبات</span><strong>{{number(f.invoiced)}}</strong></div>
-              <div><span>پرداخت‌شده</span><strong>{{number(f.paid)}}</strong></div>
+
               <div><span>مانده مطالبات</span><strong>{{number(f.outstanding)}}</strong></div>
               <div><span>هزینه‌ها</span><strong>{{number(f.expenses)}}</strong></div>
               <div><span>دریافت شهریه منهای هزینه</span><strong>{{number(f.tuition_net)}}</strong></div>
@@ -95,13 +78,42 @@
             <button class="text-button" (click)="go('teams')">همه تیم‌ها ←</button></div>
           <div class="table-wrap"><table class="records"><thead><tr><th>نام تیم</th><th>رده سنی</th><th>شعبه</th><th>عضویت</th></tr></thead>
           <tbody>
-            @for (t of rows('teams'); track t['id']) {
+            @for (t of rows('teams').slice(0,4); track t['id']) {
               <tr><td data-label="نام تیم"><div class="team-name"><span class="team-icon"><svg><use href="#i-flag"/></svg></span>{{t['name']}}</div></td>
                 <td data-label="رده سنی"><span class="pill">{{display('teams', t, 'age_group')}}</span></td><td data-label="شعبه">{{t['branch_name']}}</td><td data-label="عضویت">{{number(teamCount(t['id']))}} نفر</td></tr>
             } @empty { <tr><td colspan="4" class="empty">هنوز تیمی ثبت نشده است.</td></tr> }
           </tbody></table></div>
         </section>
         }
+        @if(coaching){
+          <section class="panel coach-summary">
+            <h2>تیم‌های من</h2>
+            <strong>{{number(rows('players').length)}} بازیکن</strong>
+            <p>{{number(rows('teams').length)}} تیم · {{number(drafts.length)}} گزارش در انتظار تکمیل</p>
+            <button class="text-button" (click)="open('progress-reports')">برنامه رشد جدید</button>
+          </section>
+          <section class="panel shortcuts">
+            @if(practices;as schedule){
+              <h2>{{schedule.title}}</h2>
+              @for(s of schedule.items;track s['id']){
+                <div class="schedule-row"><b>{{s['title']}} · {{s['team_name']}}</b>
+                <span>{{display('training-sessions',s,'starts_at')}}</span></div>
+              } @empty {<p>هنوز تمرینی ثبت نشده است.</p>}
+            }
+            <button class="text-button" (click)="go('training-sessions')">برنامه و حضور و غیاب ←</button>
+          </section>
+          <section class="panel shortcuts draft-list">
+            <h2>گزارش‌های در حال تکمیل</h2>
+            @for(d of drafts.slice(0,4);track d['id']){
+              <button class="text-button" (click)="openReport(d)">{{d['player_name']}} · {{d['team_name']}}</button>
+            } @empty {<p>پیش‌نویس بازی ندارید.</p>}
+          </section>
+        } @else if(access?.role==='staff'){
+          <section class="panel shortcuts"><h2>دسترسی سریع</h2>
+            @for(n of nav.slice(1);track n.id){<button class="text-button" (click)="go(n.id)">{{n.label}} ←</button>}
+          </section>
+        }
+        </div>
       } @else if (!loading && page === 'feed') {
         <app-feed [canSeePlayers]="!access || access.read.includes('players')" [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams"
           [coaches]="data.coaches" [sessions]="data['training-sessions']" [selectedClub]="selectedClub" />
@@ -116,7 +128,10 @@
             [reporting]="page==='invoices'" (changed)="notice=$event;load()" />
         }
         <section class="panel">
-          <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(totalRows)}} رکورد</p></div></div>
+          <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(totalRows)}} رکورد</p></div>
+          @if(page==='players'||page==='progress-reports'){
+            <input class="lookup" type="search" aria-label="جستجوی بازیکن" placeholder="نام بازیکن…" [(ngModel)]="search" (ngModelChange)="tablePage=1">
+          }</div>
           @if(financial){
             <label class="filter-player">بازیکن
               <select [ngModel]="filterPlayer" (ngModelChange)="filterPlayer=$event;showPage(1)">
@@ -169,7 +184,7 @@
           </tbody></table></div>
         </section>
       }
-      <footer>فوتبالیار <span>·</span> نسخه آزمایشی</footer>
+
     </div>
   </main>
 </div>
@@ -268,6 +283,6 @@
 }
 
 @if (selectedReport; as report) {
-  <app-report-detail [report]="report" (closed)="selectedReport = null; load()"
+  <app-report-detail [report]="report" [history]="data['progress-reports']" (closed)="selectedReport = null; load()"
     (changed)="selectedReport = null; notice = 'گزارش به‌روز شد.'; load()" />
 }

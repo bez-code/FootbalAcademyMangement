@@ -11,7 +11,12 @@
 @if(loading){<p role="status">در حال دریافت اطلاعات…</p>}
 @if(error){<p role="alert">{{error}}</p>}
 @if(dashboard;as d){
-  <section class="feed">
+  <div class="family-nav">
+    @for(t of ['تمرین','رشد بازیکن','حضور','شهریه','آموزش'];track t){
+      <button (click)="section=$index" [class.current]="section===$index">{{t}}</button>
+    }
+  </div>
+  <section class="feed" [hidden]="section!==4">
     <h2>آموزش و اطلاعیه‌ها</h2>
     @for(post of d.feed; track post.id){
       <article>
@@ -29,7 +34,7 @@
     } @empty {<p>هنوز مطلبی برای تیم‌های این فرزند منتشر نشده است.</p>}
   </section>
   <div class="cards">
-    <section>
+    <section [hidden]="section!==0">
       <h2>برنامه تمرین</h2><small>جلسات جاری و آینده به وقت تهران</small>
       @for(s of d.schedule;track s.id){
         <article><strong>{{s.title}}</strong>
@@ -37,7 +42,7 @@
           <small>{{s.branch}} · {{s.team}} · مربی {{s.coach}}</small></article>
       } @empty {<p>تمرینی در برنامه نیست.</p>}
     </section>
-    <section>
+    <section [hidden]="section!==3">
       <h2>شهریه</h2>
       @if(d.fees.length){<p class="balance">مانده کل · {{num(d.balance)}} تومان</p>}
       @for(f of d.fees;track f.id){
@@ -53,22 +58,22 @@
           </details></article>
       } @empty {<p>شهریه‌ای ثبت نشده است.</p>}
     </section>
-    <section>
+    <section [hidden]="section!==2">
       <h2>حضور و غیاب</h2><small>جلسات پایان‌یافته از جدید به قدیم</small>
       @for(s of d.history;track s.id){
         <article><strong>{{s.title}}</strong><span [class.absent]="s.status==='absent'">{{labels[s.status]}}</span>
           <p>{{time(s.starts_at)}}</p><small>{{s.branch}} · {{s.team}}</small></article>
       } @empty {<p>جلسه پایان‌یافته‌ای وجود ندارد.</p>}
     </section>
-    <section>
+    <section [hidden]="section!==1">
       <h2>گزارش پیشرفت</h2>
       @for(r of d.reports;track r.id){
-        <article><strong>{{r.team_name}}</strong><p>{{date(r.period_start)}} تا {{date(r.period_end)}}</p>
+        <article><strong>{{r.development?.['goal'] || r.team_name}}</strong><p>{{date(r.period_start)}} تا {{date(r.period_end)}}</p>
           <button (click)="selected=r">مشاهده گزارش</button></article>
       } @empty {<p>هنوز گزارشی منتشر نشده است.</p>}
     </section>
   </div>
 }
 @if(selected;as report){
-  <app-report-detail [report]="report" [familyMode]="true" (closed)="selected=null" />
+  <app-report-detail [report]="report" [history]="dashboard?.reports || []" [familyMode]="true" (closed)="selected=null" />
 }

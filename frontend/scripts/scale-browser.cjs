@@ -36,7 +36,7 @@ const assert=require('node:assert/strict');
         assert(result.rows<=40);
         if(process.env.SCALE_SHOTS){
           fs.mkdirSync(process.env.SCALE_SHOTS,{recursive:true});
-          await page.screenshot({path:path.join(process.env.SCALE_SHOTS,width+'-'+label+'.png')});
+          await page.screenshot({animations:'disabled',path:path.join(process.env.SCALE_SHOTS,width+'-'+label+'.png')});
         }
       }
       const button=name=>page.getByRole('button',{name,exact:true});
@@ -53,10 +53,42 @@ const assert=require('node:assert/strict');
         await nav.first().waitFor();
         await page.locator('.loading').waitFor({state:'hidden'});
         const labels=await nav.allTextContents();
-        console.log(user,labels.join('|'));assert(labels.length>=(user==='manager0'?17:1));
+        console.log(user,labels.join('|'));assert(labels.length>=(user==='manager0'?16:1));
         for(let i=0;i<labels.length;i++){
+          assert.equal(labels.includes('پنل خانواده'),user==='family0');
+          if(!await nav.nth(i).isVisible()){
+            await nav.nth(i).locator('xpath=ancestor::div[@class="group"]').locator('.trigger').click();
+          }
           await nav.nth(i).click();
           await check(user+'-'+i);
+          if(user==='manager0' && i===0 && width===1440){
+            assert(await page.locator('main').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
+          }
+          if(user==='coach0' && labels[i]==='گزارش پیشرفت'){
+            await button('مشاهده گزارش').first().click();
+            await page.getByPlaceholder('کنترل اول به سمت فضای آزاد').fill('پاس رو به جلو');
+            await button('رکوردهای فردی').click();
+            await page.locator('.metric input').first().fill(width===1440?'4.20':'4.15');
+            await button('ذخیره پیش‌نویس').click();
+            await page.waitForLoadState('networkidle');
+            await button('برنامه رشد').click();
+            await check('coach-plan');
+            await button('ارزیابی و حضور').click();
+            await check('coach-assessment');
+            await button('بستن').last().click();
+          }
+          if(i===0 && user!=='family0'){
+            assert(await page.locator('.overview .panel').first().evaluate(panel=>
+              getComputedStyle(panel).backgroundImage.includes('gradient')));
+          }
+          if(user==='family0'){
+            await button('رشد بازیکن').click();
+            await button('مشاهده گزارش').first().click();
+            await check('family-growth');
+            await button('رکوردهای فردی').click();
+            await check('family-records');
+            await button('بستن').last().click();
+          }
           if(user==='manager0' && labels[i]==='پرداخت‌ها'){
             await button('ثبت پرداخت').click();
             const payer=page.locator('[name=payer]');
@@ -81,9 +113,11 @@ const assert=require('node:assert/strict');
           }
         }
         if(user==='manager0'){
+          await page.locator('.user-menu summary').click();
           await button('کاربران و دسترسی‌ها').click();
           await check('accounts');
         }
+        if(!await button('خروج').isVisible())await page.locator('.user-menu summary').click();
         await button('خروج').click();
         await page.locator('[name=user]').waitFor();
       }
@@ -94,9 +128,10 @@ const assert=require('node:assert/strict');
       await page.locator('app-portal header select').waitFor();
       await check('platform');
       await page.locator('app-portal header select').selectOption({index:2});
-      await page.locator('.hero h2').filter({hasText:'آکادمی نمونه 1'}).waitFor();
+      await page.locator('.academy').filter({hasText:'آکادمی نمونه 1'}).waitFor();
       await check('switch-club');
-      await button('خروج').click();
+      if(!await button('خروج').isVisible())await page.locator('.user-menu summary').click();
+        await button('خروج').click();
       await page.locator('[name=user]').waitFor();
     }
     assert.deepEqual(errors,[]);

@@ -28,6 +28,7 @@ export class FamilyPreviewComponent implements OnChanges {
   num(n:number) { return n.toLocaleString('fa-IR'); }
   labels:Record<string,string>={present:'حاضر',late:'تأخیر',absent:'غایب',excused:'غیبت موجه',unknown:'ثبت نشده'};
   @Input() players: Record<string, any>[] = [];
+  section=0;
   playerId = 0;
   dashboard: Dashboard | null = null;
   selected: Report | null = null;

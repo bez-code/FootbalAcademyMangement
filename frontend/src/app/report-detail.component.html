@@ -4,32 +4,64 @@
       <p>{{date(report.period_start)}} تا {{date(report.period_end)}}</p></div>
       <button class="secondary" (click)="closed.emit()">بستن</button>
     </header>
-    <p class="badge">{{report.status === 'published' ? 'منتشرشده' : 'پیش‌نویس'}}</p>
+    <div class="tabs">
+      @for(t of ['برنامه رشد','رکوردهای فردی','ارزیابی و حضور']; track t){
+        <button [class.on]="tab===$index" (click)="tab=$index">{{t}}</button>
+      }
+    </div>
+    @if(tab===0){
+      @if(editable){
+        <fieldset [disabled]="busy">
+          <label>نقطه قوت و شاهد آن<textarea rows="2" placeholder="مثلاً قبل از دریافت پاس، فضا را بررسی کرد" [(ngModel)]="strengths"></textarea></label>
+          <label>هدف بازیکن<input maxlength="250" placeholder="کنترل اول به سمت فضای آزاد" [(ngModel)]="plan['goal']"></label>
+          <label>تمرین و دفعات اجرا<textarea rows="2" placeholder="در هر تمرین، دو دور دریافت پاس با هر دو پا" [(ngModel)]="nextSteps"></textarea></label>
+          <label>معیار موفقیت<input maxlength="250" placeholder="۸ کنترل جهت‌دار از ۱۰ پاس" [(ngModel)]="plan['criterion']"></label>
+          <label>نظر بازیکن<input maxlength="500" placeholder="در بازی چه چیزی بهتر شد؟" [(ngModel)]="plan['reflection']"></label>
+          <label>بازبینی بعدی (میلادی)<input type="date" [min]="report.period_end" [(ngModel)]="plan['review']"></label>
+        </fieldset>
+      } @else {
+        <div class="read">
+          <article><small>هدف دوره</small><h3>{{plan['goal'] || 'برنامه فردی'}}</h3>
+            @if(plan['review']){بازبینی در {{date(plan['review'])}}}</article>
+          <h3>نقطه قوت</h3><p class="narrative">{{strengths || '—'}}</p>
+          <h3>تمرین پیشنهادی</h3><p class="narrative">{{nextSteps || '—'}}</p>
+          @if(plan['criterion']){<h3>معیار موفقیت</h3><p>{{plan['criterion']}}</p>}
+          @if(plan['reflection']){<h3>نظر بازیکن</h3><p>{{plan['reflection']}}</p>}
+        </div>
+      }
+    } @else if(tab===1){
+      <p>در شرایط یکسان اندازه بگیرید. زمان کمتر و تعداد بیشتر بهتر است.</p>
+      @for(m of records;track m.key){
+        <div class="metric"><label>{{m.label}} · {{m.unit}}
+          @if(editable){
+            <input [disabled]="busy" type="number" [min]="m.key==='sprint20'?1:0" [step]="m.key==='sprint20'?0.01:1" [max]="m.max" [(ngModel)]="plan[m.key]">
+          } @else {<strong>{{number(plan[m.key])}}</strong>}
+        </label>
+        <span>بهترین دوره‌های قبلی در همین تیم‎ ‌ {{number(best(m.key))}}
+          @if(improved(m.key)){<b> رکورد تازه</b>}
+        </span></div>
+      }
+    } @else {
     <h3>میانگین ارزیابی‌ها از ۵</h3>
     <p>{{number(report.metrics.evaluation_count)}} ارزیابی در این بازه</p>
     <div class="grid">
       @for (s of scoreLabels; track s.key) {
-        <div><span>{{s.label}}</span><strong>{{number(report.metrics.scores[s.key])}}</strong></div>
+        <div><span>{{s.label}}</span><strong>{{number((report.metrics.scores || {})[s.key])}}</strong><progress max="5" [value]="(report.metrics.scores || {})[s.key] || 0"></progress></div>
       }
     </div>
     <h3>حضور در تمرین</h3>
     <div class="grid">
       @for (s of attendanceLabels; track s.key) {
-        <div><span>{{s.label}}</span><strong>{{number(report.metrics.attendance[s.key])}}</strong></div>
+        <div><span>{{s.label}}</span><strong>{{number((report.metrics.attendance || {})[s.key])}}</strong></div>
       }
     </div>
-    @if (!familyMode && report.status === 'draft') {
-      <p>آمار هنگام ساخت پیش‌نویس ثبت می‌شود. در صورت تغییر داده‌ها می‌توانید آن را تازه کنید.</p>
-      <button class="secondary" [disabled]="busy || dirty" (click)="refreshMetrics()">به‌روزرسانی آمار</button>
-      <label>نقاط قوت<textarea [(ngModel)]="strengths" rows="3"></textarea></label>
-      <label>گام بعدی<textarea [(ngModel)]="nextSteps" rows="3"></textarea></label>
+      @if(editable){<button class="secondary" [disabled]="busy || dirty" (click)="refreshMetrics()">به‌روزرسانی آمار</button>}
+    }
+    @if(editable){
       <footer>
         <button class="primary" [disabled]="busy || !dirty" (click)="save()">ذخیره پیش‌نویس</button>
         <button class="secondary" [disabled]="busy || dirty || !strengths.trim() || !nextSteps.trim()" (click)="publish()">انتشار برای خانواده</button>
       </footer>
-    } @else {
-      <h3>نقاط قوت</h3><p class="narrative">{{report.strengths || '—'}}</p>
-      <h3>گام بعدی</h3><p class="narrative">{{report.next_steps || '—'}}</p>
     }
     @if (error) { <p class="error">{{error}}</p> }
   </section>
