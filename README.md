@@ -245,3 +245,7 @@ SCALE_SHOTS=/tmp/football-yar-shots .venv/bin/python scale_browser.py
 ## آزمون فشار و ثبت هم‌زمان
 
 [گزارش ظرفیت پایلوت و روش تکرار](docs/LOAD_REPORT.md) را بخوانید. آزمون فشار روی پایگاه موقت PostgreSQL در گردش کار مستقل Academy load trial اجرا می‌شود.
+
+## رابط نقش‌محور و برنامه رشد
+
+پس از دریافت این نسخه، در پوشه backend فرمان `.venv/bin/python manage.py migrate` را اجرا کنید. در پوشه frontend با `npm run build` خروجی را بسازید. فونت وزیرمتن و مجوز آن در public قرار دارند. [راهنمای مربی و سرپرست](docs/PLAYER_DEVELOPMENT.md) نمونه تمرین و نحوه مقایسه رکوردهای دوره‌ها را توضیح می‌دهد.
