@@ -249,3 +249,7 @@ SCALE_SHOTS=/tmp/football-yar-shots .venv/bin/python scale_browser.py
 ## رابط نقش‌محور و برنامه رشد
 
 پس از دریافت این نسخه، در پوشه backend فرمان `.venv/bin/python manage.py migrate` را اجرا کنید. در پوشه frontend با `npm run build` خروجی را بسازید. فونت وزیرمتن و مجوز آن در public قرار دارند. [راهنمای مربی و سرپرست](docs/PLAYER_DEVELOPMENT.md) نمونه تمرین و نحوه مقایسه رکوردهای دوره‌ها را توضیح می‌دهد.
+
+## پروفایل تخصصی
+
+برای آزمون‌های باشگاه مهاجرت ۰۰۱۸ را با `.venv/bin/python manage.py migrate` در backend اعمال و فرانت‌اند را مجدداً بسازید. [راهنمای نمودارها، آزمون‌های اختصاصی و دسترسی نقش‌ها](docs/PLAYER_DEVELOPMENT.md) را ببینید.
