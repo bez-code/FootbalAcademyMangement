@@ -1,3 +1,4 @@
+from academy import drills
 from academy.family import child_dashboard, mark_read
 from academy import mobile, inbox, billing_api
 from academy import access, skills
@@ -24,6 +25,10 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/drills/", drills.library),
+    path("api/plan/", drills.plan),
+    path("api/plan/<int:pk>/", drills.plan),
+    path("api/family/players/<int:player_id>/plan/", drills.plan),
     path("api/skill-tests/", skills.definitions),
     path("api/players/<int:player_id>/profile/", skills.profile),
     path("api/family/players/<int:player_id>/profile/", skills.profile, {"family": True}),

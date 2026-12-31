@@ -361,3 +361,19 @@ class SkillTest(models.Model):
             models.UniqueConstraint(fields=["club", "label"], name="unique_club_skill"),
             models.CheckConstraint(condition=models.Q(maximum__gt=models.F("minimum")), name="skill_range"),
         ]
+
+
+class Drill(models.Model):
+    """Immutable edition. Personal targets belong only to a scheduled block."""
+    club = models.ForeignKey(Club, on_delete=models.CASCADE)
+    author = models.ForeignKey("auth.User", null=True, on_delete=models.SET_NULL)
+    design = models.JSONField()
+
+
+class DrillBlock(models.Model):
+    session = models.ForeignKey(TrainingSession, on_delete=models.CASCADE)
+    drill = models.ForeignKey(Drill, on_delete=models.PROTECT)
+    phase = models.PositiveSmallIntegerField()
+    minutes = models.PositiveSmallIntegerField()
+    report = models.ForeignKey(ProgressReport, null=True, on_delete=models.CASCADE)
+    shared = models.BooleanField(default=False)

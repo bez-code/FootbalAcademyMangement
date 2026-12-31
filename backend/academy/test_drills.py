@@ -1,0 +1,63 @@
+from django.contrib.auth.models import User
+from django.core.management import call_command
+from django.test import TestCase
+from rest_framework.test import APIClient
+
+from .models import Club, ClubAccess, Drill, ProgressReport, TrainingSession
+
+
+class DrillTests(TestCase):
+    def setUp(self):
+        call_command("seed_demo")
+        self.session = TrainingSession.objects.first()
+        team = self.session.team
+        club = team.branch.club
+        self.coach = ClubAccess.objects.create(user=User.objects.create_user("trainer"),
+            role="staff", club=club, features=["training"])
+        self.coach.teams.add(team)
+        self.client = APIClient()
+        self.client.credentials(HTTP_X_CLUB=str(club.pk))
+        self.client.force_authenticate(self.coach.user)
+        self.design = dict(title="pass", level="A", age="U11", category="attack", skill="pass",
+            intensity="low", area="10m", steps="play", tips="look", players=2, minutes=10,
+            frames=[[dict(id=1, kind="ball", x=1, y=1, ex=1, ey=1)]])
+        drill = self.client.post("/api/drills/", self.design, format="json")
+        self.assertEqual(drill.status_code, 201)
+        self.payload = dict(session=self.session.pk, drill=drill.data["id"], minutes=31,
+                            phase=1, report=None, shared=True)
+
+    def add(self, code, **changes):
+        result = self.client.post("/api/plan/", {**self.payload, **changes}, format="json")
+        self.assertEqual(result.status_code, code, result.data)
+
+    def test_bounds_and_scope(self):
+        self.design["frames"][0][0]["x"] = 601
+        self.assertEqual(self.client.post("/api/drills/", self.design, format="json").status_code, 400)
+        other = Drill.objects.create(club=Club.objects.create(name="B"), design={})
+        self.assertEqual(len(self.client.get("/api/drills/").data), 1)
+        self.add(404, drill=other.pk)
+        self.add(201)
+        self.add(400)
+        self.coach.teams.clear()
+        self.add(404)
+        self.assertEqual(self.client.get("/api/plan/").data, [])
+
+    def test_private_target(self):
+        team = self.session.team
+        a, b = [m.player for m in team.memberships.order_by("pk")[:2]]
+        report = ProgressReport.objects.create(team=team, player=a, period_start="2026-03-01",
+            period_end="2026-03-20", development={"goal":"control"})
+        self.add(404, report=report.pk)
+        report.status = "published"
+        report.save()
+        self.add(201, report=report.pk)
+        self.add(201, minutes=5, shared=False)
+        parent = ClubAccess.objects.create(user=User.objects.create_user("guardian"), club=a.club, role="family")
+        parent.children.set([a,b])
+        self.client.force_authenticate(parent.user)
+        self.assertEqual(self.client.get("/api/drills/").status_code, 403)
+        url = "/api/family/players/{}/plan/"
+        self.assertEqual([x["goal"] for x in self.client.get(url.format(a.pk)).data], ["control"])
+        self.assertEqual(self.client.get(url.format(b.pk)).data, [])
+        parent.children.remove(a)
+        self.assertEqual(self.client.get(url.format(a.pk)).status_code, 404)
