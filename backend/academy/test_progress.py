@@ -38,7 +38,29 @@ class ProgressTests(TestCase):
         report.refresh_from_db()
         self.assertEqual(report.metrics["attendance"]["late"], 1)
 
+    def guardian(self):
+        from .models import ClubAccess
+        user = User.objects.create_user("guardian")
+        ClubAccess.objects.create(user=user, club=self.player.club, role="family").children.add(self.player)
+        self.api.force_authenticate(user)
+        self.api.credentials(HTTP_X_CLUB=str(self.player.club_id))
+
+    def test_development(self):
+        report = self.report()
+        url = f"/api/progress-reports/{report.pk}/narrative/"
+        data = dict(strengths="pass", next_steps="practice")
+        for bad in (dict(controls=11), dict(review="2026-04-01"), dict(sprint20=-1)):
+            self.assertEqual(self.api.post(url, dict(data, development=bad), format="json").status_code, 400)
+        plan = dict(controls=0, juggling=15, sprint20=4.2, goal="pass", review="2026-05-10")
+        self.assertEqual(self.api.post(url, dict(data, development=plan), format="json").status_code, 200)
+        publish_report(report.pk)
+        path = f"/api/family/players/{self.player.pk}/"
+        self.assertEqual(self.api.get(path).status_code, 403)
+        self.guardian()
+        self.assertEqual(self.api.get(path).json()["reports"][0]["development"], plan)
+
     def test_draft_not_in_family_view(self):
+        self.guardian()
         report = self.report()
         self.assertEqual(self.api.get("/api/family-reports/", {"player": self.player.id}).json(), [])
         update_draft(report.id, strengths="Passing", next_steps="Practice")
@@ -88,6 +110,7 @@ class ProgressTests(TestCase):
         report_id = response.json()["id"]
         self.assertEqual(self.api.post(f"/api/progress-reports/{report_id}/publish/", {}, format="json").status_code, 200)
         other = Player.objects.create(club=self.player.club, full_name="Other", birth_date="2014-01-01")
+        self.guardian()
         self.assertEqual(self.api.get("/api/family-reports/", {"player": other.id}).json(), [])
         self.assertEqual(self.api.get("/api/family-reports/").status_code, 400)
 

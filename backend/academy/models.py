@@ -209,6 +209,7 @@ class ProgressReport(models.Model):
     period_end = models.DateField()
     strengths = models.TextField(blank=True)
     next_steps = models.TextField(blank=True)
+    development = models.JSONField(default=dict, blank=True)
     metrics = models.JSONField(default=dict)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.DRAFT)
     published_at = models.DateTimeField(null=True, blank=True)

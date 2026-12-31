@@ -204,8 +204,8 @@ class ProgressReportSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProgressReport
         fields = ["id", "team", "team_name", "player", "player_name", "period_start", "period_end", "strengths",
-                  "next_steps", "metrics", "status", "published_at"]
-        read_only_fields = ["metrics", "status", "published_at"]
+                  "next_steps", "development", "metrics", "status", "published_at"]
+        read_only_fields = ["development", "metrics", "status", "published_at"]
 
     def create(self, validated_data):
         try:
@@ -214,7 +214,25 @@ class ProgressReportSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(str(exc)) from exc
 
 
+class DevelopmentSerializer(serializers.Serializer):
+    goal = serializers.CharField(required=False, max_length=250)
+    criterion = serializers.CharField(required=False, max_length=250)
+    reflection = serializers.CharField(required=False, max_length=500)
+    review = serializers.DateField(required=False)
+    sprint20 = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=1, required=False)
+    juggling = serializers.IntegerField(min_value=0, max_value=99999, required=False)
+    controls = serializers.IntegerField(min_value=0, max_value=10, required=False)
+
+    def validate(self, attrs):
+        if "review" in attrs:
+            attrs["review"] = attrs["review"].isoformat()
+        if "sprint20" in attrs:
+            attrs["sprint20"] = float(attrs["sprint20"])
+        return attrs
+
+
 class ReportNarrativeSerializer(serializers.Serializer):
+    development = DevelopmentSerializer(required=False)
     strengths = serializers.CharField(allow_blank=True)
     next_steps = serializers.CharField(allow_blank=True)
 

@@ -64,13 +64,17 @@ def publish_report(report_id):
 
 
 @transaction.atomic
-def update_draft(report_id, *, strengths, next_steps):
+def update_draft(report_id, *, strengths, next_steps, development=None):
     report = ProgressReport.objects.select_for_update().get(pk=report_id)
     if report.status != ProgressReport.Status.DRAFT:
         raise ProgressError("گزارش منتشرشده قابل ویرایش نیست.")
     report.strengths = strengths
     report.next_steps = next_steps
-    report.save(update_fields=["strengths", "next_steps"])
+    if development is not None:
+        if development.get("review", "9999-12-31") < report.period_end.isoformat():
+            raise ProgressError("زمان بازبینی نباید پیش از پایان دوره باشد.")
+        report.development = development
+    report.save(update_fields=["strengths", "next_steps", "development"])
     return report
 
 

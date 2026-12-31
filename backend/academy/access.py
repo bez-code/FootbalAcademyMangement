@@ -71,8 +71,12 @@ def authorize(request, resource):
     request.club_id = int(raw) if raw else None
     request.access = None
     if request.user.is_superuser:
+        if resource == "family":
+            raise PermissionDenied()
         return
     access = ClubAccess.objects.filter(user=request.user, club_id=request.club_id).first()
+    if resource == "family" and (not access or access.role != "family"):
+        raise PermissionDenied()
     if not access or (resource == "clubs" and request.method == "POST"):
         raise PermissionDenied()
     request.access = access
