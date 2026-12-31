@@ -12,10 +12,11 @@
 @if(error){<p role="alert">{{error}}</p>}
 @if(dashboard;as d){
   <div class="family-nav">
-    @for(t of ['تمرین','رشد بازیکن','حضور','شهریه','آموزش'];track t){
+    @for(t of ['تمرین','رشد بازیکن','حضور','شهریه','آموزش','طرح تمرین'];track t){
       <button (click)="section=$index" [class.current]="section===$index">{{t}}</button>
     }
   </div>
+  @if(section===5){<app-drills [childId]="playerId"/>}
   <section class="feed" [hidden]="section!==4">
     <h2>آموزش و اطلاعیه‌ها</h2>
     @for(post of d.feed; track post.id){

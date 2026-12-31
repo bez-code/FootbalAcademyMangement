@@ -253,3 +253,5 @@ SCALE_SHOTS=/tmp/football-yar-shots .venv/bin/python scale_browser.py
 ## پروفایل تخصصی
 
 برای آزمون‌های باشگاه مهاجرت ۰۰۱۸ را با `.venv/bin/python manage.py migrate` در backend اعمال و فرانت‌اند را مجدداً بسازید. [راهنمای نمودارها، آزمون‌های اختصاصی و دسترسی نقش‌ها](docs/PLAYER_DEVELOPMENT.md) را ببینید.
+
+[طراحی و انتشار تمرین فوتبال](docs/DRILLS.md)

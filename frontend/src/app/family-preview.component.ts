@@ -1,3 +1,4 @@
+import {DrillsComponent} from './drills.component';
 import { PlayerProfileComponent, Skill } from './player-profile.component';
 import { Component, Input, OnChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ interface Dashboard {
   balance:number; reports:Report[];
 }
 @Component({
-  selector:'app-family-preview', standalone:true, imports:[PlayerProfileComponent,FormsModule,ReportDetailComponent],
+  selector:'app-family-preview', standalone:true, imports:[DrillsComponent,PlayerProfileComponent,FormsModule,ReportDetailComponent],
   templateUrl:'./family-preview.component.html', styleUrl:'./family-preview.component.css'
 })
 export class FamilyPreviewComponent implements OnChanges {

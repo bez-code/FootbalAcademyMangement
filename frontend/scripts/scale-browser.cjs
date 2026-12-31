@@ -76,6 +76,33 @@ const assert=require('node:assert/strict');
             await check('custom-test');
             await button('بستن').last().click();
           }
+          if(user==='coach0' && labels[i]==='کتابخانه تمرین'){
+            await page.locator('.library .tile').first().click();
+            await check('drill-editor');
+            await button('＋ کپی فریم').click();
+            await button('مخروط').click();
+            await page.locator('.studio svg').click({position:{x:70,y:80}});
+            await button('ذخیره نسخه جدید').click();
+            await button('برنامه‌ریز جلسه').click();
+            await page.locator('app-drills input[type=checkbox]').check();
+            await button('افزودن به جلسه').click();
+            await page.locator('app-drills article:visible').first().waitFor();
+            await check('drill-plan');
+            await button('طراحی روی زمین').click();
+            const file=page.waitForEvent('download');
+            await button('دانلود انیمیشن').click();
+            const download=await file;
+            assert.equal(await download.failure(),null);
+            if(width===1440 && process.env.SCALE_SHOTS){
+              await download.saveAs(path.join(process.env.SCALE_SHOTS,'demo.svg'));
+              const popup=page.waitForEvent('popup');
+              await button('چاپ / PDF').click();
+              const sheet=await popup;
+              await sheet.locator('article svg').first().waitFor();
+              await sheet.pdf({format:'A4',printBackground:true,path:path.join(process.env.SCALE_SHOTS,'demo.pdf')});
+              await sheet.close();
+            }
+          }
           if(user==='coach0' && labels[i]==='گزارش پیشرفت'){
             await button('پروفایل').first().click();
             await page.locator('.charts').waitFor();
@@ -102,6 +129,13 @@ const assert=require('node:assert/strict');
               getComputedStyle(panel).backgroundImage.includes('gradient')));
           }
           if(user==='family0'){
+            const response=page.waitForResponse(r=>r.url().endsWith('/plan/'));
+            await button('طرح تمرین').click();
+            const plan=await response;
+            console.log('family plan',plan.url(),(await plan.json()).length);
+            await button('▶ پخش تمرین').first().click();
+            await button('توقف').first().click();
+            await check('family-drills');
             await button('رشد بازیکن').click();
             await button('پروفایل تخصصی').click();
             await page.locator('.charts').waitFor();

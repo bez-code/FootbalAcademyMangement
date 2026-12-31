@@ -1,3 +1,4 @@
+import {DrillsComponent} from './drills.component';
 import { PlayerProfileComponent, Skill } from './player-profile.component';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -13,14 +14,14 @@ import { InboxComponent } from './inbox.component';
 import { NotificationsComponent } from './notifications.component';
 
 type Resource = 'clubs' | 'branches' | 'seasons' | 'teams' | 'players' | 'memberships' | 'fee-plans' | 'invoices' | 'payments' | 'coaches' | 'training-sessions' | 'evaluations' | 'progress-reports' | 'expenses';
-type Page = 'dashboard' | 'family' | 'feed' | 'notifications' | Resource;
+type Page = 'dashboard' | 'family' | 'drills' | 'feed' | 'notifications' | Resource;
 type Row = Record<string, any>;
 type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select'; options?: Resource | 'kind' | 'feeKind'; optional?: boolean; min?: number };
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [PlayerProfileComponent,CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
+  imports: [DrillsComponent,PlayerProfileComponent,CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
@@ -68,6 +69,7 @@ export class AppComponent implements OnInit {
     {id:'evaluations', label:'ارزیابی بازیکنان', icon:'grid'},
     {id:'progress-reports', label:'گزارش پیشرفت', icon:'calendar'},
     {id:'family', label:'پنل خانواده', icon:'users'},
+    {id:'drills',label:'کتابخانه تمرین',icon:'flag'},
     {id:'feed', label:'فید آموزشی', icon:'calendar'},
     {id:'notifications', label:'اطلاع‌رسانی', icon:'link'},
     {id:'fee-plans', label:'الگوهای شهریه', icon:'calendar'},
@@ -122,7 +124,7 @@ export class AppComponent implements OnInit {
       if(a.role==='staff' && a.write.includes('training-sessions')){
         this.fields['progress-reports'][0].optional=false;
       }
-      const aliases:Record<string,string>={feed:'feed-posts',notifications:'notification-batches',family:'progress-reports'};
+      const aliases:Record<string,string>={drills:'progress-reports',feed:'feed-posts',notifications:'notification-batches',family:'progress-reports'};
       this.resources=this.resources.filter(r=>a.read.includes(r));
       this.nav=this.nav.filter(n=>a.role==='family'? n.id==='family':
         n.id==='dashboard'||(n.id==='family' ? false : this.canWrite(aliases[n.id]||n.id)));
@@ -142,7 +144,7 @@ export class AppComponent implements OnInit {
     return [
       {name:'خانه',ids:['dashboard','family']},
       {name:'اعضای باشگاه',ids:['players','teams','memberships','coaches']},
-      {name:'تمرین و رشد',ids:['training-sessions','evaluations','progress-reports']},
+      {name:'تمرین و رشد',ids:['drills','training-sessions','evaluations','progress-reports']},
       {name:'امور مالی',ids:['fee-plans','invoices','payments','expenses']},
       {name:'ارتباطات',ids:['feed','notifications']},
       {name:'سازمان',ids:['branches','seasons','clubs']}
@@ -234,7 +236,7 @@ export class AppComponent implements OnInit {
     else this.load();
   }
   get title() { return this.nav.find(n => n.id === this.page)?.label || ''; }
-  get currentResource(): Resource { return this.page === 'dashboard' || this.page === 'family' || this.page === 'feed' || this.page === 'notifications' ? 'players' : this.page; }
+  get currentResource(): Resource { return this.page === 'dashboard' || this.page === 'family' || this.page === 'drills' || this.page === 'feed' || this.page === 'notifications' ? 'players' : this.page; }
   get clubName() { return this.data.clubs.find(c => c['id'] === this.selectedClub)?.['name'] || 'همه باشگاه‌ها'; }
   clubOf(r: Resource, row: Row): number {
     if (r === 'clubs') return row['id'];
