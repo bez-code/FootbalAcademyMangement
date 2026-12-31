@@ -70,13 +70,17 @@ def reminders():
                 session_notice(session)
     today = timezone.localdate()
     week = today - timedelta(days=(today.weekday() + 2) % 7)
-    invoices = Invoice.objects.filter(period_start__lte=today).annotate(
-        paid=Sum("payments__amount", default=0)
+    invoices = Invoice.objects.filter(
+        Q(due_on__lte=today) | Q(due_on=None, period_start__lte=today)
+    ).annotate(
+        paid=Sum("payments__amount", filter=Q(payments__reversed_at=None), default=0)
     ).filter(paid__lt=F("quantity") * F("unit_amount") - F("discount"))
     for pk in invoices.values_list("pk", flat=True).iterator():
         with transaction.atomic():
             invoice = Invoice.objects.select_for_update().get(pk=pk)
-            if invoice.balance > 0:
+            if any(row["balance"] and row["due"] <= today for row in invoice.schedule):
+                invoice.inboxitem_set.filter(event=f"fee:{pk}:{week}", retired=True).update(
+                    retired=False, read_at=None)
                 deliver(invoice.player.club_id, [invoice.player_id], f"fee:{pk}:{week}",
                         "یادآوری مانده شهریه", invoice.plan.name, invoice=invoice)
 

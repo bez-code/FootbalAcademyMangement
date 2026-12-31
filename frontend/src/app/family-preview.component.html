@@ -45,7 +45,12 @@
           <span>{{!f.balance?'تسویه شده':f.paid?'پرداخت بخشی':'پرداخت نشده'}}</span>
           <p>{{date(f.start)}} تا {{date(f.end)}}</p>
           <small>مبلغ نهایی {{num(f.total)}} · پرداختی {{num(f.paid)}} تومان</small>
-          <p>مانده {{num(f.balance)}} تومان</p></article>
+          <p>مانده {{num(f.balance)}} تومان</p>
+          <details><summary>جدول سررسیدها</summary>
+            @for(s of f.schedule;track $index){
+              <p>{{date(s.due)}} · {{num(s.amount)}} تومان · مانده {{num(s.balance)}}</p>
+            }
+          </details></article>
       } @empty {<p>شهریه‌ای ثبت نشده است.</p>}
     </section>
     <section>

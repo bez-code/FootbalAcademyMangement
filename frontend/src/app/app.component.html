@@ -111,15 +111,38 @@
         @if(access?.role==='family'){<app-inbox />}
         <app-family-preview [players]="rows('players')" />
       } @else if (!loading) {
+        @if(page==='fee-plans' || page==='invoices'){
+          <app-billing [club]="selectedClub" [plans]="rows('fee-plans')" [teams]="rows('teams')" [players]="rows('players')"
+            [reporting]="page==='invoices'" (changed)="notice=$event;load()" />
+        }
         <section class="panel">
           <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(rows(currentResource).length)}} رکورد</p></div></div>
           <div class="table-wrap"><table class="records"><thead><tr>
             @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
+            @if(page==='payments' || page==='invoices'){<th>جزئیات</th>}
             @if (page === 'training-sessions') { <th>حضور و غیاب</th> }
             @if (page === 'progress-reports') { <th>جزئیات</th> }
           </tr></thead><tbody>
             @for (row of rows(currentResource); track row['id']) {
               <tr>@for (col of columns[currentResource]; track col.key) { <td [attr.data-label]="col.label">{{display(currentResource, row, col.key)}}</td> }
+                @if(page==='payments'){
+                  <td>
+                    <button class="text-button" (click)="receipt=row">رسید</button>
+                    @if(!row['reversed_at']){
+                      <button class="text-button" (click)="startAdjustment(row,true)">اصلاح</button>
+                      <button class="text-button" (click)="startAdjustment(row,false)">برگشت</button>
+                    }
+                  </td>
+                }
+                @if(page==='invoices'){
+                  <td><details><summary>اقساط و دوره</summary>
+                    <p>{{row['description']}} · {{row['team']?nameOf('teams',row['team']):'بدون تیم'}}</p>
+                    <p>تا {{date(row['period_end'])}} · تخفیف {{number(row['discount'])}}</p>
+                    @for(s of row['schedule'];track $index){
+                      <p>{{date(s.due)}} · {{number(s.amount)}} · مانده {{number(s.balance)}}</p>
+                    }
+                  </details></td>
+                }
                 @if (page === 'training-sessions') { <td><button class="text-button" (click)="attendanceSession = row">ثبت حضور</button>
                   @if(canWrite('training-sessions')){
                     <button class="text-button" (click)="moving=row;newStart='';moveError=''">تغییر زمان</button>
@@ -136,6 +159,42 @@
   </main>
 </div>
 
+@if(receipt;as r){
+  <div class="overlay">
+    <section class="dialog receipt" role="dialog" aria-modal="true" aria-label="رسید شهریه">
+      <h2>{{clubName}} · رسید {{number(r['id'])}}</h2>
+      <p>{{r['invoice_label']}}</p>
+      <p>تاریخ پرداخت {{date(r['paid_on'])}}</p>
+      <h3>{{number(r['amount'])}} تومان</h3>
+      <p>مرجع پرداخت {{r['reference'] || '—'}}</p>
+      <p>{{display('payments',r,'state')}}</p>
+      @if(r['reversed_at']){<p>این رسید باطل شده است.</p>}
+      <div class="actions">
+        <button class="primary" (click)="printReceipt()">چاپ رسید</button>
+        <button class="secondary" (click)="receipt=null">بستن</button>
+      </div>
+    </section>
+  </div>
+}
+@if(adjustment;as r){
+  <div class="overlay"><section class="dialog" role="dialog" aria-modal="true">
+    <h2>{{correction?'اصلاح':'برگشت'}} رسید {{number(r['id'])}}</h2>
+    <p>{{r['invoice_label']}} · فقط ثبت حسابداری، بدون انتقال وجه</p>
+    <form (ngSubmit)="adjust()">
+      @if(correction){
+        <label class="field">مبلغ صحیح (تومان)<input name="amount" type="number" min="1" required [(ngModel)]="r['amount']"></label>
+        <label class="field">تاریخ<input name="paid_on" type="date" required [(ngModel)]="r['paid_on']"></label>
+        <label class="field">مرجع<input name="reference" maxlength="100" [(ngModel)]="r['reference']"></label>
+      }
+      <label class="field">دلیل تغییر<input name="reason" required maxlength="250" [(ngModel)]="reason"></label>
+      @if(adjustError){<p role="alert">{{adjustError}}</p>}
+      <div class="actions">
+        <button type="submit" class="primary" [disabled]="!reason.trim() || saving">{{correction?'ثبت رسید جایگزین':'تأیید برگشت'}}</button>
+        <button type="button" class="secondary" (click)="adjustment=null" [disabled]="saving">انصراف</button>
+      </div>
+    </form>
+  </section></div>
+}
 @if(moving; as session){
   <div class="overlay">
     <section class="dialog" role="dialog" aria-modal="true" aria-label="تغییر زمان تمرین">
@@ -163,7 +222,7 @@
           <label class="field"><span>{{f.label}} @if (f.optional) { <small>اختیاری</small> }</span>
             @if (f.type === 'select') {
               <select [name]="f.key" [(ngModel)]="form[f.key]"
-                (ngModelChange)="f.key === 'club' && expenseClubChanged(); f.key === 'team' && modal === 'progress-reports' && (form['player'] = undefined)">
+                (ngModelChange)="f.key === 'club' && expenseClubChanged(); f.key === 'branch' && modal==='expenses' && (form['team']=undefined); f.key === 'team' && modal === 'progress-reports' && (form['player'] = undefined)">
                 <option [ngValue]="undefined">انتخاب کنید</option>
                 @for (opt of options(f); track opt.value) { <option [ngValue]="opt.value">{{opt.label}}</option> }
               </select>

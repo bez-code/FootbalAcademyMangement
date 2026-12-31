@@ -21,7 +21,7 @@ GROUPS = {
 }
 REFERENCES = {
     "training": GROUPS["members"],
-    "finance": ["players", "branches", "coaches"],
+    "finance": ["players", "branches", "coaches", "teams"],
     "feed": ["teams", "branches", "coaches", "training-sessions"],
     "notify": ["teams", "branches"],
 }

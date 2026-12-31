@@ -13,7 +13,7 @@ interface Post {
 interface Dashboard {
   feed:Post[]; can_confirm:boolean;
   player:number; schedule:Practice[]; history:(Practice & {status:string})[];
-  fees:{id:number;plan:string;start:string;end:string;total:number;paid:number;balance:number}[];
+  fees:{schedule:{amount:number;due:string;balance:number}[];id:number;plan:string;start:string;end:string;total:number;paid:number;balance:number}[];
   balance:number; reports:Report[];
 }
 @Component({

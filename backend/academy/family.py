@@ -57,9 +57,9 @@ def child_dashboard(request, player_id):
             history.append({**item, "status": statuses.get(session.pk, "unknown")})
 
     invoices = Invoice.objects.filter(player=player).select_related("plan").annotate(
-        _paid_amount=Sum("payments__amount", default=0)).order_by("-period_start", "-id")
+        _paid_amount=Sum("payments__amount", filter=Q(payments__reversed_at=None), default=0)).order_by("-period_start", "-id")
     fees = [dict(id=i.id, plan=i.plan.name, start=i.period_start, end=i.period_end,
-                 total=i.total_amount, paid=i.paid_amount, balance=i.balance) for i in invoices]
+                 schedule=i.schedule, total=i.total_amount, paid=i.paid_amount, balance=i.balance) for i in invoices]
     reports = ProgressReport.objects.filter(player=player, status=ProgressReport.Status.PUBLISHED
         ).select_related("team", "player").order_by("-period_end", "-id")
     response = Response(dict(player=player.id, feed=family_feed(player, request.user),

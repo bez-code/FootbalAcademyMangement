@@ -75,7 +75,7 @@ def summary(request):
     })
 
 
-from django.db.models import Sum
+from django.db.models import Sum, Q
 from .models import FeePlan, Invoice, Payment
 from .serializers import FeePlanSerializer, InvoiceSerializer, PaymentSerializer
 
@@ -87,7 +87,7 @@ class FeePlanViewSet(ListCreateViewSet):
 
 class InvoiceViewSet(ListCreateViewSet):
     queryset = Invoice.objects.select_related("player", "plan").annotate(
-        _paid_amount=Sum("payments__amount", default=0)).order_by("id")
+        _paid_amount=Sum("payments__amount", filter=Q(payments__reversed_at=None), default=0)).order_by("id")
     serializer_class = InvoiceSerializer
 
 
@@ -112,7 +112,7 @@ def finance_summary(request):
         expenses = expenses.filter(club_id=club_id)
     net = ExpressionWrapper(F("unit_amount") * F("quantity") - F("discount"), output_field=BigIntegerField())
     total = invoices.aggregate(total=Sum(net, default=0))["total"]
-    paid = payments.aggregate(total=Sum("amount", default=0))["total"]
+    paid = payments.filter(reversed_at=None).aggregate(total=Sum("amount", default=0))["total"]
     spent = expenses.aggregate(total=Sum("amount", default=0))["total"]
     return Response({"invoiced": total, "paid": paid, "outstanding": total - paid,
                      "expenses": spent, "tuition_net": paid - spent, "unit": "toman"})

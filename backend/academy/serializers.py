@@ -92,7 +92,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Invoice
-        fields = ["id", "player", "plan", "period_start", "period_end", "quantity", "unit_amount",
+        fields = ["id", "player", "plan", "team", "installments", "interval", "due_on", "schedule", "period_start", "period_end", "quantity", "unit_amount",
                   "discount", "description", "player_name", "plan_name", "total_amount", "paid_amount", "balance"]
         read_only_fields = ["unit_amount"]
 
@@ -108,7 +108,9 @@ class PaymentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Payment
-        fields = ["id", "invoice", "amount", "paid_on", "reference", "invoice_label"]
+        fields = ["id", "invoice", "amount", "paid_on", "reference", "invoice_label",
+                  "reversed_at", "reason", "replaces", "reversed_by"]
+        read_only_fields = ["reversed_at", "reason", "replaces", "reversed_by"]
 
     def get_invoice_label(self, obj):
         return f"{obj.invoice.player.full_name} · {obj.invoice.plan.name} · #{obj.invoice_id}"
@@ -253,7 +255,7 @@ class ClubExpenseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ClubExpense
-        fields = ["id", "club", "branch", "coach", "branch_name", "coach_name", "title",
+        fields = ["id", "club", "branch", "team", "coach", "branch_name", "coach_name", "title",
                   "category", "amount", "paid_on", "reference", "created_at"]
         read_only_fields = ["created_at"]
 

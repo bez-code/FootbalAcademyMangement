@@ -64,6 +64,8 @@ class FeePlan(models.Model):
     class Kind(models.TextChoices):
         MONTHLY = "monthly", "Monthly"
         SESSIONS = "sessions", "Session package"
+        ATTENDANCE = "attendance", "Per attendance"
+        COURSE = "course", "Fixed course"
         CUSTOM = "custom", "Custom"
 
     club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="fee_plans")
@@ -73,7 +75,27 @@ class FeePlan(models.Model):
     sessions_per_package = models.PositiveSmallIntegerField(null=True, blank=True)
 
 
+class BillingRule(models.Model):
+    cycle_days = models.PositiveSmallIntegerField(default=0)
+    plan = models.ForeignKey(FeePlan, on_delete=models.PROTECT)
+    team = models.ForeignKey(Team, on_delete=models.PROTECT)
+    player = models.ForeignKey(Player, null=True, blank=True, on_delete=models.PROTECT)
+    start = models.DateField()
+    end = models.DateField()
+    discount = models.PositiveBigIntegerField(default=0)
+    percent = models.PositiveSmallIntegerField(default=0)
+    installments = models.PositiveSmallIntegerField(default=1)
+    interval = models.PositiveSmallIntegerField(default=30)
+    active = models.BooleanField(default=True)
+
+
 class Invoice(models.Model):
+    team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.PROTECT)
+    rule = models.ForeignKey(BillingRule, null=True, on_delete=models.PROTECT)
+    billing_key = models.CharField(max_length=100, null=True, unique=True)
+    installments = models.PositiveSmallIntegerField(default=1)
+    interval = models.PositiveSmallIntegerField(default=30)
+    due_on = models.DateField(null=True, blank=True)
     player = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="invoices")
     plan = models.ForeignKey(FeePlan, on_delete=models.PROTECT, related_name="invoices")
     period_start = models.DateField()
@@ -93,7 +115,21 @@ class Invoice(models.Model):
         if hasattr(self, "_paid_amount"):
             return self._paid_amount
         from django.db.models import Sum
-        return self.payments.aggregate(total=Sum("amount"))["total"] or 0
+        return self.payments.filter(reversed_at=None).aggregate(total=Sum("amount"))["total"] or 0
+
+    @property
+    def schedule(self):
+        from datetime import timedelta
+        base, extra = divmod(self.total_amount, self.installments)
+        paid = self.paid_amount
+        rows = []
+        for n in range(self.installments):
+            amount = base + int(n < extra)
+            applied = min(paid, amount)
+            paid -= applied
+            rows.append(dict(due=(self.due_on or self.period_start) + timedelta(days=n * self.interval),
+                             amount=amount, paid=applied, balance=amount-applied))
+        return rows
 
     @property
     def balance(self):
@@ -101,6 +137,10 @@ class Invoice(models.Model):
 
 
 class Payment(models.Model):
+    reversed_at = models.DateTimeField(null=True)
+    reversed_by = models.ForeignKey("auth.User", null=True, on_delete=models.PROTECT)
+    reason = models.CharField(max_length=250, blank=True)
+    replaces = models.OneToOneField("self", null=True, on_delete=models.PROTECT, related_name="replacement")
     invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="payments")
     amount = models.PositiveBigIntegerField(help_text="Toman")
     paid_on = models.DateField()
@@ -196,6 +236,7 @@ class FeedPost(models.Model):
 
 
 class ClubExpense(models.Model):
+    team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.PROTECT)
     club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="expenses")
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT, null=True, blank=True, related_name="expenses")
     coach = models.ForeignKey(Coach, on_delete=models.PROTECT, null=True, blank=True, related_name="expenses")

@@ -18,3 +18,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .records td button { min-height:40px; }
   app-root .dialog, app-root .field, app-root select, app-root textarea, app-root input { min-width:0; max-width:100%; }
 }
+@media print {
+  body:has(.receipt) * {visibility:hidden}
+  body:has(.receipt) app-root > :not(.overlay),body:has(.receipt) app-portal > :not(app-root){display:none}
+  body:has(.receipt) app-root .overlay .receipt{box-shadow:none;width:100%;max-width:none;border:1px solid #999}
+  body .receipt, body .receipt * {visibility:visible}
+  body .receipt .actions {display:none}
+  body app-root .overlay:has(.receipt) {position:absolute;inset:0;background:white;display:block}
+  body app-root .receipt {max-height:none;overflow:visible;box-shadow:none;width:100%;margin:0}
+}

@@ -1,0 +1,53 @@
+<section>
+  @if(!club){<p>ابتدا باشگاه را انتخاب کنید.</p>}
+  @else if(reporting){
+    <header><h2>گزارش مالی شعب و تیم‌ها</h2><button [disabled]="busy" (click)="download()">دریافت اکسل</button></header>
+    <p>همه دوره‌ها · تومان · هزینه‌های شعبه بین تیم‌ها تقسیم نشده‌اند.</p>
+    @for(g of groups;track g.branch){
+      <details>
+        <summary>{{g.branch}} · شهریه {{n(g.billed)}} · دریافتی {{n(g.paid)}} · مانده {{n(g.balance)}} · هزینه {{n(g.spent)}}</summary>
+        @for(row of g.rows;track $index){
+          <p>{{row['team']}} · شهریه {{n(row['billed'])}} · دریافتی {{n(row['paid'])}} · مانده {{n(row['balance'])}} · هزینه {{n(row['spent'])}}</p>
+        }
+      </details>
+    } @empty {<p>سند مالی ثبت نشده است.</p>}
+  } @else {
+    <header><h2>صدور خودکار شهریه</h2><button (click)="composing=!composing">{{composing?'بستن':'برنامه جدید'}}</button></header>
+    @if(composing){
+      <form #f="ngForm" (ngSubmit)="f.valid && submit('create')">
+        <label>الگو<select name="plan" [(ngModel)]="draft.plan"><option [ngValue]="0">انتخاب الگو</option>
+          @for(p of plans;track p['id']){<option [ngValue]="p['id']">{{p['name']}} · {{n(p['unit_amount'])}} تومان</option>}
+        </select></label>
+        <label>تیم<select name="team" [(ngModel)]="draft.team"><option [ngValue]="0">انتخاب تیم</option>
+          @for(t of teams;track t['id']){<option [ngValue]="t['id']">{{t['branch_name']}} · {{t['name']}} · {{t['season_name']}}</option>}
+        </select></label>
+        <label>مخاطب<select name="player" [(ngModel)]="draft.player"><option [ngValue]="null">همه اعضای تیم</option>
+          @for(p of players;track p['id']){<option [ngValue]="p['id']">{{p['full_name']}} · {{p['id']}}</option>}
+        </select></label>
+        @if(plan?.['kind']==='custom'){
+          <label>تکرار صدور به روز (صفر برای یک‌بار)<input required type="number" min="0" max="1096" name="cycle" [(ngModel)]="draft.cycle_days"></label>
+        }
+        <label>شروع<input required type="date" name="start" [(ngModel)]="draft.start"></label>
+        <label>پایان<input required type="date" name="end" [(ngModel)]="draft.end"></label>
+        <label>تخفیف ثابت هر مطالبه (تومان)<input required type="number" min="0" name="discount" [(ngModel)]="draft.discount"></label>
+        <label>یا تخفیف درصدی<input required type="number" min="0" max="100" name="percent" [(ngModel)]="draft.percent"></label>
+        <label>تعداد اقساط<input required type="number" min="1" max="36" name="installments" [(ngModel)]="draft.installments"></label>
+        <label>فاصله اقساط (روز)<input required type="number" min="1" max="365" name="interval" [(ngModel)]="draft.interval"></label>
+        <p>ماه شمسی ناقص با نرخ کامل، دوره ثابت یک‌بار، هر حضور یا تأخیر یک جلسه و بسته از اولین حضور محاسبه می‌شود. بازه گذشته هم مشمول است.</p>
+        @if(plan){<strong>مبلغ هر مطالبه پس از تخفیف · {{n(net)}} تومان</strong>}
+        <button type="submit" [disabled]="net<0 || !draft.plan || !draft.team || !f.valid || busy || !!(draft.discount && draft.percent)">فعال‌سازی برنامه</button>
+      </form>
+    }
+    @for(r of rows;track r['id']){
+      <article>
+        <strong>{{name(plans,r['plan_id'])}} · {{name(teams,r['team_id'])}} · {{r['player_id']?name(players,r['player_id']):'همه اعضای تیم'}}</strong>
+        <p>@if(r['cycle_days']){هر {{n(r['cycle_days'])}} روز · }{{date(r['start'])}} تا {{date(r['end'])}} · {{n(r['installments'])}} قسط · تخفیف {{r['percent']?n(r['percent'])+'٪':n(r['discount'])+' تومان'}}</p>
+        @if(r['active']){
+          <button [disabled]="busy" (click)="submit('issue',r['id'])">صدور اکنون</button>
+          <button class="stop" [disabled]="busy" (click)="submit('stop',r['id'])">توقف</button>
+        } @else {<small>متوقف شده</small>}
+      </article>
+    } @empty {<p>پس از ثبت الگو، برنامه صدور برای یک تیم یا بازیکن بسازید.</p>}
+  }
+  @if(error){<p role="alert">{{error}}</p>}
+</section>

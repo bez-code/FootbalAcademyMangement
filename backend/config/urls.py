@@ -1,5 +1,5 @@
 from academy.family import child_dashboard, mark_read
-from academy import mobile, inbox
+from academy import mobile, inbox, billing_api
 from academy import access
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
@@ -24,6 +24,11 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/billing/", billing_api.rules),
+    path("api/billing/<int:pk>/issue/", billing_api.run_rule, {"operation": "issue"}),
+    path("api/billing/<int:pk>/stop/", billing_api.run_rule, {"operation": "stop"}),
+    path("api/payments/<int:pk>/reverse/", billing_api.adjust),
+    path("api/tuition-report/", billing_api.report),
     path("api/inbox/", inbox.inbox),
     path("api/inbox/<int:pk>/read/", inbox.read),
     path("api/family/players/<int:player_id>/feed/<int:post_id>/read/", mark_read),

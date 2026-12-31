@@ -7,6 +7,7 @@ import { AttendanceComponent } from './attendance.component';
 import { Report, ReportDetailComponent } from './report-detail.component';
 import { FamilyPreviewComponent } from './family-preview.component';
 import { FeedComponent } from './feed.component';
+import { BillingComponent } from './billing.component';
 import { InboxComponent } from './inbox.component';
 import { NotificationsComponent } from './notifications.component';
 
@@ -18,11 +19,30 @@ type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-loc
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent],
+  imports: [CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
 export class AppComponent implements OnInit {
+  receipt:Row|null=null;
+  adjustment:Row|null=null;
+  correction=false;
+  reason='';
+  adjustError='';
+  printReceipt(){window.print();}
+  startAdjustment(row:Row,correct:boolean){
+    this.adjustment={...row};this.reason='';this.correction=correct;this.adjustError='';
+  }
+  adjust(){
+    const row=this.adjustment;
+    if(!row || !this.reason.trim() || this.saving)return;
+    const change=this.correction?{amount:row['amount'],paid_on:row['paid_on'],reference:row['reference']}:{};
+    this.saving=true;
+    this.http.post('/api/payments/'+row['id']+'/reverse/',{reason:this.reason,...change}).subscribe({
+      next:()=>{this.saving=false;this.adjustment=null;this.notice='سوابق پرداخت به‌روز شد.';this.load();},
+      error:e=>{this.saving=false;this.adjustError=Array.isArray(e.error)?e.error.join(' '):'مبلغ، تاریخ و دلیل را بررسی کنید.';}
+    });
+  }
   moving:Row|null=null;
   newStart='';
   moveError='';
@@ -62,13 +82,14 @@ export class AppComponent implements OnInit {
     expenses: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'title',label:'عنوان هزینه',type:'text'},
       {key:'category',label:'دسته هزینه',type:'text'},{key:'amount',label:'مبلغ (تومان)',type:'number'},
       {key:'paid_on',label:'تاریخ پرداخت',type:'date'},{key:'branch',label:'شعبه',type:'select',options:'branches',optional:true},
+      {key:'team',label:'تیم هزینه',type:'select',options:'teams',optional:true},
       {key:'coach',label:'مربی',type:'select',options:'coaches',optional:true},{key:'reference',label:'شناسه رسید',type:'text',optional:true}],
     evaluations: [{key:'session',label:'جلسه',type:'select',options:'training-sessions'},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'technical',label:'فنی از ۵',type:'number'},{key:'tactical',label:'تاکتیکی از ۵',type:'number'},{key:'physical',label:'جسمانی از ۵',type:'number'},{key:'teamwork',label:'همکاری از ۵',type:'number'},{key:'feedback',label:'بازخورد مربی',type:'text',optional:true}],
     'progress-reports': [{key:'team',label:'تیم گزارش',type:'select',options:'teams',optional:true},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'strengths',label:'نقاط قوت',type:'text',optional:true},{key:'next_steps',label:'گام بعدی',type:'text',optional:true}],
     coaches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام مربی',type:'text'}],
     'training-sessions': [{key:'team',label:'تیم',type:'select',options:'teams'},{key:'coach',label:'مربی',type:'select',options:'coaches'},{key:'title',label:'عنوان جلسه',type:'text'},{key:'starts_at',label:'زمان شروع به وقت تهران',type:'datetime-local'},{key:'duration_minutes',label:'مدت به دقیقه',type:'number'},{key:'training_plan',label:'برنامه تمرین',type:'text',optional:true}],
     'fee-plans': [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام الگو',type:'text'},{key:'kind',label:'نوع شهریه',type:'select',options:'feeKind'},{key:'unit_amount',label:'مبلغ واحد (تومان)',type:'number'},{key:'sessions_per_package',label:'تعداد جلسات بسته',type:'number',optional:true}],
-    invoices: [{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'plan',label:'الگوی شهریه',type:'select',options:'fee-plans'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'quantity',label:'تعداد واحد',type:'number'},{key:'discount',label:'تخفیف کل (تومان)',type:'number',min:0},{key:'description',label:'توضیح',type:'text',optional:true}],
+    invoices: [{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'team',label:'تیم برای گزارش مالی',type:'select',options:'teams',optional:true},{key:'installments',label:'تعداد اقساط',type:'number'},{key:'interval',label:'فاصله اقساط (روز)',type:'number'},{key:'due_on',label:'سررسید اول (پیش‌فرض شروع دوره)',type:'date',optional:true},{key:'plan',label:'الگوی شهریه',type:'select',options:'fee-plans'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'quantity',label:'تعداد واحد',type:'number'},{key:'discount',label:'تخفیف کل (تومان)',type:'number',min:0},{key:'description',label:'توضیح',type:'text',optional:true}],
     payments: [{key:'invoice',label:'مطالبه',type:'select',options:'invoices'},{key:'amount',label:'مبلغ پرداخت (تومان)',type:'number'},{key:'paid_on',label:'تاریخ پرداخت',type:'date'},{key:'reference',label:'شناسه رسید',type:'text',optional:true}],
     clubs: [{key:'name',label:'نام باشگاه',type:'text'}],
     branches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام شعبه',type:'text'}],
@@ -171,25 +192,27 @@ export class AppComponent implements OnInit {
     if (r === 'fee-plans') this.form['kind'] = 'monthly';
     if (r === 'training-sessions') this.form['duration_minutes'] = 60;
     if (r === 'evaluations') for (const key of ['technical','tactical','physical','teamwork']) this.form[key] = 3;
-    if (r === 'invoices') { this.form['quantity'] = 1; this.form['discount'] = 0; }
+    if (r === 'invoices') { this.form['installments']=1; this.form['interval']=30; this.form['quantity'] = 1; this.form['discount'] = 0; }
   }
   expenseClubChanged() {
     if (this.modal === 'expenses') {
-      delete this.form['branch']; delete this.form['coach'];
+      delete this.form['team']; delete this.form['branch']; delete this.form['coach'];
     }
   }
   options(f: Field): {value: string | number; label: string}[] {
-    if (f.options === 'feeKind') return [{value:'monthly',label:'ماهانه'},{value:'sessions',label:'بسته جلسات'},{value:'custom',label:'توافقی'}];
+    if (f.options === 'feeKind') return [{value:'monthly',label:'ماهانه'},{value:'attendance',label:'به‌ازای هر حضور'},{value:'course',label:'دوره ثابت'},{value:'sessions',label:'بسته جلسات'},{value:'custom',label:'توافقی'}];
     if (f.options === 'invoices') return this.rows('invoices').filter(x => x['balance'] > 0).map(x => ({
       value:x['id'], label:x['player_name'] + ' · ' + x['plan_name'] + ' · #' + this.number(x['id'])
     }));
     if (f.options === 'kind') return [{value:'primary',label:'اصلی'},{value:'guest',label:'مهمان'}];
     if (!f.options) return [];
     let rows = this.rows(f.options);
+    if(f.options==='fee-plans') rows=rows.filter(x=>x['kind']!=='attendance');
     if(this.modal==='progress-reports' && f.key==='player' && this.form['team']){
       const ids=new Set(this.data.memberships.filter(m=>m['team']===this.form['team']).map(m=>m['player']));
       rows=rows.filter(p=>ids.has(p['id']));
     }
+    if(this.modal==='expenses' && f.options==='teams' && this.form['branch'])rows=rows.filter(t=>t['branch']===this.form['branch']);
     if(f.options==='teams') return rows.map(t=>({value:t['id'],label:[t['branch_name'],t['name'],t['season_name']].join(' · ')}));
     if (this.modal === 'expenses' && (f.key === 'branch' || f.key === 'coach')) {
       rows = rows.filter(x => x['club'] === this.form['club']);
@@ -219,16 +242,18 @@ export class AppComponent implements OnInit {
     });
   }
   display(r: Resource, row: Row, col: string): string {
+    if(col==='state')return row['reversed_at']?'برگشت خورده · '+row['reason']:row['replaces']?'جایگزین رسید '+row['replaces']:'ثبت شده';
     if (col === 'status') return row[col] === 'published' ? 'منتشرشده' : 'پیش‌نویس';
     if (['technical','tactical','physical','teamwork'].includes(col)) return this.number(row[col]);
     if (col === 'starts_at' && row[col]) return new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Tehran'}).format(new Date(row[col]));
     if (col === 'duration_minutes') return this.number(row[col]) + ' دقیقه';
     if (col === 'branch_name' || col === 'coach_name') return String(row[col] || '—');
+    if (col === 'team') return this.nameOf('teams',row[col]);
     if (col === 'club') return this.nameOf('clubs', row[col]);
     if (col === 'branch') return this.nameOf('branches', row[col]);
     if (col === 'season') return this.nameOf('seasons', row[col]);
     if (col === 'kind') {
-      const kinds: Record<string,string> = {primary:'اصلی', guest:'مهمان', monthly:'ماهانه', sessions:'بسته جلسات', custom:'توافقی'};
+      const kinds: Record<string,string> = {primary:'اصلی', guest:'مهمان', monthly:'ماهانه', attendance:'هر حضور', course:'دوره ثابت', sessions:'بسته جلسات', custom:'توافقی'};
       return kinds[row[col]] || row[col];
     }
     if (['unit_amount','total_amount','paid_amount','balance','amount','discount'].includes(col)) return this.number(row[col]) + ' تومان';
@@ -241,7 +266,7 @@ export class AppComponent implements OnInit {
     return String(row[col] ?? '—');
   }
   columns: Record<Resource, {key:string; label:string}[]> = {
-    expenses: [{key:'title',label:'عنوان'},{key:'category',label:'دسته'},{key:'amount',label:'مبلغ'},
+    expenses: [{key:'title',label:'عنوان'},{key:'team',label:'تیم'},{key:'category',label:'دسته'},{key:'amount',label:'مبلغ'},
       {key:'paid_on',label:'تاریخ'},{key:'branch_name',label:'شعبه'},{key:'coach_name',label:'مربی'},{key:'club',label:'باشگاه'}],
     evaluations: [{key:'player_name',label:'بازیکن'},{key:'session_title',label:'جلسه'},{key:'technical',label:'فنی'},{key:'tactical',label:'تاکتیکی'},{key:'physical',label:'جسمانی'},{key:'teamwork',label:'همکاری'}],
     'progress-reports': [{key:'team_name',label:'تیم'},{key:'player_name',label:'بازیکن'},{key:'period_start',label:'شروع دوره'},{key:'period_end',label:'پایان دوره'},{key:'status',label:'وضعیت'}],
@@ -249,7 +274,7 @@ export class AppComponent implements OnInit {
     'training-sessions': [{key:'title',label:'جلسه'},{key:'team_name',label:'تیم'},{key:'coach_name',label:'مربی'},{key:'starts_at',label:'زمان'},{key:'duration_minutes',label:'مدت'}],
     'fee-plans': [{key:'name',label:'نام الگو'},{key:'kind',label:'نوع'},{key:'unit_amount',label:'مبلغ واحد'},{key:'sessions_per_package',label:'جلسات بسته'},{key:'club',label:'باشگاه'}],
     invoices: [{key:'player_name',label:'بازیکن'},{key:'plan_name',label:'الگو'},{key:'period_start',label:'شروع دوره'},{key:'total_amount',label:'مبلغ نهایی'},{key:'paid_amount',label:'پرداخت‌شده'},{key:'balance',label:'مانده'}],
-    payments: [{key:'invoice',label:'مطالبه'},{key:'amount',label:'مبلغ'},{key:'paid_on',label:'تاریخ پرداخت'},{key:'reference',label:'شناسه رسید'}],
+    payments: [{key:'id',label:'رسید'},{key:'state',label:'وضعیت'},{key:'invoice',label:'مطالبه'},{key:'amount',label:'مبلغ'},{key:'paid_on',label:'تاریخ پرداخت'},{key:'reference',label:'شناسه رسید'}],
     clubs: [{key:'name',label:'نام باشگاه'}],
     branches: [{key:'name',label:'نام شعبه'},{key:'club',label:'باشگاه'}],
     seasons: [{key:'name',label:'نام فصل'},{key:'start_date',label:'شروع'},{key:'end_date',label:'پایان'},{key:'club',label:'باشگاه'}],
