@@ -124,3 +124,61 @@ class ProgressTests(TestCase):
         publish_report(report.id)
         response = self.api.post(f"/api/progress-reports/{report.id}/refresh_metrics/", {}, format="json")
         self.assertEqual(response.status_code, 400)
+
+    def test_scoped_profile_and_records(self):
+        from .models import ClubAccess, SkillTest
+        club = self.player.club
+        manager = User.objects.create_user("director")
+        ClubAccess.objects.create(user=manager, club=club, role="manager")
+        self.api.force_authenticate(manager)
+        self.api.credentials(HTTP_X_CLUB=str(club.pk))
+        data = dict(label="Agility", unit="s", maximum=30, lower=True)
+        url = "/api/skill-tests/"
+        self.assertEqual(self.api.post(url, dict(data, minimum=40)).status_code, 400)
+        key = self.api.post(url, data).json()["key"]
+        self.assertEqual(self.api.post(url, data).status_code, 400)
+        foreign = SkillTest.objects.create(club=Club.objects.create(name="B"), **data)
+        self.assertEqual(len(self.api.get(url).json()), 1)
+        coach = User.objects.create_user("trainer")
+        access = ClubAccess.objects.create(user=coach, club=club, role="staff", features=["training"])
+        path = f"/api/players/{self.player.pk}/profile/"
+        self.api.force_authenticate(coach)
+        self.assertEqual(self.api.get(path).status_code, 404)
+        access.teams.add(self.session.team)
+        self.assertEqual(self.api.post(url, data).status_code, 403)
+        create_evaluation(session=self.session, player=self.player, **self.scores)
+        report = create_report(player=self.player, team=self.session.team,
+            period_start=date(2026, 4, 1), period_end=date(2026, 4, 30))
+        def save(values):
+            return self.api.post(f"/api/progress-reports/{report.id}/narrative/",
+                dict(strengths="pass", next_steps="play", development=values), format="json")
+        self.assertEqual(save({key:31}).status_code, 400)
+        self.assertEqual(save({f"custom_{foreign.pk}":2}).status_code, 400)
+        self.assertEqual(save({key:0}).status_code, 200)
+        group = self.api.get(path).json()["groups"][0]
+        self.assertEqual(group["samples"][0]["values"], [4,3,4,5])
+        self.assertEqual(group["records"], [])
+        self.guardian()
+        self.assertEqual(self.api.get(path).status_code, 403)
+        family = path.replace("/api/", "/api/family/")
+        self.assertEqual(self.api.get(family).json()["groups"][0]["samples"], [])
+        publish_report(report.pk)
+        profile = self.api.get(family).json()
+        self.assertEqual(profile["groups"][0]["records"][0]["values"][key], 0)
+        self.assertEqual(profile["groups"][0]["samples"][0]["values"], [4,3,4,5])
+        self.assertEqual([d["key"] for d in profile["tests"]], [key])
+        self.assertEqual(self.api.get(url).status_code, 403)
+
+    def test_profile_splits_teams_and_excludes_sessions_outside_season(self):
+        team = self.session.team
+        other = Team.objects.create(branch=team.branch, season=team.season, name="B", age_group=12)
+        Membership.objects.create(player=self.player, team=other, start_date=date(2026, 4, 1))
+        from .models import PlayerEvaluation
+        for squad, year, value in [(team, 2026, 3), (other, 2026, 4), (team, 2027, 5)]:
+            session = TrainingSession.objects.create(team=squad, coach=self.session.coach, title="trial",
+                starts_at=datetime(year, 4, 15, 10, tzinfo=ZoneInfo("Asia/Tehran")))
+            PlayerEvaluation.objects.create(session=session, player=self.player,
+                **dict(self.scores, technical=value))
+        groups = self.api.get(f"/api/players/{self.player.pk}/profile/").json()["groups"]
+        self.assertEqual({g["team"]:[s["values"][0] for s in g["samples"]] for g in groups},
+                         {"U12":[3], "B":[4]})

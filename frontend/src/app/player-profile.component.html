@@ -1,0 +1,67 @@
+<div class="overlay" (click)="closed.emit()" (keydown.escape)="closed.emit()">
+<section class="dialog" role="dialog" aria-modal="true" aria-labelledby="profile-title" (click)="$event.stopPropagation()">
+  <header><div><small>{{player?'پروفایل تخصصی بازیکن':'تنظیمات باشگاه'}}</small>
+    <h2 id="profile-title">{{player?(profile?.name || 'بازیکن'):'آزمون‌های اختصاصی'}}</h2></div>
+    @if(profile?.groups?.length){
+      <select aria-label="تیم و فصل" [(ngModel)]="index">
+        @for(g of profile!.groups;track $index){<option [ngValue]="$index">{{g.team}} · {{g.season}}</option>}
+      </select>
+    }
+    <button class="close" (click)="closed.emit()">بستن</button>
+  </header>
+  @if(error){<p role="alert">{{error}}</p>}
+  @if(!player){
+    <form #form="ngForm" (ngSubmit)="form.valid && create()">
+      <label>نام آزمون<input name="label" required maxlength="60" placeholder="چابکی با توپ" [(ngModel)]="draft.label"></label>
+      <label>واحد<input name="unit" required maxlength="24" placeholder="ثانیه" [(ngModel)]="draft.unit"></label>
+      <label>نتیجه بهتر<select name="lower" [(ngModel)]="draft.lower"><option [ngValue]="false">بیشتر</option><option [ngValue]="true">کمتر</option></select></label>
+      <label>حد پایین<input type="number" step=".01" name="min" required [(ngModel)]="draft.minimum"></label>
+      <label>حد بالا<input type="number" step=".01" name="max" required [(ngModel)]="draft.maximum"></label>
+      <label>روش اجرا<input name="protocol" maxlength="300" [(ngModel)]="draft.protocol" placeholder="مسیر، فاصله و تعداد تلاش"></label>
+      <button [disabled]="busy || !form.valid || draft.maximum<=draft.minimum">ثبت آزمون</button>
+    </form>
+    <p>پس از ثبت، مربی در بخش رکوردهای فردی گزارش رشد به آزمون دسترسی دارد. تعریف آزمون برای حفظ سوابق ثابت می‌ماند.</p>
+    @for(t of tests;track t.key){<div class="result"><b>{{t.label}}</b><span>{{t.minimum}} تا {{t.maximum}} {{t.unit}}</span><span>{{t.lower?'کمتر':'بیشتر'}} بهتر است</span></div>}
+  }
+  @if(group;as g){
+    <p>{{family || g.team==='کل باشگاه'?'میانگین هر گزارش منتشرشده':'ارزیابی هر جلسه تمرین'}} · {{num(g.samples.length)}} مشاهده از ۵ امتیاز</p>
+    @if(g.samples.length){
+      <div class="charts">
+        <article><h3>توانایی‌های بازیکن</h3>
+          <svg viewBox="0 0 250 220" role="img" aria-label="مقایسه اولین و آخرین ارزیابی">
+            @for(i of [5,4,3,2,1];track i){<polygon [attr.points]="radar([i,i,i,i])" class="guide"/>}
+            <path d="M125 33V193 M45 113H205" class="guide"/>
+            @if(g.samples.length>1){<polygon [attr.points]="radar(g.samples[0].values)" class="before"/>}
+            <polygon [attr.points]="radar(g.samples[g.samples.length-1].values)" class="now"/>
+            @for(l of labels;track l){<text [attr.x]="[125,227,125,23][$index]" [attr.y]="[19,116,212,116][$index]">{{l}}</text>}
+          </svg>
+          <div class="legend"><b>آخرین</b>@if(g.samples.length>1){<span>نخستین</span>}</div>
+        </article>
+        <article><header><h3>روند فصل</h3>
+          <select aria-label="توانایی" [(ngModel)]="metric"><option [ngValue]="-1">میانگین</option>
+            @for(l of labels;track l){<option [ngValue]="$index">{{l}}</option>}
+          </select></header>
+          <svg viewBox="0 0 390 176" role="img" aria-label="تغییر امتیاز به ترتیب تاریخ" dir="ltr">
+            @for(i of [1,2,3,4,5];track i){
+              <line x1="32" x2="372" [attr.y1]="154-i*27" [attr.y2]="154-i*27" class="guide"/>
+              <text x="12" [attr.y]="158-i*27">{{num(i)}}</text>
+            }
+            <polyline [attr.points]="line"/>
+            @for(p of points;track $index){<circle [attr.cx]="p.x" [attr.cy]="p.y" r="4"><title>{{date(p.day)}} · {{num(p.value)}}</title></circle>}
+            <text x="65" y="158">{{date(g.samples[0].day)}}</text>
+            @if(g.samples.length>1){<text x="337" y="158">{{date(g.samples[g.samples.length-1].day)}}</text>}
+          </svg>
+          <p>آخرین امتیاز ‌ <b>{{num(score(g.samples[g.samples.length-1]))}}</b>
+            @if(g.samples.length===1){ · برای مقایسه یک ارزیابی دیگر لازم است.}</p>
+        </article>
+      </div>
+      <details><summary>جزئیات امتیازها</summary>
+        @for(s of g.samples;track $index){<div class="scores"><b>{{date(s.day)}}</b>
+          @for(l of labels;track l){<span>{{l}} {{num(s.values[$index])}}</span>}</div>}
+      </details>
+    } @else {<p>هنوز امتیازی برای نمودار این دوره در دسترس نیست.</p>}
+    <h3>رکوردهای منتشرشده</h3>
+    @for(r of results;track r.key){<div class="result"><b>{{r.label}} · {{r.unit}}</b><span>بهترین ‌ {{num(r.best)}} · {{date(r.day)}}</span><span>آخرین ‌ {{num(r.last)}}</span></div>}
+    @empty {<p>رکوردی ثبت نشده است.</p>}
+  } @else if(player && !error){<p>{{profile?'هنوز تیمی برای این بازیکن ثبت نشده است.':'در حال دریافت اطلاعات…'}}</p>}
+</section></div>

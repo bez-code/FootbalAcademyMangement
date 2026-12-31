@@ -183,6 +183,17 @@ class Simulation(LiveServerTestCase if os.getenv("SCALE_BROWSER") else Transacti
         if os.getenv("SCALE_BROWSER"):
             from .progress import create_report
             player = clubs[0][4][0]
+            team = player.memberships.get(kind="primary").team
+            sessions = list(TrainingSession.objects.filter(team=team).order_by("starts_at")[7::8])
+            for i, session in enumerate(sessions):
+                PlayerEvaluation.objects.create(session=session, player=player, technical=[2,3,3,4,4,5][i],
+                    tactical=[2,2,3,2,3,4][i], physical=[2,3,2,3,4,4][i], teamwork=[3,3,4,4,4,5][i])
+                day = timezone.localdate(session.starts_at)
+                snapshot = create_report(player=player, team=team, period_start=day, period_end=day)
+                snapshot.status = "published"
+                snapshot.published_at = timezone.now()
+                snapshot.development = dict(juggling=9+i, controls=4+i, sprint20=4.8-i/10)
+                snapshot.save()
             draft = create_report(player=player, team=player.memberships.get(kind="primary").team,
                 period_start=timezone.localdate(), period_end=timezone.localdate(),
                 strengths="تصمیم‌گیری سریع در فضای محدود", next_steps="بازی سه به سه با دو لمس")
@@ -191,3 +202,4 @@ class Simulation(LiveServerTestCase if os.getenv("SCALE_BROWSER") else Transacti
                 env={**os.environ,"SCALE_PASSWORD":password,"SCALE_URL":self.live_server_url})
             draft.refresh_from_db()
             self.assertEqual(draft.development["sprint20"], 4.15)
+            self.assertIn(8.35, draft.development.values())

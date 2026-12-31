@@ -1,3 +1,4 @@
+import { PlayerProfileComponent, Skill } from './player-profile.component';
 import { Component, Input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,7 +20,7 @@ type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-loc
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
+  imports: [PlayerProfileComponent,CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
@@ -101,6 +102,7 @@ export class AppComponent implements OnInit {
   selectedClub = 0;
   modal: Resource | null = null;
   attendanceSession: Row | null = null;
+  profileId:number|null=null;
   selectedReport: Report | null = null;
   form: Row = {};
   loading = false;

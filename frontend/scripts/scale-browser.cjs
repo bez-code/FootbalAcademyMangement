@@ -64,11 +64,31 @@ const assert=require('node:assert/strict');
           if(user==='manager0' && i===0 && width===1440){
             assert(await page.locator('main').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
           }
+          if(user==='manager0' && labels[i]==='گزارش پیشرفت'){
+            await button('آزمون‌های اختصاصی').click();
+            if(width===1440){
+              await page.locator('[name=label]').fill('چابکی با توپ');
+              await page.locator('[name=unit]').fill('ثانیه');
+              await page.locator('[name=lower]').selectOption({index:1});
+              await button('ثبت آزمون').click();
+            }
+            await page.locator('.result').first().waitFor();
+            await check('custom-test');
+            await button('بستن').last().click();
+          }
           if(user==='coach0' && labels[i]==='گزارش پیشرفت'){
+            await button('پروفایل').first().click();
+            await page.locator('.charts').waitFor();
+            assert(await page.locator('.charts circle').count()>=6);
+            await check('player-profile');
+            await page.locator('[aria-label="توانایی"]').selectOption({index:1});
+            await button('بستن').last().click();
             await button('مشاهده گزارش').first().click();
             await page.getByPlaceholder('کنترل اول به سمت فضای آزاد').fill('پاس رو به جلو');
             await button('رکوردهای فردی').click();
             await page.locator('.metric input').first().fill(width===1440?'4.20':'4.15');
+            await page.locator('.metric input').nth(3).fill('8.35');
+            await check('custom-entry');
             await button('ذخیره پیش‌نویس').click();
             await page.waitForLoadState('networkidle');
             await button('برنامه رشد').click();
@@ -83,6 +103,11 @@ const assert=require('node:assert/strict');
           }
           if(user==='family0'){
             await button('رشد بازیکن').click();
+            await button('پروفایل تخصصی').click();
+            await page.locator('.charts').waitFor();
+            assert.equal(await page.locator('.charts circle').count(),6);
+            await check('family-profile');
+            await button('بستن').last().click();
             await button('مشاهده گزارش').first().click();
             await check('family-growth');
             await button('رکوردهای فردی').click();

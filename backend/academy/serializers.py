@@ -215,6 +215,20 @@ class ProgressReportSerializer(serializers.ModelSerializer):
 
 
 class DevelopmentSerializer(serializers.Serializer):
+    def get_fields(self):
+        from .models import SkillTest
+        fields = super().get_fields()
+        for test in SkillTest.objects.filter(club_id=self.context.get("club")):
+            fields[f"custom_{test.pk}"] = serializers.DecimalField(
+                max_digits=10, decimal_places=2, min_value=test.minimum, max_value=test.maximum, required=False)
+        return fields
+
+    def to_internal_value(self, data):
+        if isinstance(data, dict) and set(data) - set(self.fields):
+            raise serializers.ValidationError("آزمون نامعتبر است.")
+        attrs = super().to_internal_value(data)
+        return {k:float(v) if k.startswith("custom_") else v for k,v in attrs.items()}
+
     goal = serializers.CharField(required=False, max_length=250)
     criterion = serializers.CharField(required=False, max_length=250)
     reflection = serializers.CharField(required=False, max_length=500)

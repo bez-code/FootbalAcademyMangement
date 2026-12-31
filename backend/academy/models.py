@@ -345,3 +345,19 @@ class InboxItem(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["access", "player", "event"], name="unique_inbox_event")
         ]
+
+
+class SkillTest(models.Model):
+    club = models.ForeignKey(Club, on_delete=models.PROTECT)
+    label = models.CharField(max_length=60)
+    unit = models.CharField(max_length=24)
+    lower = models.BooleanField(default=False)
+    minimum = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    maximum = models.DecimalField(max_digits=10, decimal_places=2)
+    protocol = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["club", "label"], name="unique_club_skill"),
+            models.CheckConstraint(condition=models.Q(maximum__gt=models.F("minimum")), name="skill_range"),
+        ]

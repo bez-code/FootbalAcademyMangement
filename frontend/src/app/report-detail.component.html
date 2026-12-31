@@ -30,11 +30,12 @@
         </div>
       }
     } @else if(tab===1){
-      <p>در شرایط یکسان اندازه بگیرید. زمان کمتر و تعداد بیشتر بهتر است.</p>
+      <p>در شرایط یکسان اندازه بگیرید. جهت بهتر شدن هر نتیجه کنار آن آمده است.</p>
       @for(m of records;track m.key){
-        <div class="metric"><label>{{m.label}} · {{m.unit}}
+        <div class="metric"><label>{{m.label}} · {{m.unit}} · {{m.lower?'کمتر بهتر':'بیشتر بهتر'}}
+          @if(m.protocol){<small>{{m.protocol}}</small>}
           @if(editable){
-            <input [disabled]="busy" type="number" [min]="m.key==='sprint20'?1:0" [step]="m.key==='sprint20'?0.01:1" [max]="m.max" [(ngModel)]="plan[m.key]">
+            <input [disabled]="busy" type="number" [min]="+m.minimum" [step]="m.key==='controls'||m.key==='juggling'?1:0.01" [max]="+m.maximum" [(ngModel)]="plan[m.key]">
           } @else {<strong>{{number(plan[m.key])}}</strong>}
         </label>
         <span>بهترین دوره‌های قبلی در همین تیم‎ ‌ {{number(best(m.key))}}

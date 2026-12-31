@@ -62,7 +62,9 @@ def child_dashboard(request, player_id):
                  schedule=i.schedule, total=i.total_amount, paid=i.paid_amount, balance=i.balance) for i in invoices]
     reports = ProgressReport.objects.filter(player=player, status=ProgressReport.Status.PUBLISHED
         ).select_related("team", "player").order_by("-period_end", "-id")
-    response = Response(dict(player=player.id, feed=family_feed(player, request.user),
+    from .skills import published_tests
+    keys = {k for report in reports for k in report.development if k.startswith("custom_")}
+    response = Response(dict(player=player.id, tests=published_tests(player, keys), feed=family_feed(player, request.user),
                              can_confirm=bool(request.access and request.access.role == "family"),
                              schedule=schedule, history=history[::-1], fees=fees,
                              balance=sum(i["balance"] for i in fees),

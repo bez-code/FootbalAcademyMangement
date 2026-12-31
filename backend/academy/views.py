@@ -218,7 +218,7 @@ class ProgressReportViewSet(ListCreateViewSet):
     @action(detail=True, methods=["post"])
     def narrative(self, request, pk=None):
         report = self.get_object()
-        serializer = ReportNarrativeSerializer(data=request.data)
+        serializer = ReportNarrativeSerializer(data=request.data, context={"club": report.player.club_id})
         serializer.is_valid(raise_exception=True)
         try:
             return Response(self.get_serializer(update_draft(report.id, **serializer.validated_data)).data)

@@ -66,7 +66,7 @@
       } @empty {<p>جلسه پایان‌یافته‌ای وجود ندارد.</p>}
     </section>
     <section [hidden]="section!==1">
-      <h2>گزارش پیشرفت</h2>
+      <h2>گزارش پیشرفت</h2><button (click)="profileOpen=true">پروفایل تخصصی</button>
       @for(r of d.reports;track r.id){
         <article><strong>{{r.development?.['goal'] || r.team_name}}</strong><p>{{date(r.period_start)}} تا {{date(r.period_end)}}</p>
           <button (click)="selected=r">مشاهده گزارش</button></article>
@@ -75,5 +75,7 @@
   </div>
 }
 @if(selected;as report){
-  <app-report-detail [report]="report" [history]="dashboard?.reports || []" [familyMode]="true" (closed)="selected=null" />
+  <app-report-detail [report]="report" [history]="dashboard?.reports || []" [familyMode]="true" [definitions]="dashboard?.tests || []" (closed)="selected=null" />
 }
+
+@if(profileOpen){<app-player-profile [family]="true" [player]="playerId" (closed)="profileOpen=false"/>}

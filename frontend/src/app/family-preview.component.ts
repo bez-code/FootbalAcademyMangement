@@ -1,3 +1,4 @@
+import { PlayerProfileComponent, Skill } from './player-profile.component';
 import { Component, Input, OnChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -11,13 +12,14 @@ interface Post {
   published_at:string; read_at:string|null; saving?:boolean; failed?:boolean;
 }
 interface Dashboard {
+  tests:Skill[];
   feed:Post[]; can_confirm:boolean;
   player:number; schedule:Practice[]; history:(Practice & {status:string})[];
   fees:{schedule:{amount:number;due:string;balance:number}[];id:number;plan:string;start:string;end:string;total:number;paid:number;balance:number}[];
   balance:number; reports:Report[];
 }
 @Component({
-  selector:'app-family-preview', standalone:true, imports:[FormsModule,ReportDetailComponent],
+  selector:'app-family-preview', standalone:true, imports:[PlayerProfileComponent,FormsModule,ReportDetailComponent],
   templateUrl:'./family-preview.component.html', styleUrl:'./family-preview.component.css'
 })
 export class FamilyPreviewComponent implements OnChanges {
@@ -28,6 +30,7 @@ export class FamilyPreviewComponent implements OnChanges {
   num(n:number) { return n.toLocaleString('fa-IR'); }
   labels:Record<string,string>={present:'حاضر',late:'تأخیر',absent:'غایب',excused:'غیبت موجه',unknown:'ثبت نشده'};
   @Input() players: Record<string, any>[] = [];
+  profileOpen=false;
   section=0;
   playerId = 0;
   dashboard: Dashboard | null = null;
@@ -48,7 +51,7 @@ export class FamilyPreviewComponent implements OnChanges {
     });
   }
   choose(id:number) {
-    this.playerId=id; this.dashboard=null; this.selected=null; this.error=''; this.loading=!!id;
+    this.profileOpen=false;this.playerId=id; this.dashboard=null; this.selected=null; this.error=''; this.loading=!!id;
     const request=++this.request;
     if (!id) return;
     this.http.get<Dashboard>('/api/family/players/'+id+'/').subscribe({

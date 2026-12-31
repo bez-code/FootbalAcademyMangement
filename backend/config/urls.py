@@ -1,6 +1,6 @@
 from academy.family import child_dashboard, mark_read
 from academy import mobile, inbox, billing_api
-from academy import access
+from academy import access, skills
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 from academy import views
@@ -24,6 +24,9 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/skill-tests/", skills.definitions),
+    path("api/players/<int:player_id>/profile/", skills.profile),
+    path("api/family/players/<int:player_id>/profile/", skills.profile, {"family": True}),
     path("api/billing/", billing_api.rules),
     path("api/billing/<int:pk>/issue/", billing_api.run_rule, {"operation": "issue"}),
     path("api/billing/<int:pk>/stop/", billing_api.run_rule, {"operation": "stop"}),

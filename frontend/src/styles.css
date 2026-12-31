@@ -125,3 +125,4 @@ body .overview .panel.coach-summary{padding:22px;color:white;background:linear-g
 .schedule-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px solid #e8ebf3;padding:10px 0}
 .schedule-row span{color:#576885;font-size:13px}
 .draft-list{grid-column:1/-1}
+body .content .panel-heading{flex-wrap:wrap}body .panel-heading select{max-width:100%}

@@ -129,6 +129,15 @@
         }
         <section class="panel">
           <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(totalRows)}} رکورد</p></div>
+          @if(page==='progress-reports' && access?.role==='manager'){
+            <button class="text-button" (click)="profileId=0">آزمون‌های اختصاصی</button>
+          }
+          @if(page==='progress-reports' && coaching){
+            <select aria-label="پروفایل بازیکن" (change)="profileId=+$any($event.target).value; $any($event.target).selectedIndex=0">
+              <option disabled selected>پروفایل بازیکن</option>
+              @for(p of rows('players');track p['id']){<option [value]="p['id']">{{p['full_name']}} · {{p['id']}}</option>}
+            </select>
+          }
           @if(page==='players'||page==='progress-reports'){
             <input class="lookup" type="search" aria-label="جستجوی بازیکن" placeholder="نام بازیکن…" [(ngModel)]="search" (ngModelChange)="tablePage=1">
           }</div>
@@ -151,6 +160,7 @@
             @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
             @if(page==='payments' || page==='invoices'){<th>جزئیات</th>}
             @if (page === 'training-sessions') { <th>حضور و غیاب</th> }
+            @if(page==='players' && canWrite('progress-reports')){<th>رشد بازیکن</th>}
             @if (page === 'progress-reports') { <th>جزئیات</th> }
           </tr></thead><tbody>
             @for (row of tableRows; track row['id']) {
@@ -178,7 +188,8 @@
                     <button class="text-button" (click)="moving=row;newStart='';moveError=''">تغییر زمان</button>
                   }
                 </td> }
-                @if (page === 'progress-reports') { <td><button class="text-button" (click)="openReport(row)">مشاهده گزارش</button></td> }
+                @if(page==='players' && canWrite('progress-reports')){<td><button class="text-button" (click)="profileId=row['id']">پروفایل</button></td>}
+                @if (page === 'progress-reports') { <td><button class="text-button" (click)="profileId=row['player']">پروفایل</button> <button class="text-button" (click)="openReport(row)">مشاهده گزارش</button></td> }
               </tr>
             } @empty { <tr><td class="empty" [attr.colspan]="columns[currentResource].length">هنوز اطلاعاتی ثبت نشده است.</td></tr> }
           </tbody></table></div>
@@ -286,3 +297,5 @@
   <app-report-detail [report]="report" [history]="data['progress-reports']" (closed)="selectedReport = null; load()"
     (changed)="selectedReport = null; notice = 'گزارش به‌روز شد.'; load()" />
 }
+
+@if(profileId!==null){<app-player-profile [player]="profileId" (closed)="profileId=null"/>}

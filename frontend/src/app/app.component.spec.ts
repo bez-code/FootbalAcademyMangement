@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ReportDetailComponent, Report } from './report-detail.component';
+import { PlayerProfileComponent } from './player-profile.component';
 import { AppComponent } from './app.component';
 
 describe('Football academy workspace', () => {
@@ -10,6 +11,21 @@ describe('Football academy workspace', () => {
       imports: [AppComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
+  });
+
+  it('plots observations by date and separates the best from the latest attempt', () => {
+    const chart = TestBed.createComponent(PlayerProfileComponent).componentInstance;
+    chart.tests=[{key:'custom_2',label:'Sprint',unit:'s',lower:true,minimum:0,maximum:60}];
+    chart.profile={name:'A',tests:[],groups:[{team:'U12',season:'1',
+      samples:[{day:'2026-01-01',values:[1,2,3,4]},{day:'2026-01-02',values:[2,2,3,4]},
+               {day:'2026-01-05',values:[5,5,5,5]}],
+      records:[{day:'2026-01-01',values:{custom_2:4.3}},{day:'2026-01-02',values:{custom_2:4.5}}]}]};
+    expect(chart.points[1].x).toBe(117);
+    expect(chart.points[0].value).toBe(2.5);
+    chart.metric=0;
+    expect(chart.points[0].value).toBe(1);
+    expect(chart.results[0].best).toBe(4.3);
+    expect(chart.results[0].last).toBe(4.5);
   });
 
   it('keeps only open invoices for the last selected player', () => {
