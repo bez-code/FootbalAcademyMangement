@@ -61,3 +61,20 @@ class DrillTests(TestCase):
         self.assertEqual(self.client.get(url.format(b.pk)).data, [])
         parent.children.remove(a)
         self.assertEqual(self.client.get(url.format(a.pk)).status_code, 404)
+
+    def test_share_only_reviewed_blocks(self):
+        self.add(201, shared=False, minutes=10)
+        first = self.client.get('/api/plan/').data[0]['id']
+        self.add(201, shared=False, minutes=15)
+        url = f"/api/plan/{self.session.pk}/visibility/"
+
+        def change(ids, share=True):
+            return self.client.post(url, dict(blocks=ids, shared=share), format="json").status_code
+
+        self.assertEqual(change([first, 99999]), 400)
+        self.assertFalse(any(b['shared'] for b in self.client.get('/api/plan/').data))
+        self.assertEqual(change([first]), 200)
+        self.assertEqual([b['shared'] for b in self.client.get('/api/plan/').data], [True, False])
+        self.assertEqual(change([first], False), 200)
+        self.coach.teams.clear()
+        self.assertEqual(change([first]), 404)

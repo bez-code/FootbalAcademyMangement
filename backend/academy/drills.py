@@ -117,5 +117,23 @@ def plan(request, pk=None, player_id=None):
     for b in blocks.select_related("session", "drill", "report").order_by("-session__starts_at", "phase", "pk"):
         result.append(dict(id=b.pk, session=b.session_id, title=b.session.title, starts=b.session.starts_at,
             design=b.drill.design, minutes=b.minutes, phase=b.phase, shared=b.shared,
+            criterion=b.report.development.get("criterion", "") if b.report else "",
             report=b.report_id, goal=b.report.development.get("goal") if b.report else ""))
     return Response(result)
+
+
+@api_view(["POST"])
+@transaction.atomic
+def visibility(request, session_id):
+    """Only change the exact blocks reviewed by the coach, never unseen additions."""
+    staff(request)
+    session = get_object_or_404(scope(request, TrainingSession.objects.filter(
+        team__branch__club_id=request.club_id)).select_for_update(), pk=session_id)
+    ids = s.ListField(child=s.IntegerField(min_value=1), allow_empty=False,
+                      max_length=500).run_validation(request.data.get("blocks"))
+    shared = s.BooleanField().run_validation(request.data.get("shared"))
+    changed = DrillBlock.objects.filter(session=session, drill__club_id=request.club_id,
+                                        pk__in=ids).update(shared=shared)
+    if changed != len(set(ids)):
+        raise s.ValidationError("برنامه تغییر کرده است. دوباره بررسی کنید.")
+    return Response({"changed": changed})

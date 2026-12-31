@@ -26,6 +26,7 @@ router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
     path("api/drills/", drills.library),
+    path("api/plan/<int:session_id>/visibility/", drills.visibility),
     path("api/plan/", drills.plan),
     path("api/plan/<int:pk>/", drills.plan),
     path("api/family/players/<int:player_id>/plan/", drills.plan),
