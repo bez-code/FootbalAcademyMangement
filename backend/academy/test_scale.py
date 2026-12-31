@@ -86,7 +86,10 @@ def populate(index, password):
         PlayerEvaluation.objects.bulk_create([PlayerEvaluation(session=sessions[0],player=p,
             technical=4,tactical=3,physical=4,teamwork=5) for p in roster])
         ProgressReport.objects.bulk_create([ProgressReport(player=p,team=team,period_start=start,
-            period_end=end,status="published",published_at=timezone.now(),strengths="پاس دقیق") for p in roster[:50]])
+            period_end=end,status="published",published_at=timezone.now(),strengths="پیش از دریافت پاس، موقعیت هم‌تیمی را بررسی می‌کند.",
+            next_steps="در هر جلسه دو دور دریافت پاس با هر دو پا و حرکت به فضای آزاد.",
+            development=dict(goal="کنترل اول به سمت فضای آزاد", criterion="۸ کنترل جهت‌دار از ۱۰ پاس",
+                juggling=18, controls=7, sprint20=4.25, review=boundary(1).isoformat())) for p in roster[:50]])
         post = create_post(club=club, coach=coach, teams=[team], title=f"آموزش تیم {i}",body="تمرین پاس")
         publish_post(post.pk)
         BillingRule.objects.create(team=team, plan=plans[max(0,i-7)], start=start, end=end,
@@ -178,6 +181,13 @@ class Simulation(LiveServerTestCase if os.getenv("SCALE_BROWSER") else Transacti
             self.assertEqual(api.post(url, {"entries":[{"player":other[4][0].pk,"status":"present"}]},
                                       format="json").status_code,400)
         if os.getenv("SCALE_BROWSER"):
+            from .progress import create_report
+            player = clubs[0][4][0]
+            draft = create_report(player=player, team=player.memberships.get(kind="primary").team,
+                period_start=timezone.localdate(), period_end=timezone.localdate(),
+                strengths="تصمیم‌گیری سریع در فضای محدود", next_steps="بازی سه به سه با دو لمس")
             User.objects.create_superuser("platform", password=password)
             subprocess.run(["node","scripts/scale-browser.cjs"], cwd=frontend, check=True,
                 env={**os.environ,"SCALE_PASSWORD":password,"SCALE_URL":self.live_server_url})
+            draft.refresh_from_db()
+            self.assertEqual(draft.development["sprint20"], 4.15)
