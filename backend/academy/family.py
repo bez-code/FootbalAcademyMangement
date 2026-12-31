@@ -1,0 +1,52 @@
+"""Read-only family projection for one authorized child."""
+from datetime import timedelta
+
+from django.db.models import F, Q, Sum
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+
+from .access import authorize, scope
+from .models import Attendance, Invoice, Player, ProgressReport, TrainingSession
+from .serializers import ProgressReportSerializer
+
+
+@api_view(["GET"])
+def child_dashboard(request, player_id):
+    authorize(request, "family")
+    players = scope(request, Player.objects.all())
+    if request.access and request.access.role == "family":
+        players = players.filter(pk__in=request.access.children.all())
+    player = get_object_or_404(players, pk=player_id)
+    now = timezone.now()
+    # Both membership boundaries are inclusive in the academy's Tehran time zone.
+    sessions = TrainingSession.objects.filter(
+        Q(team__memberships__end_date__isnull=True) |
+        Q(team__memberships__end_date__gte=F("starts_at__date")),
+        team__memberships__player=player,
+        team__memberships__start_date__lte=F("starts_at__date"),
+        team__branch__club_id=player.club_id,
+    ).select_related("team__branch", "coach").order_by("starts_at", "id")
+    statuses = dict(Attendance.objects.filter(player=player).values_list("session_id", "status"))
+    schedule, history = [], []
+    for session in sessions:
+        item = dict(id=session.id, title=session.title, team=session.team.name,
+                    branch=session.team.branch.name, coach=session.coach.name,
+                    starts_at=session.starts_at, minutes=session.duration_minutes)
+        if session.starts_at + timedelta(minutes=session.duration_minutes) > now:
+            schedule.append(item)
+        else:
+            history.append({**item, "status": statuses.get(session.pk, "unknown")})
+
+    invoices = Invoice.objects.filter(player=player).select_related("plan").annotate(
+        _paid_amount=Sum("payments__amount", default=0)).order_by("-period_start", "-id")
+    fees = [dict(id=i.id, plan=i.plan.name, start=i.period_start, end=i.period_end,
+                 total=i.total_amount, paid=i.paid_amount, balance=i.balance) for i in invoices]
+    reports = ProgressReport.objects.filter(player=player, status=ProgressReport.Status.PUBLISHED
+        ).select_related("team", "player").order_by("-period_end", "-id")
+    response = Response(dict(player=player.id, schedule=schedule, history=history[::-1], fees=fees,
+                             balance=sum(i["balance"] for i in fees),
+                             reports=ProgressReportSerializer(reports, many=True).data))
+    response["Cache-Control"] = "private, no-store"
+    return response

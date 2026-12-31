@@ -34,7 +34,7 @@ export class AppComponent implements OnInit {
     {id:'coaches', label:'مربیان', icon:'users'},
     {id:'evaluations', label:'ارزیابی بازیکنان', icon:'grid'},
     {id:'progress-reports', label:'گزارش پیشرفت', icon:'calendar'},
-    {id:'family', label:'نمای خانواده آزمایشی', icon:'users'},
+    {id:'family', label:'پنل خانواده', icon:'users'},
     {id:'feed', label:'فید آموزشی', icon:'calendar'},
     {id:'notifications', label:'اطلاع‌رسانی', icon:'link'},
     {id:'fee-plans', label:'الگوهای شهریه', icon:'calendar'},
@@ -90,7 +90,7 @@ export class AppComponent implements OnInit {
       const aliases:Record<string,string>={feed:'feed-posts',notifications:'notification-batches',family:'progress-reports'};
       this.resources=this.resources.filter(r=>a.read.includes(r));
       this.nav=this.nav.filter(n=>a.role==='family'? n.id==='family':
-        n.id==='dashboard'||this.canWrite(aliases[n.id]||n.id));
+        n.id==='dashboard'||(n.id==='family' ? a.role==='manager' : this.canWrite(aliases[n.id]||n.id)));
       if(a.role==='family') this.page='family';
     }
     this.load();

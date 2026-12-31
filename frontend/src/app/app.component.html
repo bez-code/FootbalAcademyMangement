@@ -37,7 +37,7 @@
       <div class="heading">
         <div><div class="eyebrow"><span></span> سامانه مدیریت آکادمی</div>
           <h1>{{page === 'dashboard' ? 'داشبورد باشگاه' : title}}</h1>
-          <p>{{page === 'dashboard' ? 'نمای کلی اعضا، تیم‌ها و شعبه‌های آکادمی' : 'مشاهده و ثبت اطلاعات ' + title}}</p>
+          <p>{{page === 'dashboard' ? 'نمای کلی اعضا، تیم‌ها و شعبه‌های آکادمی' : page === 'family' ? 'برنامه و سوابق فرزندان در باشگاه فعال' : 'مشاهده و ثبت اطلاعات ' + title}}</p>
         </div>
         @if (canWrite(currentResource) && page !== 'family' && page !== 'feed' && page !== 'notifications') {
         <button class="primary" (click)="open(page === 'dashboard' ? 'players' : currentResource)">

@@ -1,19 +1,52 @@
-<section class="panel">
-  <h2>گزارش‌های منتشرشده</h2>
-  <p>این نما برای آزمایش تجربه خانواده با داده ساختگی است.</p>
-  <label>بازیکن
-    <select [ngModel]="playerId" (ngModelChange)="choose($event)">
-      <option [ngValue]="0">انتخاب بازیکن</option>
-      @for (p of players; track p['id']) { <option [ngValue]="p['id']">{{p['full_name']}}</option> }
-    </select>
-  </label>
-  @if (loading) { <p>در حال دریافت…</p> }
-  @if (error) { <p class="error">{{error}}</p> }
-  @for (r of reports; track r.id) {
-    <article><span>{{r.player_name}} · {{r.team_name}}<br>{{date(r.period_start)}} تا {{date(r.period_end)}}</span>
-      <button (click)="selected = r">مشاهده گزارش</button></article>
-  } @empty { @if (playerId && !loading && !error) { <p>گزارش منتشرشده‌ای وجود ندارد.</p> } }
+<section class="picker">
+  @if(players.length){
+    <label>انتخاب فرزند
+      <select [ngModel]="playerId" (ngModelChange)="choose($event)">
+        @for(p of players;track p['id']){<option [ngValue]="p['id']">{{p['full_name']}} · کد {{num(p['id'])}}</option>}
+      </select>
+    </label>
+    <button (click)="choose(playerId)" [disabled]="loading">تازه‌سازی</button>
+  } @else {<p>هنوز بازیکنی به این حساب متصل نشده است.</p>}
 </section>
-@if (selected; as report) {
-  <app-report-detail [report]="report" [familyMode]="true" (closed)="selected = null" />
+@if(loading){<p role="status">در حال دریافت اطلاعات…</p>}
+@if(error){<p role="alert">{{error}}</p>}
+@if(dashboard;as d){
+  <div class="cards">
+    <section>
+      <h2>برنامه تمرین</h2><small>جلسات جاری و آینده به وقت تهران</small>
+      @for(s of d.schedule;track s.id){
+        <article><strong>{{s.title}}</strong>
+          <p>{{time(s.starts_at)}} · {{num(s.minutes)}} دقیقه</p>
+          <small>{{s.branch}} · {{s.team}} · مربی {{s.coach}}</small></article>
+      } @empty {<p>تمرینی در برنامه نیست.</p>}
+    </section>
+    <section>
+      <h2>شهریه</h2>
+      @if(d.fees.length){<p class="balance">مانده کل · {{num(d.balance)}} تومان</p>}
+      @for(f of d.fees;track f.id){
+        <article><strong>{{f.plan}}</strong>
+          <span>{{!f.balance?'تسویه شده':f.paid?'پرداخت بخشی':'پرداخت نشده'}}</span>
+          <p>{{date(f.start)}} تا {{date(f.end)}}</p>
+          <small>مبلغ نهایی {{num(f.total)}} · پرداختی {{num(f.paid)}} تومان</small>
+          <p>مانده {{num(f.balance)}} تومان</p></article>
+      } @empty {<p>شهریه‌ای ثبت نشده است.</p>}
+    </section>
+    <section>
+      <h2>حضور و غیاب</h2><small>جلسات پایان‌یافته از جدید به قدیم</small>
+      @for(s of d.history;track s.id){
+        <article><strong>{{s.title}}</strong><span [class.absent]="s.status==='absent'">{{labels[s.status]}}</span>
+          <p>{{time(s.starts_at)}}</p><small>{{s.branch}} · {{s.team}}</small></article>
+      } @empty {<p>جلسه پایان‌یافته‌ای وجود ندارد.</p>}
+    </section>
+    <section>
+      <h2>گزارش پیشرفت</h2>
+      @for(r of d.reports;track r.id){
+        <article><strong>{{r.team_name}}</strong><p>{{date(r.period_start)}} تا {{date(r.period_end)}}</p>
+          <button (click)="selected=r">مشاهده گزارش</button></article>
+      } @empty {<p>هنوز گزارشی منتشر نشده است.</p>}
+    </section>
+  </div>
+}
+@if(selected;as report){
+  <app-report-detail [report]="report" [familyMode]="true" (closed)="selected=null" />
 }
