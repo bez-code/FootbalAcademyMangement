@@ -15,7 +15,9 @@ export class NotificationsComponent implements OnChanges {
   @Input() selectedClub = 0;
   clubId = 0;
   teamIds: number[] = [];
-  channel = 'sms';
+  channel = 'internal';
+  private token = '';
+  statuses:Record<string,string> = {queued:'در صف', simulated:'پردازش آزمایشی', delivered:'در صندوق خانواده', unlinked:'بدون حساب خانواده', sent:'ارسال شد', failed:'ناموفق', sending:'در حال ارسال'};
   title = '';
   body = '';
   batches: Row[] = [];
@@ -25,7 +27,7 @@ export class NotificationsComponent implements OnChanges {
   recipients: Row[] | null = null;
   private generation = 0;
   invalidate() {
-    this.generation++;
+    this.generation++; this.token='';
     this.recipients = null;
     this.error = ''; this.notice = '';
   }
@@ -56,9 +58,14 @@ export class NotificationsComponent implements OnChanges {
     if (this.busy || !this.clubId || !this.teamIds.length) return;
     const preview = this.recipients === null;
     if (!preview && !this.recipients?.length) return;
+    if(!preview && !this.token){
+      const bytes=crypto.getRandomValues(new Uint8Array(16));
+      this.token=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+    }
     const generation = this.generation;
     this.busy = true; this.error = ''; this.notice = '';
     this.http.post<Row[]>('/api/notification-batches/' + (preview ? 'preview/' : ''), {
+      ...(preview?{}:{request_id:this.token}),
       club:this.clubId, teams:this.teamIds, channel:this.channel, title:this.title, body:this.body
     }).subscribe({
       next: rows => {
@@ -66,7 +73,7 @@ export class NotificationsComponent implements OnChanges {
         if (generation !== this.generation) return;
         if (preview) { this.recipients = rows; return; }
         this.invalidate(); this.title = ''; this.body = ''; this.teamIds = [];
-        this.notice = 'پیام‌ها در صف آزمایشی قرار گرفتند.'; this.load();
+        this.notice = this.channel==='internal'?'وضعیت تحویل هر بازیکن را در تاریخچه ببینید.':'پیام‌ها در صف خارجی قرار گرفتند.'; this.load();
       },
       error: e => { this.busy = false; if (generation === this.generation) this.error = this.message(e); }
     });

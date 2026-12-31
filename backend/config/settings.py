@@ -53,3 +53,9 @@ AUTH_PASSWORD_VALIDATORS = [
 OTP_MODE = os.getenv("OTP_MODE", "disabled")
 OTP_GATEWAY = os.getenv("OTP_GATEWAY", "")
 OTP_TOKEN = os.getenv("OTP_TOKEN", "")
+
+# Dotted callables, disabled by default. See README for the delivery contract.
+NOTIFICATION_PROVIDERS = {
+    "sms": os.getenv("NOTIFICATION_SMS_PROVIDER", ""),
+    "email": os.getenv("NOTIFICATION_EMAIL_PROVIDER", ""),
+}

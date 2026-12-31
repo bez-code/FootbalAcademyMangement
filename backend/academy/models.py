@@ -121,6 +121,7 @@ class AttendanceStatus(models.TextChoices):
 
 
 class TrainingSession(models.Model):
+    schedule_version = models.PositiveIntegerField(default=0)
     team = models.ForeignKey(Team, on_delete=models.PROTECT, related_name="training_sessions")
     coach = models.ForeignKey(Coach, on_delete=models.PROTECT, related_name="training_sessions")
     title = models.CharField(max_length=150)
@@ -208,11 +209,13 @@ class ClubExpense(models.Model):
 
 class NotificationBatch(models.Model):
     class Channel(models.TextChoices):
+        INTERNAL = "internal", "Internal"
         SMS = "sms", "SMS"
         EMAIL = "email", "Email"
 
     club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="notification_batches")
     teams = models.ManyToManyField(Team, related_name="notification_batches")
+    request_id = models.UUIDField(null=True, unique=True)
     channel = models.CharField(max_length=8, choices=Channel.choices)
     title = models.CharField(max_length=150)
     body = models.TextField()
@@ -222,6 +225,11 @@ class NotificationBatch(models.Model):
 class NotificationMessage(models.Model):
     class Status(models.TextChoices):
         QUEUED = "queued", "Queued"
+        DELIVERED = "delivered", "Delivered"
+        UNLINKED = "unlinked", "Unlinked"
+        SENDING = "sending", "Sending"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
         SIMULATED = "simulated", "Simulated"
 
     batch = models.ForeignKey(NotificationBatch, on_delete=models.PROTECT, related_name="messages")
@@ -274,4 +282,24 @@ class FeedRead(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["post", "player", "user"], name="unique_feed_read")
+        ]
+
+
+class InboxItem(models.Model):
+    access = models.ForeignKey(ClubAccess, on_delete=models.CASCADE)
+    player = models.ForeignKey(Player, on_delete=models.CASCADE)
+    event = models.CharField(max_length=128)
+    title = models.CharField(max_length=200)
+    body = models.TextField()
+    session = models.ForeignKey(TrainingSession, null=True, on_delete=models.CASCADE)
+    post = models.ForeignKey(FeedPost, null=True, on_delete=models.CASCADE)
+    invoice = models.ForeignKey(Invoice, null=True, on_delete=models.CASCADE)
+    batch = models.ForeignKey(NotificationBatch, null=True, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True)
+    retired = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["access", "player", "event"], name="unique_inbox_event")
         ]

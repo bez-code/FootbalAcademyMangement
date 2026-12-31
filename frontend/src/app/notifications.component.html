@@ -1,9 +1,9 @@
 <section class="panel">
   <h2>ساخت نوبت اطلاع‌رسانی</h2>
-  <p>این صف آزمایشی است و به سرویس پیامک یا ایمیل متصل نیست.</p>
+  <p>پیام داخلی مستقیم به صندوق خانواده می‌رود. ارسال خارجی به اتصال و اجرای سرویس نیاز دارد.</p>
   @if (!clubId) { <p>برای ادامه یک باشگاه را از بالای صفحه انتخاب کنید.</p> }
   <form (ngSubmit)="queue()">
-    <label>کانال<select name="channel" (ngModelChange)="invalidate()" [(ngModel)]="channel"><option value="sms">پیامک</option><option value="email">ایمیل</option></select></label>
+    <label>کانال<select name="channel" (ngModelChange)="invalidate()" [(ngModel)]="channel"><option value="internal">صندوق داخلی</option><option value="sms">پیامک</option><option value="email">ایمیل</option></select></label>
     <label>عنوان<input name="title" maxlength="150" (ngModelChange)="invalidate()" [(ngModel)]="title"></label>
     <label>متن پیام<textarea name="body" rows="4" (ngModelChange)="invalidate()" [(ngModel)]="body"></textarea></label>
     <fieldset><legend>تیم‌های دریافت‌کننده</legend>
@@ -20,21 +20,21 @@
       } @empty { <li>عضو فعالی پیدا نشد.</li> }</ul>
     }
     <button class="primary" type="submit" [disabled]="busy || !clubId || !teamIds.length || recipients?.length === 0">
-      {{recipients === null ? 'پیش‌نمایش گیرندگان' : 'افزودن به صف'}}</button>
+      {{recipients === null ? 'پیش‌نمایش گیرندگان' : channel==='internal'?'ارسال به صندوق خانواده':'افزودن به صف'}}</button>
   </form>
   @if (error) { <p class="error">{{error}}</p> }
   @if (notice) { <p>{{notice}}</p> }
 </section>
 <section class="panel">
-  <h2>صف اطلاع‌رسانی</h2>
+  <h2>تاریخچه اطلاع‌رسانی</h2>
   @for (b of batches; track b['id']) {
     <article>
       <h3>{{b['title']}}</h3>
-      <p>{{b['channel'] === 'sms' ? 'پیامک' : 'ایمیل'}} · {{b['team_names'].join('، ')}}</p>
+      <p>{{b['channel']==='internal'?'داخلی':b['channel'] === 'sms' ? 'پیامک' : 'ایمیل'}} · {{b['team_names'].join('، ')}}</p>
       <p class="body">{{b['body']}}</p>
       <ul>
         @for (m of b['messages']; track m['id']) {
-          <li>{{m['player_name']}} · {{m['status'] === 'queued' ? 'در صف' : 'پردازش آزمایشی'}}</li>
+          <li>{{m['player_name']}} · {{statuses[m['status']]}}</li>
         }
       </ul>
       @if (queued(b)) { <button (click)="simulate(b['id'])" [disabled]="busy">پردازش آزمایشی</button> }

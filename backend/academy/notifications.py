@@ -1,4 +1,4 @@
-"""Local notification queue simulation. No external delivery is performed."""
+"""Internal delivery and external queue management."""
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -19,7 +19,7 @@ def audience_ids(club, teams):
 
 
 @transaction.atomic
-def queue_batch(*, club, teams, channel, title, body):
+def queue_batch(*, club, teams, channel, title, body, request_id=None):
     if channel not in NotificationBatch.Channel.values:
         raise NotificationError("کانال معتبر نیست.")
     if not title.strip() or not body.strip():
@@ -27,9 +27,25 @@ def queue_batch(*, club, teams, channel, title, body):
     players = audience_ids(club, teams)
     if not players:
         raise NotificationError("در تیم‌های انتخابی بازیکن با عضویت فعال وجود ندارد.")
-    batch = NotificationBatch.objects.create(club=club, channel=channel, title=title, body=body)
+    fields = dict(club=club, channel=channel, title=title, body=body)
+    if request_id:
+        batch, created = NotificationBatch.objects.get_or_create(request_id=request_id, defaults=fields)
+        if not created:
+            if (any(getattr(batch, k) != v for k, v in fields.items())
+                    or set(batch.teams.all()) != set(teams)):
+                raise NotificationError("شناسه تکراری با اطلاعات متفاوت است.")
+            return batch
+    else:
+        batch = NotificationBatch.objects.create(**fields)
     batch.teams.set(teams)
-    NotificationMessage.objects.bulk_create([NotificationMessage(batch=batch, player_id=p) for p in players])
+    messages = [NotificationMessage(batch=batch, player_id=p) for p in players]
+    if channel == NotificationBatch.Channel.INTERNAL:
+        from .inbox import deliver
+        linked = deliver(club.pk, players, f"batch:{batch.pk}", title, body, batch=batch)
+        for message in messages:
+            message.status = "delivered" if message.player_id in linked else "unlinked"
+            message.processed_at = timezone.now()
+    NotificationMessage.objects.bulk_create(messages)
     return batch
 
 

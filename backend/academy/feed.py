@@ -33,6 +33,10 @@ def publish_post(post_id):
         post.status = FeedPost.Status.PUBLISHED
         post.published_at = timezone.now()
         post.save(update_fields=["status", "published_at"])
+        from .inbox import deliver
+        members = active_memberships(post.club_id).filter(team__in=post.teams.all())
+        deliver(post.club_id, members.values("player_id"), f"post:{post.pk}",
+                "اطلاعیه جدید" if post.kind == "notice" else "مطلب آموزشی جدید", post.title, post=post)
     return post
 
 

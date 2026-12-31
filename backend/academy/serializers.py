@@ -277,12 +277,13 @@ class NotificationMessageSerializer(serializers.ModelSerializer):
 
 
 class NotificationBatchSerializer(serializers.ModelSerializer):
+    request_id = serializers.UUIDField(required=False, write_only=True)
     messages = NotificationMessageSerializer(many=True, read_only=True)
     team_names = serializers.SlugRelatedField(source="teams", slug_field="name", many=True, read_only=True)
 
     class Meta:
         model = NotificationBatch
-        fields = ["id", "club", "teams", "team_names", "channel", "title", "body", "messages", "created_at"]
+        fields = ["id", "club", "teams", "team_names", "channel", "request_id", "title", "body", "messages", "created_at"]
         read_only_fields = ["created_at"]
 
     def create(self, validated_data):

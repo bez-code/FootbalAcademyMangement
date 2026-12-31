@@ -32,6 +32,8 @@ def record_payment(*, invoice_id, amount, paid_on, reference=""):
         raise FinanceError("مبلغ پرداخت باید بیشتر از صفر باشد.")
     if amount > invoice.total_amount - paid:
         raise FinanceError("مبلغ پرداخت از مانده مطالبه بیشتر است.")
+    if amount == invoice.total_amount - paid:
+        invoice.inboxitem_set.update(retired=True)
     return Payment.objects.create(invoice=invoice, amount=amount, paid_on=paid_on, reference=reference)
 
 

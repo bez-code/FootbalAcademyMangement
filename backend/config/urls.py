@@ -1,5 +1,5 @@
 from academy.family import child_dashboard, mark_read
-from academy import mobile
+from academy import mobile, inbox
 from academy import access
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
@@ -24,6 +24,8 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/inbox/", inbox.inbox),
+    path("api/inbox/<int:pk>/read/", inbox.read),
     path("api/family/players/<int:player_id>/feed/<int:post_id>/read/", mark_read),
     path("api/family/players/<int:player_id>/", child_dashboard),
     path("api/mobile/request/", mobile.request_code),

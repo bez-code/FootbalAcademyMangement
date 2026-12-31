@@ -108,6 +108,7 @@
       } @else if (!loading && page === 'notifications') {
         <app-notifications [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams" [selectedClub]="selectedClub" />
       } @else if (!loading && page === 'family') {
+        @if(access?.role==='family'){<app-inbox />}
         <app-family-preview [players]="rows('players')" />
       } @else if (!loading) {
         <section class="panel">
@@ -119,7 +120,11 @@
           </tr></thead><tbody>
             @for (row of rows(currentResource); track row['id']) {
               <tr>@for (col of columns[currentResource]; track col.key) { <td [attr.data-label]="col.label">{{display(currentResource, row, col.key)}}</td> }
-                @if (page === 'training-sessions') { <td><button class="text-button" (click)="attendanceSession = row">ثبت حضور</button></td> }
+                @if (page === 'training-sessions') { <td><button class="text-button" (click)="attendanceSession = row">ثبت حضور</button>
+                  @if(canWrite('training-sessions')){
+                    <button class="text-button" (click)="moving=row;newStart='';moveError=''">تغییر زمان</button>
+                  }
+                </td> }
                 @if (page === 'progress-reports') { <td><button class="text-button" (click)="openReport(row)">مشاهده گزارش</button></td> }
               </tr>
             } @empty { <tr><td class="empty" [attr.colspan]="columns[currentResource].length">هنوز اطلاعاتی ثبت نشده است.</td></tr> }
@@ -131,6 +136,24 @@
   </main>
 </div>
 
+@if(moving; as session){
+  <div class="overlay">
+    <section class="dialog" role="dialog" aria-modal="true" aria-label="تغییر زمان تمرین">
+      <h2>تغییر زمان {{session['title']}}</h2>
+      <form (ngSubmit)="move()">
+        <label class="field">زمان جدید به وقت تهران
+          <input required name="newStart" type="datetime-local" [(ngModel)]="newStart">
+        </label>
+        <p>با تغییر زمان، خانواده‌های مرتبط اعلان داخلی دریافت می‌کنند.</p>
+        @if(moveError){<p role="alert">{{moveError}}</p>}
+        <div class="actions">
+          <button type="submit" class="primary" [disabled]="saving || !newStart">ثبت زمان</button>
+          <button type="button" class="secondary" [disabled]="saving" (click)="moving=null">انصراف</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}
 @if (modal) {
   <div class="overlay" (click)="modal = null">
     <section class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'ثبت ' + labels[modal]" (click)="$event.stopPropagation()">

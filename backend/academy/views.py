@@ -133,6 +133,18 @@ class TrainingSessionViewSet(ListCreateViewSet):
     queryset = TrainingSession.objects.select_related("team", "coach").order_by("-starts_at", "-id")
     serializer_class = TrainingSessionSerializer
 
+    @action(detail=True, methods=["post"])
+    def reschedule(self, request, pk=None):
+        from rest_framework import serializers
+        from .inbox import reschedule
+        session = self.get_object()
+        start = serializers.DateTimeField().run_validation(request.data.get("starts_at"))
+        try:
+            updated = reschedule(session.pk, start)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        return Response(self.get_serializer(updated).data)
+
     @action(detail=True, methods=["get", "post"], url_path="attendance")
     def attendance(self, request, pk=None):
         session = self.get_object()

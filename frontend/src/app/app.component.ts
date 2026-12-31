@@ -7,6 +7,7 @@ import { AttendanceComponent } from './attendance.component';
 import { Report, ReportDetailComponent } from './report-detail.component';
 import { FamilyPreviewComponent } from './family-preview.component';
 import { FeedComponent } from './feed.component';
+import { InboxComponent } from './inbox.component';
 import { NotificationsComponent } from './notifications.component';
 
 type Resource = 'clubs' | 'branches' | 'seasons' | 'teams' | 'players' | 'memberships' | 'fee-plans' | 'invoices' | 'payments' | 'coaches' | 'training-sessions' | 'evaluations' | 'progress-reports' | 'expenses';
@@ -17,11 +18,22 @@ type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-loc
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent],
+  imports: [CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
 export class AppComponent implements OnInit {
+  moving:Row|null=null;
+  newStart='';
+  moveError='';
+  move(){
+    if(!this.moving || !this.newStart || this.saving)return;
+    this.saving=true;
+    this.http.post('/api/training-sessions/'+this.moving['id']+'/reschedule/', {starts_at:this.newStart}).subscribe({
+      next:()=>{this.saving=false;this.moving=null;this.notice='زمان جلسه ثبت شد.';this.load();},
+      error:e=>{this.saving=false;this.moveError=e.error?.detail || 'زمان جلسه را بررسی کنید.';}
+    });
+  }
   page: Page = 'dashboard';
   resources: Resource[] = ['clubs', 'branches', 'seasons', 'teams', 'players', 'memberships', 'fee-plans', 'invoices', 'payments', 'coaches', 'training-sessions', 'evaluations', 'progress-reports', 'expenses'];
   data: Record<Resource, Row[]> = { clubs: [], branches: [], seasons: [], teams: [], players: [], memberships: [], 'fee-plans': [], invoices: [], payments: [], coaches: [], 'training-sessions': [], evaluations: [], 'progress-reports': [], expenses: [] };
