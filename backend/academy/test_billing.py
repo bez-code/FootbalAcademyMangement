@@ -142,3 +142,22 @@ class BillingTests(TestCase):
         rows = self.api.get("/api/tuition-report/").data
         self.assertTrue(any(r["spent"] == 10 and self.team.name in r["team"] for r in rows))
         self.assertEqual(self.post("/api/billing/", **self.payload, discount=1, percent=5).status_code, 400)
+
+    def test_adjacent_monthly_rules_cannot_charge_twice_in_one_solar_month(self):
+        from persiantools.jdatetime import JalaliDate
+        self.plan.kind = "monthly"
+        self.plan.save()
+        today = JalaliDate(self.today)
+        first = JalaliDate(today.year, today.month, 1).to_gregorian()
+        last = first - timedelta(days=1)
+        previous = last - timedelta(days=7)
+        left = self.rule(start=str(previous), end=str(previous+timedelta(days=2)))
+        right = self.rule(start=str(previous+timedelta(days=3)), end=str(last))
+        self.assertEqual(self.post(left+"issue/").data["created"], 1)
+        self.assertEqual(self.post(right+"issue/").data["created"], 0)
+
+    def test_distinct_fixed_courses_using_same_plan(self):
+        first = self.rule(start=str(self.today-timedelta(days=20)), end=str(self.today-timedelta(days=10)))
+        second = self.rule()
+        self.assertEqual(self.post(first+"issue/").data["created"], 1)
+        self.assertEqual(self.post(second+"issue/").data["created"], 1)

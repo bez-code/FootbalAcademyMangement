@@ -1,7 +1,7 @@
 from io import BytesIO
 
 import xlsxwriter
-from django.db.models import Q, Sum
+from django.db.models import BigIntegerField, F, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
@@ -117,28 +117,36 @@ def workbook(tables):
 @api_view(["GET"])
 def report(request):
     club = selected_club(request)
-    invoices = Invoice.objects.filter(player__club=club).select_related(
-        "team__branch", "plan", "player").annotate(
-        _paid_amount=Sum("payments__amount", filter=Q(payments__reversed_at=None), default=0))
-    expenses = ClubExpense.objects.filter(club=club).select_related("branch", "team")
+    invoices = Invoice.objects.filter(player__club=club)
+    expenses = ClubExpense.objects.filter(club=club)
+    payments = Payment.objects.filter(invoice__player__club=club)
     groups = {}
 
-    def group(branch, team=None):
-        key = (branch.pk if branch else 0, team.pk if team else 0)
-        return groups.setdefault(key, dict(branch=f"{branch.name} · {branch.pk}" if branch else "بدون شعبه",
-            team=f"{team.name} · {team.pk}" if team else "بدون تیم", billed=0, paid=0, balance=0, spent=0))
+    def group(branch_id, branch, team_id, team):
+        key = (branch_id or 0, team_id or 0)
+        return groups.setdefault(key, dict(branch=f"{branch} · {branch_id}" if branch_id else "بدون شعبه",
+            team=f"{team} · {team_id}" if team_id else "بدون تیم", billed=0, paid=0, balance=0, spent=0))
 
-    for invoice in invoices:
-        row = group(invoice.team.branch if invoice.team else None, invoice.team)
-        row["billed"] += invoice.total_amount
-        row["paid"] += invoice.paid_amount
-        row["balance"] += invoice.balance
-    for expense in expenses:
-        group(expense.branch, expense.team)["spent"] += expense.amount
+    # Aggregate separately so multiple payments do not multiply invoice totals.
+    dimensions = ("team__branch_id", "team__branch__name", "team_id", "team__name")
+    net = F("quantity") * F("unit_amount") - F("discount")
+    for *key, total in invoices.values_list(*dimensions).annotate(total=Sum(net, output_field=BigIntegerField())):
+        group(*key)["billed"] = total
+    payment_dims = ["invoice__" + field for field in dimensions]
+    for *key, total in payments.filter(reversed_at=None).values_list(*payment_dims).annotate(total=Sum("amount")):
+        group(*key)["paid"] = total
+    expense_dims = ("branch_id", "branch__name", "team_id", "team__name")
+    for *key, total in expenses.values_list(*expense_dims).annotate(total=Sum("amount")):
+        group(*key)["spent"] = total
     rows = [groups[k] for k in sorted(groups)]
+    for row in rows:
+        row["balance"] = row["billed"] - row["paid"]
     if request.query_params.get("export") != "xlsx":
         return Response(rows, headers={"Cache-Control": "private, no-store"})
-    payments = Payment.objects.filter(invoice__player__club=club).select_related("invoice__player")
+    invoices = invoices.select_related("team", "plan", "player").annotate(
+        _paid_amount=Sum("payments__amount", filter=Q(payments__reversed_at=None), default=0))
+    expenses = expenses.select_related("branch", "team")
+    payments = payments.select_related("invoice__player")
     return workbook([
         ("گزارش تومان", ["شعبه", "تیم", "شهریه", "دریافت خالص", "مانده", "هزینه"],
          (r.values() for r in rows)),

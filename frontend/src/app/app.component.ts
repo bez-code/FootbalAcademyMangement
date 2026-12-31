@@ -128,13 +128,66 @@ export class AppComponent implements OnInit {
     }
     this.load();
   }
-  load() {
-    this.loading = true; this.error = '';
+  tablePage=1;
+  readonly pageSize=40;
+  financialCount=0;
+  filterPlayer=0;
+  unpaid:Row[]=[];
+  paymentPlayer=0;
+  private generation=0;
+  private selectorVersion=0;
+  get financial(){return this.page==='invoices'||this.page==='payments';}
+  get totalRows(){return this.financial?this.financialCount:this.rows(this.currentResource).length;}
+  get tableRows(){
+    const rows=this.rows(this.currentResource);
+    return this.financial?rows:rows.slice((this.tablePage-1)*this.pageSize,this.tablePage*this.pageSize);
+  }
+  load(){
+    const version=++this.generation;
+    this.loading=true;this.error='';this.tablePage=1;
     if(this.canWrite('invoices')) this.loadFinanceSummary(this.selectedClub);
-    const calls = Object.fromEntries(this.resources.map(r => [r, this.http.get<Row[]>(this.api + r + '/')]));
+    const calls=Object.fromEntries(this.resources.filter(r=>r!=='payments' && r!=='invoices')
+      .map(r=>[r,this.http.get<Row[]>(this.api+r+'/')]));
     forkJoin(calls).subscribe({
-      next: result => { this.data = {...this.data,...result} as Record<Resource, Row[]>; this.loading = false; },
-      error: () => { this.loading = false; this.error = 'ارتباط با بک‌اند برقرار نشد. اجرای Django را بررسی کنید.'; }
+      next: result=>{
+        if(version!==this.generation)return;
+        this.data={...this.data,...result} as Record<Resource,Row[]>;
+        this.loading=false;
+        if(this.financial)this.showPage(1);
+      },
+      error:()=>{this.loading=false;this.error='ارتباط با بک‌اند برقرار نشد. اجرای Django را بررسی کنید.';}
+    });
+  }
+  showPage(n:number){
+    this.tablePage=n;
+    if(!this.financial)return;
+    const version=++this.generation;
+    const resource=this.currentResource;
+    this.loading=true;this.error='';
+    const filter=this.filterPlayer?'&player='+this.filterPlayer:'';
+    this.http.get<{count:number;results:Row[]}>(this.api+resource+'/?page='+n+filter).subscribe({
+      next:r=>{
+        if(version!==this.generation)return;
+        this.data[resource]=r.results;this.financialCount=r.count;this.loading=false;
+      },
+      error:()=>{
+        if(version!==this.generation)return;
+        this.data[resource]=[];this.financialCount=0;this.loading=false;this.error='دریافت صفحه مالی انجام نشد.';
+      }
+    });
+  }
+  selectPayer(id:number){
+    this.paymentPlayer=id;
+    const version=++this.selectorVersion;
+    this.unpaid=[];delete this.form['invoice'];this.formError='';
+    if(!id)return;
+    this.http.get<Row[]>(this.api+'invoices/?player='+id).subscribe({
+      next:rows=>{
+        if(version!==this.selectorVersion)return;
+        this.unpaid=rows.filter(r=>r['balance']>0);
+        if(!this.unpaid.length)this.formError='مطالبه باز برای این بازیکن وجود ندارد.';
+      },
+      error:()=>{if(version===this.selectorVersion)this.formError='دریافت مطالبات انجام نشد.';}
     });
   }
   loadFinanceSummary(club: number) {
@@ -143,7 +196,11 @@ export class AppComponent implements OnInit {
       .subscribe({next: value => { if (club === this.selectedClub) this.finance = value; }, error: () => { this.finance = null; }});
   }
   openReport(row: Row) { this.selectedReport = row as Report; }
-  go(page: Page) { this.page = page; this.notice = ''; }
+  go(page: Page) {
+    this.page=page;this.notice='';this.filterPlayer=0;this.tablePage=1;
+    if(!this.loading && !this.error)this.showPage(1);
+    else this.load();
+  }
   get title() { return this.nav.find(n => n.id === this.page)?.label || ''; }
   get currentResource(): Resource { return this.page === 'dashboard' || this.page === 'family' || this.page === 'feed' || this.page === 'notifications' ? 'players' : this.page; }
   get clubName() { return this.data.clubs.find(c => c['id'] === this.selectedClub)?.['name'] || 'همه باشگاه‌ها'; }
@@ -164,6 +221,7 @@ export class AppComponent implements OnInit {
     return row['club'];
   }
   rows(r: Resource): Row[] {
+    if(this.access && this.access.id===this.selectedClub)return this.data[r];
     return this.data[r].filter(row => !this.selectedClub || this.clubOf(r, row) === this.selectedClub);
   }
   get stats() {
@@ -176,9 +234,11 @@ export class AppComponent implements OnInit {
   }
   number(n: number) { return n.toLocaleString('fa-IR'); }
   today = new Intl.DateTimeFormat('fa-IR', {weekday:'long', day:'numeric', month:'long', year:'numeric'}).format(new Date());
+  private dates=new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium',timeZone:'UTC'});
+  private times=new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Tehran'});
   date(value: string) {
     if (!value) return '—';
-    return new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium', timeZone:'UTC'}).format(new Date(value + 'T12:00:00Z'));
+    return this.dates.format(new Date(value + 'T12:00:00Z'));
   }
   nameOf(r: Resource, id: number) {
     const row = this.data[r].find(x => x['id'] === id);
@@ -188,6 +248,7 @@ export class AppComponent implements OnInit {
   open(r: Resource) {
     this.modal = r; this.form = {}; this.formError = '';
     if (this.selectedClub) this.form['club'] = this.selectedClub;
+    if (r === 'payments') this.selectPayer(this.filterPlayer);
     if (r === 'memberships') this.form['kind'] = 'primary';
     if (r === 'fee-plans') this.form['kind'] = 'monthly';
     if (r === 'training-sessions') this.form['duration_minutes'] = 60;
@@ -201,8 +262,8 @@ export class AppComponent implements OnInit {
   }
   options(f: Field): {value: string | number; label: string}[] {
     if (f.options === 'feeKind') return [{value:'monthly',label:'ماهانه'},{value:'attendance',label:'به‌ازای هر حضور'},{value:'course',label:'دوره ثابت'},{value:'sessions',label:'بسته جلسات'},{value:'custom',label:'توافقی'}];
-    if (f.options === 'invoices') return this.rows('invoices').filter(x => x['balance'] > 0).map(x => ({
-      value:x['id'], label:x['player_name'] + ' · ' + x['plan_name'] + ' · #' + this.number(x['id'])
+    if (f.options === 'invoices') return this.unpaid.map(x => ({
+      value:x['id'], label:x['player_name'] + ' · ' + x['plan_name'] + ' · ' + this.date(x['period_start']) + ' · ' + this.number(x['balance']) + ' تومان · #' + this.number(x['id'])
     }));
     if (f.options === 'kind') return [{value:'primary',label:'اصلی'},{value:'guest',label:'مهمان'}];
     if (!f.options) return [];
@@ -245,7 +306,7 @@ export class AppComponent implements OnInit {
     if(col==='state')return row['reversed_at']?'برگشت خورده · '+row['reason']:row['replaces']?'جایگزین رسید '+row['replaces']:'ثبت شده';
     if (col === 'status') return row[col] === 'published' ? 'منتشرشده' : 'پیش‌نویس';
     if (['technical','tactical','physical','teamwork'].includes(col)) return this.number(row[col]);
-    if (col === 'starts_at' && row[col]) return new Intl.DateTimeFormat('fa-IR', {dateStyle:'medium', timeStyle:'short', timeZone:'Asia/Tehran'}).format(new Date(row[col]));
+    if (col === 'starts_at' && row[col]) return this.times.format(new Date(row[col]));
     if (col === 'duration_minutes') return this.number(row[col]) + ' دقیقه';
     if (col === 'branch_name' || col === 'coach_name') return String(row[col] || '—');
     if (col === 'team') return this.nameOf('teams',row[col]);
@@ -257,6 +318,7 @@ export class AppComponent implements OnInit {
       return kinds[row[col]] || row[col];
     }
     if (['unit_amount','total_amount','paid_amount','balance','amount','discount'].includes(col)) return this.number(row[col]) + ' تومان';
+    if (col === 'invoice' && row['invoice_label']) return row['invoice_label'];
     if (col === 'invoice') {
       const i = this.data.invoices.find(x => x['id'] === row[col]);
       return i ? i['player_name'] + ' · #' + this.number(i['id']) : '—';

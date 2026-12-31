@@ -85,13 +85,31 @@ class FeePlanViewSet(ListCreateViewSet):
     serializer_class = FeePlanSerializer
 
 
-class InvoiceViewSet(ListCreateViewSet):
+class FinancialList(ListCreateViewSet):
+    def list(self, request, *args, **kwargs):
+        from rest_framework.pagination import PageNumberPagination
+        from rest_framework import serializers
+        qs = self.get_queryset()
+        if "player" in request.query_params:
+            player = serializers.IntegerField(min_value=1, max_value=2**63-1).run_validation(
+                request.query_params["player"])
+            field = "player_id" if qs.model == Invoice else "invoice__player_id"
+            qs = qs.filter(**{field:player})
+        if "page" not in request.query_params:
+            return Response(self.get_serializer(qs, many=True).data)
+        pager = PageNumberPagination()
+        pager.page_size = 40
+        page = pager.paginate_queryset(qs.order_by("-id"), request, view=self)
+        return pager.get_paginated_response(self.get_serializer(page, many=True).data)
+
+
+class InvoiceViewSet(FinancialList):
     queryset = Invoice.objects.select_related("player", "plan").annotate(
         _paid_amount=Sum("payments__amount", filter=Q(payments__reversed_at=None), default=0)).order_by("id")
     serializer_class = InvoiceSerializer
 
 
-class PaymentViewSet(ListCreateViewSet):
+class PaymentViewSet(FinancialList):
     queryset = Payment.objects.select_related("invoice__player", "invoice__plan").order_by("id")
     serializer_class = PaymentSerializer
 
@@ -133,6 +151,16 @@ class TrainingSessionViewSet(ListCreateViewSet):
     queryset = TrainingSession.objects.select_related("team", "coach").order_by("-starts_at", "-id")
     serializer_class = TrainingSessionSerializer
 
+    def get_serializer(self, *args, **kwargs):
+        result = super().get_serializer(*args, **kwargs)
+        access = self.request.access
+        if access and access.role == "staff" and "training" not in access.features:
+            # Feed editors only need the list of sessions to link a post.
+            fields = getattr(result, "child", result).fields
+            for key in set(fields) - {"id", "team", "title", "starts_at"}:
+                fields.pop(key)
+        return result
+
     @action(detail=True, methods=["post"])
     def reschedule(self, request, pk=None):
         from rest_framework import serializers
@@ -147,6 +175,7 @@ class TrainingSessionViewSet(ListCreateViewSet):
 
     @action(detail=True, methods=["get", "post"], url_path="attendance")
     def attendance(self, request, pk=None):
+        authorize(request, "evaluations")
         session = self.get_object()
         if request.method == "POST":
             serializer = AttendanceBatchSerializer(data=request.data)
@@ -167,7 +196,7 @@ class PlayerEvaluationViewSet(ListCreateViewSet):
 
 
 class ProgressReportViewSet(ListCreateViewSet):
-    queryset = ProgressReport.objects.select_related("player").order_by("-created_at", "-id")
+    queryset = ProgressReport.objects.select_related("player", "team").order_by("-created_at", "-id")
     serializer_class = ProgressReportSerializer
 
     @action(detail=True, methods=["post"])
@@ -203,7 +232,7 @@ def family_reports(request):
     player = request.query_params.get("player", "")
     if not player.isdecimal():
         return Response({"detail": "بازیکن را انتخاب کنید."}, status=400)
-    reports = scope(request, ProgressReport.objects.all()).filter(player_id=player, status=ProgressReport.Status.PUBLISHED)
+    reports = scope(request, ProgressReport.objects.select_related("player", "team")).filter(player_id=player, status=ProgressReport.Status.PUBLISHED)
     if request.access and request.access.role == "family":
         reports = reports.filter(player__in=request.access.children.all())
     return Response(ProgressReportSerializer(reports.order_by("-period_end"), many=True).data)
@@ -238,7 +267,7 @@ def team_feed(request):
     team = request.query_params.get("team", "")
     if not team.isdecimal() or not scope(request, Team.objects.all()).filter(pk=team).exists():
         return Response({"detail": "تیم معتبر انتخاب کنید."}, status=400)
-    posts = scope(request, FeedPost.objects.all()).filter(teams__id=team, status=FeedPost.Status.PUBLISHED).order_by("-published_at", "-id")
+    posts = scope(request, FeedPost.objects.select_related("coach").prefetch_related("teams")).filter(teams__id=team, status=FeedPost.Status.PUBLISHED).order_by("-published_at", "-id")
     return Response(FeedPostSerializer(posts, many=True).data)
 
 

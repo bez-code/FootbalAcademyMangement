@@ -70,3 +70,14 @@ class TrainingTests(TestCase):
             "title": "New", "starts_at": "2026-04-11T16:00:00+03:30"}, format="json")
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.json()["duration_minutes"], 60)
+
+    def test_feed_permission_does_not_grant_roster(self):
+        from .models import ClubAccess
+        staff = User.objects.create_user("editor")
+        ClubAccess.objects.create(user=staff, club=self.club, role="staff", features=["feed"])
+        self.api.force_authenticate(staff)
+        self.api.credentials(HTTP_X_CLUB=str(self.club.pk))
+        sessions = self.api.get("/api/training-sessions/")
+        self.assertEqual(sessions.status_code, 200)
+        self.assertEqual(self.api.get(f"/api/training-sessions/{self.session.pk}/attendance/").status_code, 403)
+        self.assertNotIn("training_plan", sessions.json()[0])

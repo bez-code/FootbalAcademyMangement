@@ -1,4 +1,5 @@
 """Generate invoices only for explicitly configured team rules."""
+from collections import defaultdict
 from datetime import timedelta
 
 from django.db import transaction
@@ -6,7 +7,7 @@ from django.db.models import Q
 from django.utils import timezone
 from persiantools.jdatetime import JalaliDate
 
-from .finance import create_invoice, record_payment, FinanceError
+from .finance import charge_window, record_payment, FinanceError
 from .models import Attendance, BillingRule, FeePlan, Invoice, Payment, Team, Player
 
 
@@ -43,7 +44,7 @@ def define_rule(**data):
     return BillingRule.objects.create(**data)
 
 
-def charges(rule, membership, today):
+def charges(rule, membership, today, attendance):
     start = max(membership.start_date, rule.start)
     end = min(membership.end_date or rule.end, rule.end)
     if start > min(today, end):
@@ -60,19 +61,15 @@ def charges(rule, membership, today):
     elif kind in ("course", "custom"):
         yield start, end, "once", "دوره ثابت"
     else:
-        entries = Attendance.objects.filter(
-            player=membership.player, session__team=rule.team, status__in=["present", "late"],
-            session__starts_at__date__range=(start, end), session__starts_at__lte=timezone.now()
-        ).order_by("session__starts_at", "session_id").select_related("session")
+        entries = ((day, pk, title) for day, pk, title in attendance if start <= day <= end)
         size = rule.plan.sessions_per_package if kind == "sessions" else 1
-        for n, entry in enumerate(entries):
+        for n, (day, session_id, title) in enumerate(entries):
             if n % size:
                 continue
-            day = timezone.localdate(entry.session.starts_at)
             if kind == "sessions":
                 yield day, day, f"pack-{n//size}", f"بسته {size} جلسه‌ای شماره {n//size+1}"
             else:
-                yield day, day, f"session-{entry.session_id}", f"جلسه {entry.session_id} · {entry.session.title}"
+                yield day, day, f"session-{session_id}", f"جلسه {session_id} · {title}"
 
 
 @transaction.atomic
@@ -81,38 +78,58 @@ def issue(rule_id):
     if not rule.active:
         return 0
     today = timezone.localdate()
-    members = rule.team.memberships.filter(player__club_id=rule.plan.club_id).select_related("player")
+    if rule.team.branch.club_id != rule.plan.club_id:
+        raise FinanceError("تیم و الگو متعلق به یک باشگاه نیستند.")
+    members = rule.team.memberships.filter(player__club_id=rule.plan.club_id,
+        start_date__lte=min(today, rule.end)).filter(Q(end_date=None) | Q(end_date__gte=rule.start))
     if rule.player_id:
         members = members.filter(player_id=rule.player_id)
+    members = list(members.order_by("player_id"))
+    ids = [m.player_id for m in members]
+    if not ids:
+        return 0
+    # Match the manual invoice lock, in stable order across overlapping teams.
+    list(Player.objects.select_for_update().filter(pk__in=ids).order_by("pk").values_list("pk", flat=True))
+    per_session = rule.plan.kind in ("sessions", "attendance")
+    attendance = defaultdict(list)
+    if per_session:
+        entries = Attendance.objects.filter(
+            player_id__in=ids, session__team=rule.team, status__in=["present", "late"],
+            session__starts_at__date__range=(rule.start, rule.end), session__starts_at__lte=timezone.now()
+        ).order_by("session__starts_at", "session_id").values_list(
+            "player_id", "session__starts_at", "session_id", "session__title")
+        for player, stamp, pk, title in entries:
+            attendance[player].append((timezone.localdate(stamp), pk, title))
+
+    existing = Invoice.objects.filter(player_id__in=ids, plan=rule.plan).filter(
+        Q(team=rule.team) | Q(team=None))
+    invoiced_periods = defaultdict(list)
+    issued = set()
+    for pid, first, last, key, start, end in existing.values_list(
+            "player_id", "period_start", "period_end", "billing_key", "rule__start", "rule__end"):
+        if not key or not per_session:
+            invoiced_periods[pid].append((first, last))
+        if key and (per_session or key.startswith(f"{rule.pk}:")) and (rule.plan.kind != "sessions" or (start <= rule.end and end >= rule.start)):
+            issued.add((pid, key.split(":", 2)[2]))
+
     discount = rule.discount or rule.plan.unit_amount * rule.percent // 100
-    issued = set(rule.invoice_set.values_list("billing_key", flat=True))
-    count = 0
-    for membership in members.order_by("player_id"):
-        for first, last, token, label in charges(rule, membership, today):
-            key = f"{rule.pk}:{membership.player_id}:{token}"
-            if key in issued:
+    if not 0 <= discount <= rule.plan.unit_amount or not 1 <= rule.installments <= 36 or not 1 <= rule.interval <= 365:
+        raise FinanceError("تخفیف یا اقساط برنامه معتبر نیست.")
+    pending = []
+    for membership in members:
+        pid = membership.player_id
+        for first, last, token, label in charges(rule, membership, today, attendance[pid]):
+            if (pid, token) in issued:
                 continue
-            player = membership.player
-            # Lock in the same order as manual creation and check earlier invoices.
-            Player.objects.select_for_update().get(pk=player.pk)
-            existing = Invoice.objects.filter(player=player, plan=rule.plan).filter(
-                Q(team=rule.team) | Q(team=None))
-            if rule.plan.kind in ("sessions", "attendance"):
-                if existing.filter(rule=None, period_start__lte=first, period_end__gte=first).exists():
-                    continue
-                prior = existing.filter(billing_key__endswith=f":{token}", team=rule.team)
-                if rule.plan.kind == "sessions":
-                    prior = prior.filter(rule__start__lte=rule.end, rule__end__gte=rule.start)
-                if prior.exists():
-                    continue
-            elif existing.filter(period_start__lte=last, period_end__gte=first).exists():
+            lower, upper = charge_window(rule.plan, first, last)
+            if any(a <= upper and b >= lower for a, b in invoiced_periods[pid]):
                 continue
-            create_invoice(player=player, plan=rule.plan, team=rule.team, period_start=first,
-                           period_end=last, discount=discount, installments=rule.installments,
-                           interval=rule.interval, due_on=first, description=label, rule=rule,
-                           billing_key=key)
-            count += 1
-    return count
+            pending.append(Invoice(player_id=pid, plan=rule.plan, team=rule.team, rule=rule,
+                period_start=first, period_end=last, billing_key=f"{rule.pk}:{pid}:{token}",
+                unit_amount=rule.plan.unit_amount, discount=discount, installments=rule.installments,
+                interval=rule.interval, due_on=first, description=label))
+    Invoice.objects.bulk_create(pending, batch_size=500)
+    return len(pending)
 
 
 @transaction.atomic

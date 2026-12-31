@@ -27,3 +27,6 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   body app-root .overlay:has(.receipt) {position:absolute;inset:0;background:white;display:block}
   body app-root .receipt {max-height:none;overflow:visible;box-shadow:none;width:100%;margin:0}
 }
+.pager,.filter-player {display:flex;align-items:center;gap:14px;padding:8px 18px}
+.pager button:disabled {opacity:.5;cursor:default}
+.filter-player select {max-width:75%;min-width:0}

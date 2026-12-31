@@ -70,8 +70,10 @@ def reminders():
                 session_notice(session)
     today = timezone.localdate()
     week = today - timedelta(days=(today.weekday() + 2) % 7)
+    families = ClubAccess.children.through.objects.filter(clubaccess__role="family")
     invoices = Invoice.objects.filter(
-        Q(due_on__lte=today) | Q(due_on=None, period_start__lte=today)
+        Q(due_on__lte=today) | Q(due_on=None, period_start__lte=today),
+        player_id__in=families.values("player_id")
     ).annotate(
         paid=Sum("payments__amount", filter=Q(payments__reversed_at=None), default=0)
     ).filter(paid__lt=F("quantity") * F("unit_amount") - F("discount"))

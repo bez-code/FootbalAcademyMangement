@@ -1,4 +1,7 @@
 """Financial operations shared by the API and future interfaces."""
+from datetime import timedelta
+
+from persiantools.jdatetime import JalaliDate
 from django.db import transaction
 from django.db.models import Sum
 from .models import Invoice, Payment
@@ -6,6 +9,15 @@ from .models import Invoice, Payment
 
 class FinanceError(ValueError):
     pass
+
+
+def charge_window(plan, start, end):
+    """A full-price monthly charge reserves the entire Jalali month."""
+    if plan.kind != "monthly":
+        return start, end
+    first, last = JalaliDate(start), JalaliDate(end)
+    following = JalaliDate(last.year + int(last.month == 12), last.month % 12 + 1, 1)
+    return JalaliDate(first.year, first.month, 1).to_gregorian(), following.to_gregorian()-timedelta(days=1)
 
 
 @transaction.atomic
@@ -21,6 +33,8 @@ def create_invoice(*, player, plan, period_start, period_end, quantity=1, discou
         raise FinanceError("عضویت بازیکن در تیم این دوره معتبر نیست.")
     if not 1 <= installments <= 36 or not 1 <= interval <= 365:
         raise FinanceError("تعداد اقساط باید ۱ تا ۳۶ و فاصله ۱ تا ۳۶۵ روز باشد.")
+    if period_end < period_start:
+        raise FinanceError("پایان دوره پیش از شروع آن است.")
     if period_end.year > 9900 or (due_on or period_start).year > 9900:
         raise FinanceError("تاریخ خارج از محدوده است.")
     if not rule and plan.kind == "attendance":
@@ -28,10 +42,11 @@ def create_invoice(*, player, plan, period_start, period_end, quantity=1, discou
     previous = Invoice.objects.filter(player=player, plan=plan)
     if team:
         previous = previous.filter(Q(team=team) | Q(team=None))
-    if not rule and previous.filter(period_start__lte=period_end, period_end__gte=period_start).exists():
+    if plan.kind == "monthly" and period_start.year < 1900:
+        raise FinanceError("تاریخ شروع ماه معتبر نیست.")
+    lower, upper = charge_window(plan, period_start, period_end)
+    if not rule and previous.filter(period_start__lte=upper, period_end__gte=lower).exists():
         raise FinanceError("مطالبه این دوره قبلاً ثبت شده است.")
-    if period_end < period_start:
-        raise FinanceError("پایان دوره پیش از شروع آن است.")
     if quantity < 1:
         raise FinanceError("تعداد باید حداقل یک باشد.")
     if discount < 0 or discount > plan.unit_amount * quantity:

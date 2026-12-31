@@ -11,9 +11,9 @@ class TrainingError(ValueError):
 
 def roster_ids(session):
     day = timezone.localtime(session.starts_at).date()
-    members = Membership.objects.filter(team=session.team, start_date__lte=day).filter(
+    members = Membership.objects.filter(team=session.team, player__club_id=session.team.branch.club_id, start_date__lte=day).filter(
         Q(end_date__isnull=True) | Q(end_date__gte=day)).values_list("player_id", flat=True)
-    recorded = session.attendance.values_list("player_id", flat=True)
+    recorded = session.attendance.filter(player__club_id=session.team.branch.club_id).values_list("player_id", flat=True)
     return set(members) | set(recorded)
 
 
@@ -37,9 +37,10 @@ def record_attendance(*, session_id, entries, coach_status=None):
         seen.add(player_id)
     if coach_status is not None and coach_status not in ["", *AttendanceStatus.values]:
         raise TrainingError("وضعیت حضور مربی معتبر نیست.")
-    for entry in entries:
-        Attendance.objects.update_or_create(session=session, player_id=entry["player"],
-                                            defaults={"status": entry["status"]})
+    Attendance.objects.bulk_create(
+        [Attendance(session=session, player_id=e["player"], status=e["status"]) for e in entries],
+        update_conflicts=True, unique_fields=["session", "player"], update_fields=["status"],
+    )
     if coach_status is not None:
         session.coach_status = coach_status
         session.save(update_fields=["coach_status"])

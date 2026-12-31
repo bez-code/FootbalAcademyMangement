@@ -116,14 +116,29 @@
             [reporting]="page==='invoices'" (changed)="notice=$event;load()" />
         }
         <section class="panel">
-          <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(rows(currentResource).length)}} رکورد</p></div></div>
+          <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(totalRows)}} رکورد</p></div></div>
+          @if(financial){
+            <label class="filter-player">بازیکن
+              <select [ngModel]="filterPlayer" (ngModelChange)="filterPlayer=$event;showPage(1)">
+                <option [ngValue]="0">همه بازیکنان</option>
+                @for(p of rows('players');track p['id']){<option [ngValue]="p['id']">{{p['full_name']}} · {{p['id']}}</option>}
+              </select>
+            </label>
+          }
+          @if(totalRows>pageSize){
+            <div class="pager">
+              <button class="text-button" [disabled]="tablePage===1" (click)="showPage(tablePage-1)">قبلی</button>
+              <span>صفحه {{number(tablePage)}}</span>
+              <button class="text-button next" [disabled]="tablePage*pageSize>=totalRows" (click)="showPage(tablePage+1)">بعدی</button>
+            </div>
+          }
           <div class="table-wrap"><table class="records"><thead><tr>
             @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
             @if(page==='payments' || page==='invoices'){<th>جزئیات</th>}
             @if (page === 'training-sessions') { <th>حضور و غیاب</th> }
             @if (page === 'progress-reports') { <th>جزئیات</th> }
           </tr></thead><tbody>
-            @for (row of rows(currentResource); track row['id']) {
+            @for (row of tableRows; track row['id']) {
               <tr>@for (col of columns[currentResource]; track col.key) { <td [attr.data-label]="col.label">{{display(currentResource, row, col.key)}}</td> }
                 @if(page==='payments'){
                   <td>
@@ -218,6 +233,14 @@
     <section class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'ثبت ' + labels[modal]" (click)="$event.stopPropagation()">
       <div class="dialog-head"><h2>ثبت {{labels[modal]}}</h2><button class="close" (click)="modal = null" aria-label="بستن"><svg><use href="#i-close"/></svg></button></div>
       <form (ngSubmit)="save()">
+        @if(modal==='payments'){
+          <label class="field">بازیکن
+            <select name="payer" [ngModel]="paymentPlayer" (ngModelChange)="selectPayer($event)">
+              <option [ngValue]="0">انتخاب بازیکن</option>
+              @for(p of rows('players');track p['id']){<option [ngValue]="p['id']">{{p['full_name']}} · {{p['id']}}</option>}
+            </select>
+          </label>
+        }
         @for (f of fields[modal]; track f.key) {
           <label class="field"><span>{{f.label}} @if (f.optional) { <small>اختیاری</small> }</span>
             @if (f.type === 'select') {
