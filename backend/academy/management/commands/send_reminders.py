@@ -13,9 +13,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         while True:
-            close_old_connections()
             reminders()
             self.stdout.write("Internal reminder scan completed.")
             if not options["watch"]:
                 return
             sleep(900)
+            close_old_connections()
