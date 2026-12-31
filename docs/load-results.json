@@ -1,0 +1,114 @@
+{
+  "run": "https://github.com/bez-code/FootbalAcademyMangement/actions/runs/52927058508",
+  "commit": "0ef44a9f86f09bf1eaf6d28804583cd0aa1356b8",
+  "database": {
+    "db_bytes": 30614031,
+    "races": "passed"
+  },
+  "samples": [
+    {
+      "cores": 1,
+      "users": 10,
+      "errors": 0,
+      "rps": 44.9,
+      "p50": 209,
+      "p95": 255,
+      "p99": 271,
+      "app_cpu": 54,
+      "pg_cpu": 46,
+      "app_rss_mb": 146,
+      "pg_mb": 209
+    },
+    {
+      "cores": 1,
+      "users": 30,
+      "errors": 0,
+      "rps": 45.2,
+      "p50": 646,
+      "p95": 733,
+      "p99": 747,
+      "app_cpu": 51,
+      "pg_cpu": 49,
+      "app_rss_mb": 148,
+      "pg_mb": 210
+    },
+    {
+      "cores": 1,
+      "users": 50,
+      "errors": 0,
+      "rps": 44.3,
+      "p50": 1112,
+      "p95": 1168,
+      "p99": 1192,
+      "app_cpu": 50,
+      "pg_cpu": 50,
+      "app_rss_mb": 150,
+      "pg_mb": 210
+    },
+    {
+      "cores": 1,
+      "users": 100,
+      "errors": 0,
+      "rps": 45.0,
+      "p50": 2213,
+      "p95": 2280,
+      "p99": 2286,
+      "app_cpu": 50,
+      "pg_cpu": 50,
+      "app_rss_mb": 151,
+      "pg_mb": 213
+    },
+    {
+      "cores": 2,
+      "users": 10,
+      "errors": 0,
+      "rps": 74.5,
+      "p50": 121,
+      "p95": 176,
+      "p99": 189,
+      "app_cpu": 106,
+      "pg_cpu": 75,
+      "app_rss_mb": 268,
+      "pg_mb": 215
+    },
+    {
+      "cores": 2,
+      "users": 30,
+      "errors": 0,
+      "rps": 82.0,
+      "p50": 351,
+      "p95": 377,
+      "p99": 388,
+      "app_cpu": 87,
+      "pg_cpu": 83,
+      "app_rss_mb": 272,
+      "pg_mb": 218
+    },
+    {
+      "cores": 2,
+      "users": 50,
+      "errors": 0,
+      "rps": 81.8,
+      "p50": 603,
+      "p95": 634,
+      "p99": 646,
+      "app_cpu": 87,
+      "pg_cpu": 84,
+      "app_rss_mb": 272,
+      "pg_mb": 217
+    },
+    {
+      "cores": 2,
+      "users": 100,
+      "errors": 0,
+      "rps": 81.7,
+      "p50": 1212,
+      "p95": 1263,
+      "p99": 1276,
+      "app_cpu": 87,
+      "pg_cpu": 83,
+      "app_rss_mb": 277,
+      "pg_mb": 217
+    }
+  ]
+}

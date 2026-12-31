@@ -241,3 +241,7 @@ SCALE_SHOTS=/tmp/football-yar-shots .venv/bin/python scale_browser.py
 ```
 
 [روش اندازه‌گیری و نتایج](docs/SCALE_REPORT.md)
+
+## آزمون فشار و ثبت هم‌زمان
+
+[گزارش ظرفیت پایلوت و روش تکرار](docs/LOAD_REPORT.md) را بخوانید. آزمون فشار روی پایگاه موقت PostgreSQL در گردش کار مستقل Academy load trial اجرا می‌شود.
