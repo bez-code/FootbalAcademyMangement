@@ -1,6 +1,6 @@
 from rest_framework import mixins, viewsets
 from .access import authorize, scope
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, action
 from rest_framework.response import Response
 from .models import Club, Branch, Season, Team, Player, Membership
 from .serializers import (ClubSerializer, BranchSerializer, SeasonSerializer,
@@ -56,6 +56,17 @@ class TeamViewSet(ListCreateViewSet):
 class PlayerViewSet(ListCreateViewSet):
     queryset = Player.objects.order_by("id")
     serializer_class = PlayerSerializer
+
+    @action(detail=True, methods=["post"])
+    def contact(self, request, pk=None):
+        player = self.get_object()
+        data = {key: request.data.get(key) for key in ("guardian_email", "guardian_phone")}
+        form = self.get_serializer(player, data=data, partial=True)
+        form.is_valid(raise_exception=True)
+        for key, value in form.validated_data.items():
+            setattr(player, key, value)
+        player.save(update_fields=list(data))
+        return Response(form.validated_data)
 
 
 class MembershipViewSet(ListCreateViewSet):
@@ -136,7 +147,6 @@ def finance_summary(request):
                      "expenses": spent, "tuition_net": paid - spent, "unit": "toman"})
 
 
-from rest_framework.decorators import action
 from .models import Coach, TrainingSession
 from .serializers import CoachSerializer, TrainingSessionSerializer, AttendanceBatchSerializer
 from .training import attendance_roster

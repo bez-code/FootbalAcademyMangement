@@ -23,6 +23,27 @@ class NotificationTests(TestCase):
         self.payload = {"club": self.club.id, "teams": [t.id for t in self.teams],
                         "channel": "sms", "title": "Training", "body": "Practice tomorrow"}
 
+    def test_contact_and_external_adapters(self):
+        from unittest.mock import patch
+        from .providers import email, sms
+        args = dict(player_id=self.player.pk, club_id=self.club.pk, title="A", body="B", idempotency_key="test")
+        self.assertFalse(email(**args))
+        url = f"/api/players/{self.player.pk}/contact/"
+        data = dict(guardian_email="invalid", guardian_phone="09000000000")
+        self.assertEqual(self.api.post(url, data).status_code, 400)
+        data["guardian_email"] = "parent@example.invalid"
+        self.assertEqual(self.api.post(url, data).status_code, 200)
+        with patch.dict("os.environ", SMTP_HOST="example.invalid", SMTP_USERNAME="test",
+                        SMTP_PASSWORD="test", SMTP_FROM="club@example.invalid",
+                        SMS_GATEWAY_URL="https://example.invalid", SMS_GATEWAY_TOKEN="test"), \
+                patch("academy.providers.get_connection") as connection, patch("academy.providers.urlopen") as gateway:
+            connection.return_value.send_messages.return_value = 1
+            gateway.return_value.__enter__.return_value.read.return_value = b'{"accepted":true}'
+            self.assertTrue(email(**args))
+            self.assertTrue(sms(**args))
+            self.assertEqual(connection.return_value.send_messages.call_args.args[0][0].to, [data["guardian_email"]])
+            self.assertIn(data["guardian_phone"], gateway.call_args.args[0].data.decode())
+
     def test_queue_deduplicates_and_simulation_is_repeatable(self):
         response = self.api.post("/api/notification-batches/", self.payload, format="json")
         self.assertEqual(response.status_code, 201, response.data)
@@ -49,7 +70,7 @@ class NotificationTests(TestCase):
 
     def test_invalid_batch_does_not_create_messages(self):
         other = Club.objects.create(name="B")
-        for change in ({"club": other.id}, {"teams": []}, {"body": " "}, {"channel": "other"}):
+        for change in ({"club": other.id}, {"teams": []}, {"body": " "}, {"channel": "other"}, {"channel": "internal"}):
             response = self.api.post("/api/notification-batches/", {**self.payload, **change}, format="json")
             self.assertEqual(response.status_code, 400, response.data)
         Membership.objects.all().delete()
