@@ -16,7 +16,7 @@
       <button (click)="section=$index" [class.current]="section===$index">{{t}}</button>
     }
   </div>
-  @if(section===5){<app-drills [childId]="playerId"/>}
+  @if(section===5){@defer (on immediate){<app-drills [childId]="playerId"/>}}
   <section class="feed" [hidden]="section!==4">
     <h2>آموزش و اطلاعیه‌ها</h2>
     @for(post of d.feed; track post.id){

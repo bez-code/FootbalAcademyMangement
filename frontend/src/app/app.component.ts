@@ -1,7 +1,7 @@
 import {PersianDateComponent} from './persian-date.component';
 import {DrillsComponent} from './drills.component';
 import { PlayerProfileComponent, Skill } from './player-profile.component';
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, ViewChild, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -28,6 +28,7 @@ type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-loc
 })
 export class AppComponent implements OnInit {
   receipt:Row|null=null;
+  paidReceipt:Row|null=null;
   adjustment:Row|null=null;
   correction=false;
   reason='';
@@ -116,6 +117,7 @@ export class AppComponent implements OnInit {
   finance: {invoiced:number; paid:number; outstanding:number; expenses:number; tuition_net:number} | null = null;
   private api = '/api/';
   constructor(private http: HttpClient) {}
+  @Output() manageAccess=new EventEmitter<void>();
   @Input() access?: {id:number,role:string,read:string[],write:string[]};
   canWrite(key:string) {return !this.access || this.access.write.includes(key);}
   ngOnInit() {
@@ -146,9 +148,9 @@ export class AppComponent implements OnInit {
       {name:'خانه',ids:['dashboard','family']},
       {name:'اعضای باشگاه',ids:['players','teams','memberships','coaches']},
       {name:'تمرین و رشد',ids:['drills','training-sessions','evaluations','progress-reports']},
-      {name:'امور مالی',ids:['fee-plans','invoices','payments','expenses']},
+      {name:'امور مالی',ids:['invoices','payments','expenses']},
       {name:'ارتباطات',ids:['feed','notifications']},
-      {name:'سازمان',ids:['branches','seasons','clubs']}
+      {name:'تنظیمات',ids:['fee-plans','branches','seasons','clubs']}
     ].map(g=>({...g,items:this.nav.filter(n=>g.ids.includes(n.id))})).filter(g=>g.items.length);
   }
   menu='';
@@ -229,7 +231,26 @@ export class AppComponent implements OnInit {
       .subscribe({next: value => { if (club === this.selectedClub) this.finance = value; }, error: () => { this.finance = null; }});
   }
   openReport(row: Row) { this.selectedReport = row as Report; }
+  @ViewChild('studio') studio?:{selectSession(id:number):void};
+  startSession=0;
+  directInvoice:Row|null=null;
+  sessionDesk(row:Row){
+    this.go('drills');
+    this.startSession=row['id'];
+  }
+  playerLedger(row:Row){
+    this.menu='';this.page='invoices';this.filterPlayer=row['id'];this.search='';this.notice='';
+    this.showPage(1);
+  }
+  collect(row:Row){
+    ++this.selectorVersion;
+    this.paidReceipt=null;this.modal='payments';this.directInvoice=row;this.paymentPlayer=row['player'];
+    this.formError='';this.unpaid=[row];
+    this.form={invoice:row['id'],amount:row['balance'],
+      paid_on:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date())};
+  }
   go(page: Page) {
+    this.startSession=0;this.paidReceipt=null;
     this.menu='';
     if(!this.nav.some(n=>n.id===page))return;
     this.search='';this.page=page;this.notice='';this.filterPlayer=0;this.tablePage=1;
@@ -281,14 +302,14 @@ export class AppComponent implements OnInit {
   }
   teamCount(id: number) { return this.data.memberships.filter(m => m['team'] === id).length; }
   open(r: Resource) {
-    this.modal = r; this.form = {}; this.formError = '';
+    this.paidReceipt=null;this.directInvoice=null;this.modal = r; this.form = {}; this.formError = '';
     if (this.selectedClub) this.form['club'] = this.selectedClub;
     if (r === 'payments') this.selectPayer(this.filterPlayer);
     if (r === 'memberships') this.form['kind'] = 'primary';
     if (r === 'fee-plans') this.form['kind'] = 'monthly';
     if (r === 'training-sessions') this.form['duration_minutes'] = 60;
     if (r === 'evaluations') for (const key of ['technical','tactical','physical','teamwork']) this.form[key] = 3;
-    if (r === 'invoices') { this.form['installments']=1; this.form['interval']=30; this.form['quantity'] = 1; this.form['discount'] = 0; }
+    if (r === 'invoices') { if(this.filterPlayer)this.form['player']=this.filterPlayer;this.form['installments']=1; this.form['interval']=30; this.form['quantity'] = 1; this.form['discount'] = 0; }
   }
   expenseClubChanged() {
     if (this.modal === 'expenses') {
@@ -315,19 +336,46 @@ export class AppComponent implements OnInit {
     }
     return rows.map(x => ({value:x['id'],label:x['name'] || x['full_name'] || x['title']}));
   }
-  save() {
+  get invoiceTotal(){
+    const plan=this.data['fee-plans'].find(x=>x['id']===this.form['plan']);
+    if(!plan)return null;
+    return plan['unit_amount']*this.form['quantity']-(this.form['discount']||0);
+  }
+  save(thenPay=false) {
     if (!this.modal || this.saving) return;
     const r = this.modal;
     const payload = {...this.form};
     for (const f of this.fields[r]) {
       if (f.optional && !payload[f.key]) delete payload[f.key];
-      if (!f.optional && (payload[f.key] === undefined || payload[f.key] === '')) {
+      if (!f.optional && (payload[f.key] == null || payload[f.key] === '')) {
         this.formError = 'لطفاً همه فیلدهای ضروری را تکمیل کنید.'; return;
       }
     }
     this.saving = true; this.formError = '';
     this.http.post<Row>(this.api + r + '/', payload).subscribe({
-      next: row => { if(r==='progress-reports')this.openReport(row); this.saving = false; this.modal = null; this.notice = 'اطلاعات با موفقیت ثبت شد.'; this.page = r; this.load(); },
+      next: row => {
+        this.saving=false;this.modal=null;
+        if(r==='training-sessions' && this.page==='drills' && this.studio){
+          this.data[r]=[row,...this.data[r]];
+          this.studio.selectSession(row['id']);
+          this.notice='جلسه ساخته شد. تمرین‌ها را همین‌جا بچینید.';
+          return;
+        }
+        if(r==='invoices'){
+          this.page='invoices';this.filterPlayer=row['player'];
+          this.notice='مطالبه ثبت شد.';this.showPage(1);this.loadFinanceSummary(this.selectedClub);
+          if(thenPay && row['balance']>0)this.collect(row);
+          return;
+        }
+        if(r==='payments' && this.directInvoice){
+          this.directInvoice=null;
+          this.paidReceipt=row;this.notice='پرداخت ثبت شد · رسید شماره '+this.number(row['id']);
+          this.showPage(this.tablePage);this.loadFinanceSummary(this.selectedClub);
+          return;
+        }
+        if(r==='progress-reports')this.openReport(row);
+        this.notice='اطلاعات با موفقیت ثبت شد.';this.page=r;this.load();
+      },
       error: err => {
         this.saving = false;
         const detail = err.error;

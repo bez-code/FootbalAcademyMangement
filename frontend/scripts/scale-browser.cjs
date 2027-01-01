@@ -101,10 +101,24 @@ const assert=require('node:assert/strict');
             await page.locator('.studio svg').click({position:{x:70,y:80}});
             await button('ذخیره نسخه جدید').click();
             await button('برنامه‌ریز جلسه').click();
+            await page.locator('.schedule select').first().selectOption({index:2});
             await page.locator('app-drills input[type=checkbox]').check();
             await button('افزودن به جلسه').click();
             await page.locator('app-drills article:visible').first().waitFor();
             await check('drill-plan');
+            await button('اشتراک با خانواده‌ها').click();
+            await button('توقف نمایش همه').click();
+            await button('انتشار تمرین‌های داخلی').click();
+            await page.getByText('تمرین‌ها در پنل خانواده‌های مجاز قرار گرفتند.').waitFor();
+            await button('ارزیابی جلسه').click();
+            await check('review-open');
+
+            await page.locator('session-review input').first().fill('۷ پاس دقیق از ۱۰ تلاش');
+            for(const axis of ['فنی','تاکتیکی','جسمانی','همکاری'])await button(axis+' 4').click();
+            await check('rate-session');
+            const rating=page.waitForResponse(r=>r.url().endsWith('/evaluations/')&&r.request().method()==='POST');
+            await button('ثبت و نفر بعد').click();
+            assert.match((await (await rating).json()).feedback,/۷ پاس دقیق/);
             await button('طراحی روی زمین').click();
             const file=page.waitForEvent('download');
             await button('دانلود انیمیشن').click();
@@ -163,6 +177,20 @@ const assert=require('node:assert/strict');
             await check('family-growth');
             await button('رکوردهای فردی').click();
             await check('family-records');
+            await button('بستن').last().click();
+          }
+          if(user==='manager0' && labels[i]==='مطالبات شهریه'){
+            await page.locator('.settle').first().click();
+            await check('collect');
+            assert.equal(await page.locator('[name=payer]').count(),0);
+            await page.getByRole('spinbutton',{name:/مبلغ پرداخت/}).fill('1');
+            const paid=page.waitForResponse(r=>r.url().endsWith('/payments/')&&r.request().method()==='POST');
+            await button('تأیید پرداخت').click();
+            assert.equal((await paid).status(),201);
+            await page.locator('.bill-info').waitFor({state:'hidden'});
+            await check('after-collect');
+            await button('مشاهده و چاپ رسید').click();
+            await button('چاپ رسید').waitFor();
             await button('بستن').last().click();
           }
           if(user==='manager0' && labels[i]==='پرداخت‌ها'){

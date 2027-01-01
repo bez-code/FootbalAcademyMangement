@@ -126,3 +126,30 @@ body .overview .panel.coach-summary{padding:22px;color:white;background:linear-g
 .schedule-row span{color:#576885;font-size:13px}
 .draft-list{grid-column:1/-1}
 body .content .panel-heading{flex-wrap:wrap}body .panel-heading select{max-width:100%}
+
+body .finance-report{border:1px solid #e0e5ef;border-radius:14px;padding:12px 16px;background:white;margin-bottom:12px;color:#425781;font-size:13px}
+body .finance-report summary{cursor:pointer}
+body .bill-info{background:#f1f5ff;padding:14px;border-radius:14px;color:#293d73;font-size:14px}
+body .bill-info small{display:block;margin-top:8px}
+body .settled{color:#14705c;font-weight:600}
+body .settle{margin-bottom:5px}
+body app-root .actions{flex-wrap:wrap}
+body .money-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:0 16px 10px}
+body .money-tools select{max-width:min(70vw,340px)}
+body app-root .wide-form{width:min(710px,100%)}
+body .wide-form form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+body .wide-form :is(.actions,.bill-info,.error){grid-column:1/-1;margin:0}
+body .wide-form .field{margin:0;min-width:0}
+body .wide-form :is(select,input){min-width:0;width:100%}
+body .wide-form .actions{padding-top:10px;justify-content:flex-start}
+@media(max-width:620px){body .wide-form form{grid-template-columns:100%}}
+@media(min-width:850px){
+ body .content:has(>.heading.compact){padding-top:10px}
+ body .content .heading.compact{float:right;margin:9px 0 0 18px}
+ body .heading.compact h1{font-size:18px}
+ body .heading.compact small{display:none}
+ body app-drills .tabs{margin-inline-start:auto}
+ body app-drills .schedule{clear:both;padding-block:6px}
+}
+body app-drills .workflow .on{background:#384bdd;color:white}
+body app-drills .workflow button:focus-visible,body .money-tools button:focus-visible{outline:2px solid #293fc4;outline-offset:3px}

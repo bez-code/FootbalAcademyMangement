@@ -1,7 +1,8 @@
-@if(msg){<p role="status">{{msg}}</p>}
+
 @if(!childId){
 <div class="bar tabs"><button [class.on]="!planning" (click)="planning=false">{{draft?'طراحی روی زمین':'تمرین‌ها'}}</button>
 <button [class.on]="planning" (click)="planner()">برنامه‌ریز جلسه</button></div>
+@if(msg){<p role="status">{{msg}}</p>}
 <div [hidden]="planning">
 @if(draft;as d){
  <div class="bar"><button (click)="draft=undefined;msg=''">→ کتابخانه</button>
@@ -53,12 +54,26 @@
 @if(!childId){
 <section class="schedule">
 <div class="bar"><strong>برنامه جلسه</strong><button (click)="createSession.emit()">＋ جلسه جدید</button>
-<select [(ngModel)]="session" (ngModelChange)="report=null;shared=false">
+<select [ngModel]="session" [disabled]="busy" (ngModelChange)="selectSession($event)">
 @for(s of sessions;track s.id){<option [ngValue]="s.id">{{s.team_name}} · {{s.title}} · {{date(s.starts_at)}}</option>}</select>
 @if(current){<small>{{fa(remaining)}} از {{fa(current.duration_minutes)}} دقیقه باقی مانده</small>
 <button [disabled]="!plan.length" (click)="print(program)">چاپ جلسه / PDF</button>}
 @else{تیم و زمان تمرین را با «جلسه جدید» ثبت کنید.}</div>
 @if(current){
+ <div class="workflow">
+ <button [class.on]="stage==='plan'" (click)="stage='plan'">چیدمان · {{fa(plan.length)}}</button>
+ <button [class.on]="stage==='share'" (click)="stage='share'">اشتراک با خانواده‌ها</button>
+ <button (click)="stage='plan';attendance.emit(current)">حضور و غیاب</button>
+ <button [class.on]="stage==='review'" (click)="stage='review'">ارزیابی جلسه</button>
+ </div>
+ @if(stage==='share'){
+ <div class="bar"><strong>{{fa(privateCount)}} تمرین داخلی</strong>
+ <small>تمرین تیمی برای همه خانواده‌های تیم و تمرین فردی فقط برای سرپرست همان بازیکن نمایش داده می‌شود.</small>
+ <button class="accent" [disabled]="busy||!privateCount" (click)="publish(true)">انتشار تمرین‌های داخلی</button>
+ <button [disabled]="busy||plan.length===privateCount" (click)="publish(false)">توقف نمایش همه</button></div>
+ }@else if(stage==='review'){
+ @defer (on immediate) {<session-review [session]="session" [blocks]="plan" [reports]="reports" [drafts]="notes" [evaluations]="evaluations" (recorded)="evaluated.emit($event)"/>} @placeholder {<p>دریافت فرم ارزیابی…</p>}
+ }@else{
  <div class="timeline">@for(p of phases;track p){<button [class.on]="phase===$index" (click)="phase=$index">{{p}} · {{fa(total($index))}} دقیقه</button>}</div>
  <progress [value]="current.duration_minutes-remaining" [max]="current.duration_minutes"></progress>
  <div class="compose">
@@ -71,7 +86,7 @@
  </select></label>
  @if(choice;as picked){
  <p>{{picked.steps}}</p>
- <div class="bar"><select [(ngModel)]="phase">@for(p of phases;track p){<option [ngValue]="$index">{{p}}</option>}</select>
+ <div class="bar"><strong>{{phases[phase]}}</strong>
 <label>دقیقه<input class="short" type="number" min="1" [(ngModel)]="minutes"></label>
 <select [(ngModel)]="report" (ngModelChange)="shared=false"><option [ngValue]="null">کل تیم</option>
 @for(r of goals;track r.id){<option [ngValue]="r.id">{{r.player_name}} · {{r.development.goal}}</option>}</select>
@@ -80,12 +95,13 @@
 </div>
  @if(minutes>remaining){<small>مدت تمرین را به زمان باقی‌مانده کاهش دهید.</small>}
  @if(!picked.id){<small>در صورت افزودن، یک نسخه در کتابخانه باشگاه ذخیره می‌شود.</small>}
- }</div></div>}
+ }</div></div>}}
  </section>
 }
-<div class="grid">
+@if(childId||stage!=='review'){
+<div [class.grid]="childId" [class.sequence]="!childId">
 @for(b of plan;track b.id){<article>
-<small>{{b.title}} · {{date(b.starts)}} · {{phases[b.phase]}} · {{b.minutes}} دقیقه</small>
+<small>@if(childId){ {{b.title}} · {{date(b.starts)}} · }{{phases[b.phase]}} · {{fa(b.minutes)}} دقیقه</small>
 <strong>{{b.design.title}}</strong>
 @if(b.goal){<p>{{name(b.report)}} · هدف فردی {{b.goal}}</p>}
 @if(childId){
@@ -94,8 +110,10 @@
 @if(b.design.frames.length>1){<button (click)="viewer.play()">{{viewer.preview?'توقف':'▶ پخش تمرین'}}</button>}
 }@else{
 <small>{{b.shared?'منتشر شده':'داخلی'}}</small>
-<button (click)="open(b.design)">مشاهده طرح</button> <button (click)="remove(b)">حذف از جلسه</button>
+@if(stage==='share'){<span>{{b.report?'فقط سرپرست':'همه خانواده‌های تیم'}}</span>}
+<button (click)="open(b.design)">مشاهده طرح</button> @if(stage==='plan'){<button (click)="remove(b)">حذف از جلسه</button>}
 }</article>}@empty{<small>{{childId?'هنوز تمرینی برای این بازیکن منتشر نشده است.':'برای شروع، تمرین و بخش جلسه را در بالا انتخاب کنید.'}}</small>}</div>
+}
 <div hidden #program>@for(b of plan;track b.id){<article><h2>{{b.title}} · {{date(b.starts)}} · {{phases[b.phase]}}</h2>
 <h3>{{b.design.title}} · {{b.minutes}} دقیقه · {{b.design.players}} نفر · {{b.design.area}}</h3>
 <p>{{b.design.steps}}</p><p>{{b.design.tips}}</p><div>@for(f of b.design.frames;track f){<app-pitch [frames]="[f]"/>}</div></article>}</div>

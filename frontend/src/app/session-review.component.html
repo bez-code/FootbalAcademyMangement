@@ -1,0 +1,30 @@
+<aside>
+ <small>{{pending.length.toLocaleString('fa-IR')}} نفر در انتظار ارزیابی</small>
+ @for(p of roster;track p.player){
+ <button [disabled]="saving" [class.active]="selected===p.player" (click)="selected=p.player;message=''">{{p.name}}
+ <span>{{done(p.player)?'✓':p.status==='absent'?'غایب':p.status==='excused'?'موجه':p.status==='late'?'تأخیر':p.status?'حاضر':'—'}}</span></button>}
+</aside>
+<div>
+ @if(message){<p role="status">{{message}}</p>}
+ @if(player;as p){
+ <div class="line"><strong>{{p.name}}</strong><small>امتیاز جلسه از ۵</small></div>
+ @if(result;as r){
+ <div class="rubric">@for(axis of axes;track axis[0]){<b>{{axis[1]}} · {{r[axis[0]]}}</b>}</div>
+ <pre>{{r.feedback}}</pre>
+ }@else if(p.status==='absent'||p.status==='excused'){<p>برای بازیکن غایب ارزیابی ثبت نمی‌شود.</p>}
+ @else{
+ @for(b of expected;track b.id){
+ <label class="expect">{{b.design.title}} · {{b.design.skill}}
+ <small>{{b.design.tips}}</small>
+ @if(b.goal){<small>هدف فردی · {{b.goal}} {{b.criterion}}</small>}
+ <input [disabled]="saving" [(ngModel)]="draft.observations[b.id]" placeholder="نتیجه مشاهده‌شده، مثلاً ۷ پاس دقیق از ۱۰ تلاش"></label>
+ }@empty{<small>برای این بازیکن طرح تمرینی ثبت نشده است.</small>}
+ <div class="rubric">@for(axis of axes;track axis[0]){
+ <div><small>{{axis[1]}}</small>
+ @for(n of [1,2,3,4,5];track n){<button [disabled]="saving" [attr.aria-label]="axis[1]+' '+n" [class.active]="draft.scores[axis[0]]===n" (click)="draft.scores[axis[0]]=n">{{n.toLocaleString('fa-IR')}}</button>}</div>
+ }</div>
+ <textarea [disabled]="saving" placeholder="نکته برای جلسه بعد" [(ngModel)]="draft.note"></textarea>
+ <div class="line commit"><small>برای ثبت، هر چهار امتیاز را انتخاب کنید.</small>
+ <button class="active" [disabled]="saving||!draft.scores['technical']||!draft.scores['tactical']||!draft.scores['physical']||!draft.scores['teamwork']" (click)="submit()">ثبت و نفر بعد</button></div>
+ }}
+</div>

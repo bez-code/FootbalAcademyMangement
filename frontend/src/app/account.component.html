@@ -91,6 +91,6 @@
         }
       </form>
     </section>
-  } @else {<app-root [access]="club"/>}
+  } @else {<app-root [access]="club" (manageAccess)="manage()"/>}
  }
 }

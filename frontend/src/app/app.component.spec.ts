@@ -1,3 +1,4 @@
+import {SessionReviewComponent} from './session-review.component';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -11,6 +12,70 @@ describe('Football academy workspace', () => {
       imports: [AppComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()]
     }).compileComponents();
+  });
+
+  it('only counts evaluations for this session and advances past absent players',()=>{
+    const review=TestBed.createComponent(SessionReviewComponent).componentInstance;
+    const http=TestBed.inject(HttpTestingController);
+    review.session=44;
+    review.evaluations=[{session:43,player:1},{session:44,player:2}];
+    review.ngOnInit();
+    http.expectOne('/api/training-sessions/44/attendance/').flush({
+      players:[1,2,3,4].map(player=>({player,name:'P'+player,status:player===3?'absent':'present'}))
+    });
+    expect(review.done(1)).toBeFalse();
+    expect(review.done(2)).toBeTrue();
+    expect(review.pending.length).toBe(2);
+    review.draft.scores={technical:3,tactical:2,physical:4,teamwork:5};
+    review.submit();
+    http.expectOne('/api/evaluations/').flush({session:44,player:1});
+    expect(review.selected).toBe(4);
+    expect(review.pending.length).toBe(1);
+    http.verify();
+  });
+
+  it('creates the invoice before collecting and requires an explicit payment confirmation', () => {
+    const app=TestBed.createComponent(AppComponent).componentInstance;
+    const http=TestBed.inject(HttpTestingController);
+    app.page='invoices';
+    app.filterPlayer=12;
+    app.open('invoices');
+    expect(app.form['player']).toBe(12);
+    Object.assign(app.form,{plan:2,period_start:'2026-07-01',period_end:'2026-07-31'});
+    app.save(true);
+    http.expectOne('/api/invoices/').flush({id:9,player:12,balance:85000});
+    http.expectNone('/api/payments/');
+    expect(app.modal).toBe('payments');
+    expect(app.form['invoice']).toBe(9);
+    expect(app.form['amount']).toBe(85000);
+    http.expectOne('/api/invoices/?page=1&player=12').flush({results:[],count:0});
+    http.expectOne('/api/finance-summary/').flush({});
+    app.form['amount']=25000;
+    app.save();
+    const payment=http.expectOne('/api/payments/');
+    expect(payment.request.body.invoice).toBe(9);
+    expect(payment.request.body.amount).toBe(25000);
+    payment.flush({id:222});
+    expect(app.page).toBe('invoices');
+    expect(app.filterPlayer).toBe(12);
+    http.expectOne('/api/invoices/?page=1&player=12').flush({results:[],count:0});
+    http.expectOne('/api/finance-summary/').flush({});
+    http.verify();
+  });
+
+  it('keeps the active planner mounted when a session is created',()=>{
+    const app=TestBed.createComponent(AppComponent).componentInstance;
+    const http=TestBed.inject(HttpTestingController);
+    app.page='drills';
+    const selectSession=jasmine.createSpy();
+    app.studio={selectSession};
+    app.open('training-sessions');
+    Object.assign(app.form,{title:'A',starts_at:'2026-08-03T11:00',coach:1,team:2});
+    app.save();
+    http.expectOne('/api/training-sessions/').flush({id:55,team:2});
+    expect(selectSession).toHaveBeenCalledWith(55);
+    expect(app.page).toBe('drills');
+    http.verify();
   });
 
   it('plots observations by date and separates the best from the latest attempt', () => {

@@ -22,6 +22,10 @@
               (click)="menu=menu===group.name?'':group.name">{{group.name}} <span>⌄</span></button>
           }
           <div [class.fly]="group.items.length>1" [hidden]="group.items.length>1 && menu!==group.name">
+            @if(group.name==='تنظیمات' && access?.role==='manager'){
+              <button (click)="menu='';manageAccess.emit()">کاربران و دسترسی‌ها</button>
+              <button (click)="menu='';profileId=0">آزمون‌های اختصاصی</button>
+            }
             @for(item of group.items;track item.id){
               <button class="nav-item" [class.active]="page===item.id" (click)="go(item.id)">
                 <svg><use [attr.href]="'#i-'+item.icon"/></svg>{{item.label}}</button>
@@ -35,7 +39,7 @@
   @if(menu){<div class="dismiss" (click)="menu=''"></div>}
   <main>
     <div class="content">
-      <div class="heading">
+      <div class="heading" [class.compact]="page==='drills'">
         <div><h1>{{page==='dashboard'?(coaching?'میز مربی':'داشبورد باشگاه'):title}}</h1>
           <small class="academy">{{clubName}}</small>
         </div>
@@ -46,7 +50,8 @@
         }
       </div>
       @if (error) { <div class="error">{{error}} <button (click)="load()">تلاش دوباره</button></div> }
-      @if (notice) { <div class="notice">{{notice}}</div> }
+      @if (notice) { <div class="notice">{{notice}}
+        @if(page==='invoices' && paidReceipt){<button class="text-button" (click)="receipt=paidReceipt">مشاهده و چاپ رسید</button>}</div> }
       @if (loading) { <div class="loading">در حال دریافت اطلاعات…</div> }
       @if (!loading && page === 'dashboard') {
         @if(canWrite('memberships')){<section class="stats">
@@ -61,7 +66,8 @@
         @if (finance; as f) {
           <section class="panel finance-panel">
             <div class="panel-heading"><div><h2>خلاصه مالی</h2><p>مطالبات، دریافت شهریه و هزینه‌های ثبت‌شده · تومان</p></div>
-              <button class="text-button" (click)="go('expenses')">هزینه‌ها ←</button></div>
+              <div><button class="text-button" (click)="go('invoices')">دریافت شهریه</button>
+              <button class="text-button" (click)="open('expenses')">＋ هزینه</button></div></div>
             <div class="collection"><div class="ring" [style.--paid]="paidRatio+'%'"><b>{{f.invoiced?number(paidRatio)+'٪':'—'}}</b></div>
               <div><small>شهریه وصول‌شده · تومان</small><strong>{{number(f.paid)}}</strong></div></div>
             <div class="finance-grid">
@@ -97,7 +103,7 @@
               <h2>{{schedule.title}}</h2>
               @for(s of schedule.items;track s['id']){
                 <div class="schedule-row"><b>{{s['title']}} · {{s['team_name']}}</b>
-                <span>{{display('training-sessions',s,'starts_at')}}</span></div>
+                <button class="text-button" (click)="sessionDesk(s)">{{display('training-sessions',s,'starts_at')}} · باز کردن جلسه ←</button></div>
               } @empty {<p>هنوز تمرینی ثبت نشده است.</p>}
             }
             <button class="text-button" (click)="go('training-sessions')">برنامه و حضور و غیاب ←</button>
@@ -115,7 +121,8 @@
         }
         </div>
       } @else if (!loading && page === 'drills') {
-        <app-drills (createSession)="open('training-sessions')" [sessions]="rows('training-sessions')" [reports]="rows('progress-reports')"/>
+        @defer (on immediate){<app-drills #studio [startSession]="startSession" [evaluations]="data.evaluations" (evaluated)="data.evaluations.unshift($event)"
+          (attendance)="attendanceSession=$event" (createSession)="open('training-sessions')" [sessions]="rows('training-sessions')" [reports]="rows('progress-reports')"/>} @placeholder {<p>دریافت برنامه تمرین…</p>}
       } @else if (!loading && page === 'feed') {
         <app-feed [canSeePlayers]="!access || access.read.includes('players')" [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams"
           [coaches]="data.coaches" [sessions]="data['training-sessions']" [selectedClub]="selectedClub" />
@@ -125,12 +132,17 @@
         @if(access?.role==='family'){<app-inbox />}
         <app-family-preview [players]="rows('players')" />
       } @else if (!loading) {
-        @if(page==='fee-plans' || page==='invoices'){
+        @if(page==='invoices'){
+          <details class="finance-report"><summary>گزارش شعب و تیم‌ها · خروجی اکسل</summary>
+          <app-billing [club]="selectedClub" [plans]="rows('fee-plans')" [teams]="rows('teams')" [players]="rows('players')" [reporting]="true"/>
+          </details>
+        }
+        @if(page==='fee-plans'){
           <app-billing [club]="selectedClub" [plans]="rows('fee-plans')" [teams]="rows('teams')" [players]="rows('players')"
-            [reporting]="page==='invoices'" (changed)="notice=$event;load()" />
+            [reporting]="false" (changed)="notice=$event;load()" />
         }
         <section class="panel">
-          <div class="panel-heading"><div><h2>{{title}}</h2><p>{{number(totalRows)}} رکورد</p></div>
+          <div class="panel-heading"><div><h2>{{number(totalRows)}} {{labels[currentResource]}}</h2></div>
           @if(page==='progress-reports' && access?.role==='manager'){
             <button class="text-button" (click)="profileId=0">آزمون‌های اختصاصی</button>
           }
@@ -144,12 +156,16 @@
             <input class="lookup" type="search" aria-label="جستجوی بازیکن" placeholder="نام بازیکن…" [(ngModel)]="search" (ngModelChange)="tablePage=1">
           }</div>
           @if(financial){
+            <div class="money-tools">
             <label class="filter-player">بازیکن
               <select [ngModel]="filterPlayer" (ngModelChange)="filterPlayer=$event;showPage(1)">
                 <option [ngValue]="0">همه بازیکنان</option>
                 @for(p of rows('players');track p['id']){<option [ngValue]="p['id']">{{p['full_name']}} · {{p['id']}}</option>}
               </select>
             </label>
+            @if(canWrite('payments')&&canWrite('invoices')){
+            <button class="text-button" (click)="page=page==='invoices'?'payments':'invoices';showPage(1)">{{page==='invoices'?'تاریخچه پرداخت‌ها':'مطالبات و دریافت'}}</button>}
+            </div>
           }
           @if(totalRows>pageSize){
             <div class="pager">
@@ -161,8 +177,8 @@
           <div class="table-wrap"><table class="records"><thead><tr>
             @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
             @if(page==='payments' || page==='invoices'){<th>جزئیات</th>}
-            @if (page === 'training-sessions') { <th>حضور و غیاب</th> }
-            @if(page==='players' && canWrite('progress-reports')){<th>رشد بازیکن</th>}
+            @if (page === 'training-sessions') { <th>عملیات جلسه</th> }
+            @if(page==='players'||page==='teams'||page==='fee-plans'){<th>عملیات</th>}
             @if (page === 'progress-reports') { <th>جزئیات</th> }
           </tr></thead><tbody>
             @for (row of tableRows; track row['id']) {
@@ -177,7 +193,10 @@
                   </td>
                 }
                 @if(page==='invoices'){
-                  <td><details><summary>اقساط و دوره</summary>
+                  <td>@if(row['balance']>0 && canWrite('payments')){
+                    <button class="text-button settle" (click)="collect(row)">ثبت پرداخت</button>
+                  }@else if(!row['balance']){<span class="settled">تسویه شد</span>}
+                  <details><summary>اقساط و دوره</summary>
                     <p>{{row['description']}} · {{row['team']?nameOf('teams',row['team']):'بدون تیم'}}</p>
                     <p>تا {{date(row['period_end'])}} · تخفیف {{number(row['discount'])}}</p>
                     @for(s of row['schedule'];track $index){
@@ -185,12 +204,25 @@
                     }
                   </details></td>
                 }
-                @if (page === 'training-sessions') { <td><button class="text-button" (click)="attendanceSession = row">ثبت حضور</button>
+                @if (page === 'training-sessions') { <td><button class="text-button" (click)="sessionDesk(row)">مدیریت جلسه</button>
+                  <button class="text-button" (click)="attendanceSession = row">ثبت حضور</button>
                   @if(canWrite('training-sessions')){
                     <button class="text-button" (click)="moving=row;newStart='';moveError=''">تغییر زمان</button>
                   }
                 </td> }
-                @if(page==='players' && canWrite('progress-reports')){<td><button class="text-button" (click)="profileId=row['id']">پروفایل</button></td>}
+                @if(page==='fee-plans'){<td>
+                  @if(row['kind']!=='attendance' && canWrite('invoices')){<button class="text-button" (click)="open('invoices');form['plan']=row['id']">صدور مطالبه</button>}
+                  @else{بر اساس حضور}
+                </td>}
+                @if(page==='teams'){<td>
+                  @if(canWrite('training-sessions')){<button class="text-button" (click)="open('training-sessions');form['team']=row['id']">＋ جلسه تمرین</button>}
+                  @if(canWrite('memberships')){<button class="text-button" (click)="open('memberships');form['team']=row['id']">＋ عضو</button>}
+                </td>}
+                @if(page==='players'){<td>
+                  @if(canWrite('progress-reports')){<button class="text-button" (click)="profileId=row['id']">پروفایل</button>}
+                  @if(canWrite('memberships')){<button class="text-button" (click)="open('memberships');form['player']=row['id']">عضویت تیم</button>}
+                  @if(canWrite('invoices')){<button class="text-button" (click)="playerLedger(row)">شهریه</button>}
+                </td>}
                 @if (page === 'progress-reports') { <td><button class="text-button" (click)="profileId=row['player']">پروفایل</button> <button class="text-button" (click)="openReport(row)">مشاهده گزارش</button></td> }
               </tr>
             } @empty { <tr><td class="empty" [attr.colspan]="columns[currentResource].length">هنوز اطلاعاتی ثبت نشده است.</td></tr> }
@@ -258,10 +290,15 @@
 }
 @if (modal) {
   <div class="overlay" (click)="modal = null">
-    <section class="dialog" role="dialog" aria-modal="true" [attr.aria-label]="'ثبت ' + labels[modal]" (click)="$event.stopPropagation()">
+    <section class="dialog" [class.wide-form]="modal==='invoices'||modal==='training-sessions'||modal==='expenses'" role="dialog" aria-modal="true" [attr.aria-label]="'ثبت ' + labels[modal]" (click)="$event.stopPropagation()">
       <div class="dialog-head"><h2>ثبت {{labels[modal]}}</h2><button class="close" (click)="modal = null" aria-label="بستن"><svg><use href="#i-close"/></svg></button></div>
       <form (ngSubmit)="save()">
-        @if(modal==='payments'){
+        @if(modal==='payments' && directInvoice;as bill){
+          <div class="bill-info"><strong>{{bill['player_name']}} · {{bill['plan_name']}}</strong>
+          <p>مطالبه {{number(bill['id'])}} · {{date(bill['period_start'])}} تا {{date(bill['period_end'])}}</p>
+          <b>مانده {{number(bill['balance'])}} تومان</b>
+          <small>برای پرداخت بخشی از مانده، مبلغ را تغییر دهید.</small></div>
+        }@else if(modal==='payments'){
           <label class="field">بازیکن
             <select name="payer" [ngModel]="paymentPlayer" (ngModelChange)="selectPayer($event)">
               <option [ngValue]="0">انتخاب بازیکن</option>
@@ -270,6 +307,7 @@
           </label>
         }
         @for (f of fields[modal]; track f.key) {
+          @if(!(modal==='payments' && directInvoice && f.key==='invoice')){
           <label class="field"><span>{{f.label}} @if (f.optional) { <small>اختیاری</small> }</span>
             @if (f.type === 'select') {
               <select [name]="f.key" [(ngModel)]="form[f.key]"
@@ -284,8 +322,14 @@
             }
           </label>
         }
+        }
+        @if(modal==='invoices' && invoiceTotal!==null){
+          <div class="bill-info">مبلغ نهایی · <b>{{number(invoiceTotal)}} تومان</b> · {{number(form['installments'])}} قسط</div>
+        }
         @if (formError) { <div class="error">{{formError}}</div> }
-        <div class="actions"><button type="submit" class="primary" [disabled]="saving">{{saving ? 'در حال ثبت…' : 'ثبت اطلاعات'}}</button>
+        <div class="actions">
+          @if(modal==='invoices' && canWrite('payments')){<button type="button" class="primary" [disabled]="saving" (click)="save(true)">ثبت و ادامه به پرداخت</button>}
+          <button type="submit" [class.secondary]="modal==='invoices'" [class.primary]="modal!=='invoices'" [disabled]="saving">{{saving ? 'در حال ثبت…' : modal==='invoices'?'فقط ثبت':modal==='payments'?'تأیید پرداخت':'ثبت اطلاعات'}}</button>
           <button type="button" class="secondary" (click)="modal = null">انصراف</button></div>
       </form>
     </section>

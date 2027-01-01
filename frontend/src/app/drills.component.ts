@@ -1,3 +1,4 @@
+import {SessionReviewComponent,type Rating} from './session-review.component';
 import {of,switchMap,tap} from 'rxjs';
 import {Component,Output,EventEmitter,Input,OnInit,inject} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
@@ -5,10 +6,35 @@ import {FormsModule} from '@angular/forms';
 import {PitchComponent} from './pitch.component';
 import {blank,examples,Drill,tools,levels,skills,categories} from './drills';
 
-interface Block {id:number; session:number; title:string; starts:string; design:Drill; minutes:number; phase:number; shared:boolean; report:number|null; goal:string}
-@Component({selector:'app-drills',standalone:true,imports:[FormsModule,PitchComponent],templateUrl:'./drills.component.html',styleUrl:'./drills.component.css'})
+export interface Block {criterion:string;id:number; session:number; title:string; starts:string; design:Drill; minutes:number; phase:number; shared:boolean; report:number|null; goal:string}
+@Component({selector:'app-drills',standalone:true,imports:[FormsModule,PitchComponent,SessionReviewComponent],templateUrl:'./drills.component.html',styleUrl:'./drills.component.css'})
 export class DrillsComponent implements OnInit{
  @Output() createSession=new EventEmitter<void>();
+ @Input() startSession=0;
+ @Input() evaluations:any[]=[];
+ @Output() attendance=new EventEmitter<any>();
+ @Output() evaluated=new EventEmitter<any>();
+ stage='plan';
+ reviewNotes=new Map<number,Map<number,Rating>>();
+ get notes(){
+  if(!this.reviewNotes.has(this.session))this.reviewNotes.set(this.session,new Map());
+  return this.reviewNotes.get(this.session)!;
+ }
+ get privateCount(){return this.plan.filter(b=>!b.shared).length}
+ selectSession(id:number){
+  this.session=id;this.planning=true;this.stage='plan';this.msg='';
+  this.choose(this.choice||this.items[0]);
+ }
+ publish(shared:boolean){
+  const targets=this.plan.filter(b=>b.shared!==shared);
+  if(!targets.length||this.busy)return;
+  this.busy=true;
+  this.http.post('/api/plan/'+this.session+'/visibility/',{blocks:targets.map(b=>b.id),shared}).subscribe({
+   next:()=>{targets.forEach(b=>b.shared=shared);this.busy=false;
+    this.msg=shared?'تمرین‌ها در پنل خانواده‌های مجاز قرار گرفتند.':'نمایش در پنل خانواده متوقف شد.'},
+   error:()=>{this.busy=false;this.msg='تغییر انجام نشد. برنامه را دوباره بررسی کنید.';this.load()}
+  });
+ }
  @Input() sessions:any[]=[];
  @Input() reports:any[]=[];
  @Input() childId=0;
@@ -22,6 +48,7 @@ export class DrillsComponent implements OnInit{
  planning=false; session=0; phase=1; report:number|null=null; shared=false; minutes=10;
  ngOnInit(){
   this.session=this.sessions[0]?.id||0;
+  if(this.startSession)this.selectSession(this.startSession);
   if(!this.childId)this.http.get<Drill[]>('/api/drills/').subscribe({next:r=>this.items=[...r,...examples],error:this.fail});
   this.load();
  }
@@ -56,7 +83,7 @@ export class DrillsComponent implements OnInit{
   this.choice=d;this.minutes=d?.minutes??10;this.shared=false;this.report=null;this.msg='';
  }
  planner(d?:Drill){
-  this.planning=true;
+  this.planning=true;this.stage='plan';
   this.choose(d||this.draft||this.items[0]);
  }
  total(i:number){return this.plan.reduce((n,b)=>n+(b.phase===i?b.minutes:0),0)}
