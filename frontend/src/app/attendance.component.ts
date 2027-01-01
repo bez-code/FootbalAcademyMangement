@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 
-type Entry = {player:number; name:string; status:string};
+type Entry = {attending?:boolean;player:number; name:string; status:string};
 type Roster = {session:number; coach_status:string; players:Entry[]};
 
 @Component({
@@ -31,12 +31,14 @@ export class AttendanceComponent implements OnInit {
   private get url() { return '/api/training-sessions/' + this.sessionId + '/attendance/'; }
   ngOnInit() {
     this.http.get<Roster>(this.url).subscribe({
-      next: r => { this.roster = r.players; this.coachStatus = r.coach_status; this.loading = false; this.loaded = true; },
+      next: r => { this.roster = r.players.sort((a,b)=>Number(b.attending===false)-Number(a.attending===false));
+        for(const p of this.roster)if(p.attending===false&&!p.status)p.status='excused'; this.coachStatus = r.coach_status; this.loading = false; this.loaded = true; },
       error: () => { this.loading = false; this.error = 'دریافت فهرست جلسه انجام نشد.'; }
     });
   }
+  count(value?:boolean){return this.roster.filter(p=>p.attending===value).length.toLocaleString('fa-IR')}
   markAllPresent() {
-    for (const player of this.roster) player.status = 'present';
+    for (const player of this.roster) if(player.attending!==false)player.status = 'present';
   }
   save() {
     if (this.saving || this.loading || !this.loaded) return;

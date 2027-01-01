@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Report, ReportDetailComponent } from './report-detail.component';
 
-interface Practice {
+interface Practice { open?:boolean; version?:number; attending?:boolean|null; busy?:boolean; failed?:boolean;
   id:number; title:string; team:string; branch:string; coach:string; starts_at:string; minutes:number;
 }
 interface Post {
@@ -39,6 +39,16 @@ export class FamilyPreviewComponent implements OnChanges {
   error = '';
   loading = false;
   private request = 0;
+  get requiredReply(){
+    const now=Date.now();
+    return this.dashboard?.schedule.find(s=>s.open&&s.attending==null&&Date.parse(s.starts_at)>now&&Date.parse(s.starts_at)<=now+86400000);
+  }
+  respond(s:Practice,attending:boolean){
+    s.busy=true;s.failed=false;
+    this.http.post('/api/family/'+this.playerId+'/reply/'+s.id+'/',{attending,version:s.version}).subscribe({
+      next:()=>{s.busy=false;s.attending=attending},error:()=>{s.busy=false;s.failed=true}
+    });
+  }
   constructor(private http:HttpClient) {}
   ngOnChanges() {
     if (!this.playerId || !this.players.some(p=>p["id"]===this.playerId)) this.choose(this.players[0]?.["id"] || 0);
@@ -52,7 +62,7 @@ export class FamilyPreviewComponent implements OnChanges {
     });
   }
   choose(id:number) {
-    this.profileOpen=false;this.playerId=id; this.dashboard=null; this.selected=null; this.error=''; this.loading=!!id;
+    this.section=0;this.profileOpen=false;this.playerId=id; this.dashboard=null; this.selected=null; this.error=''; this.loading=!!id;
     const request=++this.request;
     if (!id) return;
     this.http.get<Dashboard>('/api/family/players/'+id+'/').subscribe({

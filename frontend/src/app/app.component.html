@@ -12,6 +12,31 @@
 </svg>
 
 <div class="shell">
+@if(member;as m){
+ <div class="overlay"><section class="dialog" role="dialog"><h2>{{m['player_name']}} · {{m['team_name']}}</h2>
+ <label>آخرین روز عضویت<fa-date [min]="nowDay()" [(ngModel)]="endDate"/></label><p>{{detailError}}</p>
+ <button class="primary" [disabled]="!endDate||saving" (click)="saveEnd(m)">ذخیره پایان عضویت</button>
+ <button class="text-button" [disabled]="saving" (click)="member=undefined">انصراف</button></section></div>
+}
+@if(insured;as p){
+ <div class="overlay"><section class="dialog" role="dialog"><h2>بیمه ورزشی · {{p['full_name']}}</h2>
+ <label>تاریخ انقضا<fa-date [(ngModel)]="until"/></label><p>{{detailError}}</p>
+ <button class="primary" [disabled]="!until||saving" (click)="renew(p)">ثبت تاریخ</button>
+ <button class="text-button" [disabled]="saving" (click)="insured=undefined">انصراف</button></section></div>
+}
+@if(coach;as c){
+ <div class="overlay"><section class="dialog" role="dialog"><button class="text-button" (click)="coach=undefined">بستن</button><h2>{{c['name']}}</h2>
+ @if(card){
+ <p>{{number(card.sessions)}} جلسه شروع‌شده · {{number(card.attended)}} حضور ثبت‌شده مربی</p>
+ @if(card.username){<p>{{number(card.reviews)}} ارزیابی · {{number(card.feedback)}} بازخورد متنی · {{number(card.reports)}} گزارش ساخته‌شده</p>}
+ @else{<p>برای شمارش مشارکت، حساب کاربری مربی را متصل کنید.</p>}
+ }
+ <label>نام کاربری مربی <input [(ngModel)]="username"></label><button class="text-button" [disabled]="!username" (click)="showCoach(c,true)">اتصال حساب</button>
+ <p>{{detailError}}</p>
+ <h3>حقوق پرداختی · {{number(paidSalary)}} تومان</h3>
+ @for(e of salaries;track e['id']){<p>{{date(e['paid_on'])}} · {{number(e['amount'])}} تومان · {{e['reference']}}</p>}
+ <button class="primary" (click)="salary(c)">ثبت پرداخت حقوق</button></section></div>
+}
   <div class="workspace" (keydown.escape)="menu=''">
     <strong class="logo"><svg><use href="#i-ball"/></svg>فوتبالیار</strong>
     <nav aria-label="منوی اصلی">
@@ -43,7 +68,7 @@
         <div><h1>{{page==='dashboard'?(coaching?'میز مربی':'داشبورد باشگاه'):title}}</h1>
           <small class="academy">{{clubName}}</small>
         </div>
-        @if (canWrite(currentResource) && page !== 'family' && page !== 'drills' && page !== 'feed' && page !== 'notifications') {
+        @if (page!=='statistics' && canWrite(currentResource) && page !== 'family' && page !== 'drills' && page !== 'feed' && page !== 'notifications') {
         <button class="primary" (click)="open(page === 'dashboard' ? 'players' : currentResource)">
           <svg><use href="#i-plus"/></svg>{{page === 'dashboard' ? 'ثبت بازیکن' : 'ثبت ' + labels[currentResource]}}
         </button>
@@ -146,22 +171,82 @@
         @defer (on immediate){<app-drills #studio [startSession]="startSession" [evaluations]="data.evaluations" (evaluated)="data.evaluations.unshift($event)"
           (attendance)="attendanceSession=$event" (createSession)="open('training-sessions')" [sessions]="rows('training-sessions')" [reports]="rows('progress-reports')"/>} @placeholder {<p>دریافت برنامه تمرین…</p>}
       } @else if (!loading && page === 'feed') {
-        <app-feed [canSeePlayers]="!access || access.read.includes('players')" [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams"
-          [coaches]="data.coaches" [sessions]="data['training-sessions']" [selectedClub]="selectedClub" />
+        @defer (on immediate){<app-feed [canSeePlayers]="!access || access.read.includes('players')" [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams"
+          [coaches]="data.coaches" [sessions]="data['training-sessions']" [selectedClub]="selectedClub" />} @placeholder {<p>در حال دریافت…</p>}
       } @else if (!loading && page === 'notifications') {
-        <app-notifications [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams" [selectedClub]="selectedClub" />
+        @defer (on immediate){<app-notifications [clubs]="data.clubs" [branches]="data.branches" [teams]="data.teams" [selectedClub]="selectedClub" />} @placeholder {<p>در حال دریافت…</p>}
       } @else if (!loading && page === 'family') {
         @if(access?.role==='family'){<app-inbox />}
-        <app-family-preview [players]="rows('players')" />
+        @defer (on immediate){<app-family-preview [players]="rows('players')" />} @placeholder {<p>در حال دریافت…</p>}
+      } @else if (!loading && page==='statistics'){
+        <div class="daily">
+          <select aria-label="بازه آمار" [(ngModel)]="days" (ngModelChange)="reportStats()">
+            @for(n of [7,30,90,365];track n){<option [ngValue]="n">{{number(n)}} روز اخیر</option>}
+          </select>
+          <button [class.chosen]="segment==='team'" (click)="segment='team'">تفکیک تیم</button>
+          <button [class.chosen]="segment==='age'" (click)="segment='age'">تفکیک رده سنی</button>
+        </div>
+        @if(metrics[0];as club){
+          <div class="stats">
+            @for(s of [['اعضای فعال',club.players],['جلسات شروع‌شده',club.sessions],['بازیکن ارزیابی‌شده',club.reviewed],['میانگین از ۵',club.average]];track s[0]){
+              <article class="stat"><div><span>{{s[0]}}</span><strong>{{s[1]==null?'—':number(s[1])}}</strong></div></article>
+            }
+          </div>
+          <section class="panel metrics-table"><div class="table-wrap"><table><thead><tr>
+          @for(t of ['گروه','عضو فعال','جلسه','حضور / ثبت','نرخ حضور','ارزیابی‌شده','تعداد ارزیابی','امتیاز از ۵'];track t){<th>{{t}}</th>}
+          </tr></thead><tbody>
+          @for(g of metrics;track $index){@if(g.kind===segment||g.kind==='club'){
+            <tr><td><b>{{g.title}}</b></td><td>{{number(g.players)}}</td><td>{{number(g.sessions)}}</td>
+            <td>{{number(g.present)}} از {{number(g.marked)}}</td><td>@if(g.attendance!=null){<progress max="100" [value]="g.attendance"></progress> {{number(g.attendance)}}٪}@else{—}</td>
+            <td>{{number(g.reviewed)}}</td><td>{{number(g.count)}}</td><td>{{g.average==null?'—':number(g.average)}}</td></tr>
+          }}</tbody></table></div></section>
+          <p>عضویت فعال مربوط به امروز است. نرخ حضور از حاضر و تأخیر در بین وضعیت‌های ثبت‌شده محاسبه می‌شود. میانگین، وزن یکسان به هر ارزیابی چهارمهارتی می‌دهد.</p>
+        }@else{<p>{{detailError||'دریافت آمار…'}}</p>}
       } @else if (!loading) {
+        @if(page==='training-sessions'){
+          <div class="daily week-tools">
+            <select aria-label="فیلتر تیم" [(ngModel)]="teamFilter" (ngModelChange)="tablePage=1"><option [ngValue]="0">همه تیم‌ها</option>
+            @for(t of rows('teams');track t['id']){<option [ngValue]="t['id']">{{t['name']}}</option>}</select>
+            @if(!archive){
+              <button (click)="week=week-604800000">هفته قبل</button><button (click)="week=weekStart(nowDay())">این هفته</button><button (click)="week=week+604800000">هفته بعد</button>
+              @if(filtered.length){<button (click)="nearestWeek()">نزدیک‌ترین تمرین</button>}
+            }
+            <button (click)="archive=!archive;tablePage=1">{{archive?'تقویم هفتگی':'همه جلسات'}}</button>
+          </div>
+        }
+        @if(page==='training-sessions'&&!archive){
+          <div class="week">
+          @for(d of calendar;track d.date){
+            <section [class.today]="d.date===nowDay()"><strong>{{['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'][$index]}}</strong>
+            <small>{{date(d.date)}} · {{number(d.items.length)}} جلسه</small>
+            @for(s of d.items;track s['id']){
+              <article><button (click)="sessionDesk(s)"><b>{{timeOf(s)}} · {{s['team_name']}}</b><br>{{s['title']}}</button>
+              <small>{{s['coach_name']}}</small>
+              <button (click)="attendanceSession=s">پاسخ‌ها و حضور</button>
+              <button (click)="moving=s;newStart='';moveError=''">تغییر زمان</button></article>
+            }
+            <button (click)="open('training-sessions');form['starts_at']=d.date+'T17:00';form['team']=teamFilter||undefined">＋ جلسه</button></section>
+          }
+          </div>
+        }@else{
+        @if(page==='progress-reports'){
+          <div class="daily"><b>برنامه رشد فردی</b>
+          @for(t of [['','همه دوره‌ها'],['draft','در حال تدوین'],['published','منتشر شده']];track t[0]){
+            <button [class.chosen]="reportFilter===t[0]" (click)="reportFilter=t[0];tablePage=1">{{t[1]}}</button>
+          }</div>
+        }
+        @if(page==='players'&&canWrite('players')){
+          <div class="daily"><button (click)="insuranceFilter='';tablePage=1" [class.chosen]="!insuranceFilter">همه بازیکنان</button>
+          @for(t of ['ثبت نشده','منقضی','تا ۳۰ روز','معتبر'];track t){<button [class.chosen]="insuranceFilter===t" (click)="insuranceFilter=t;tablePage=1">بیمه · {{t}}</button>}</div>
+        }
         @if(page==='invoices'){
           <details class="finance-report"><summary>گزارش شعب و تیم‌ها · خروجی اکسل</summary>
-          <app-billing [club]="selectedClub" [plans]="rows('fee-plans')" [teams]="rows('teams')" [players]="rows('players')" [reporting]="true"/>
+          @defer (on immediate){<app-billing [club]="selectedClub" [plans]="rows('fee-plans')" [teams]="rows('teams')" [players]="rows('players')" [reporting]="true"/>} @placeholder {<p>در حال دریافت…</p>}
           </details>
         }
         @if(page==='fee-plans'){
-          <app-billing [club]="selectedClub" [plans]="rows('fee-plans')" [teams]="rows('teams')" [players]="rows('players')"
-            [reporting]="false" (changed)="notice=$event;load()" />
+          @defer (on immediate){<app-billing [club]="selectedClub" [plans]="rows('fee-plans')" [teams]="rows('teams')" [players]="rows('players')"
+            [reporting]="false" (changed)="notice=$event;load()" />} @placeholder {<p>در حال دریافت…</p>}
         }
         <section class="panel">
           <div class="panel-heading"><div><h2>{{number(totalRows)}} {{labels[currentResource]}}</h2></div>
@@ -200,11 +285,13 @@
             @for (col of columns[currentResource]; track col.key) { <th>{{col.label}}</th> }
             @if(page==='payments' || page==='invoices'){<th>جزئیات</th>}
             @if (page === 'training-sessions') { <th>عملیات جلسه</th> }
-            @if(page==='players'||page==='teams'||page==='fee-plans'){<th>عملیات</th>}
+            @if(page==='players'||page==='teams'||page==='fee-plans'||(page==='coaches'&&access?.role==='manager')){<th>عملیات</th>}
             @if (page === 'progress-reports') { <th>جزئیات</th> }
           </tr></thead><tbody>
             @for (row of tableRows; track row['id']) {
-              <tr>@for (col of columns[currentResource]; track col.key) { <td [attr.data-label]="col.label">{{display(currentResource, row, col.key)}}</td> }
+              <tr>@for (col of columns[currentResource]; track col.key) { <td [attr.data-label]="col.label">@if(col.key==='action'){<div class="next-action">{{display(currentResource,row,col.key)}}</div>}
+                @else if(col.key==='goal'){<b>{{display(currentResource,row,col.key)}}</b>}
+                @else{ {{display(currentResource, row, col.key)}} }</td> }
                 @if(page==='payments'){
                   <td>
                     <button class="text-button" (click)="receipt=row">رسید</button>
@@ -241,9 +328,22 @@
                   @if(canWrite('training-sessions')){<button class="text-button" (click)="open('training-sessions');form['team']=row['id']">＋ جلسه تمرین</button>}
                   @if(canWrite('memberships')){<button class="text-button" (click)="open('memberships');form['team']=row['id']">＋ عضو</button>}
                 </td>}
+                @if(page==='coaches'&&access?.role==='manager'){<td><button class="text-button" (click)="showCoach(row)">پرونده و حقوق</button></td>}
                 @if(page==='players'){<td>
+                  @if(canWrite('players')){<button class="text-button" (click)="insured=row;until=row['insurance_until']||'';detailError=''">ثبت بیمه</button>}
+                  @if(canWrite('evaluations')){
+                    <details><summary>ارزیابی‌ها · {{number(reviews(row).length)}}</summary>
+                    <button class="text-button" (click)="open('evaluations');form['player']=row['id']">ارزیابی جدید</button>
+                    @for(e of reviews(row);track e['id']){<p>{{e['session_title']}} · {{number((e['technical']+e['physical']+e['teamwork']+e['tactical'])/4)}} از ۵ · {{e['feedback']}}</p>}
+                    </details>
+                  }
                   @if(canWrite('progress-reports')){<button class="text-button" (click)="profileId=row['id']">پروفایل</button>}
-                  @if(canWrite('memberships')){<button class="text-button" (click)="open('memberships');form['player']=row['id']">عضویت تیم</button>}
+                  @if(canWrite('memberships')){<details><summary>عضویت تیم</summary>
+                    @for(m of playerTeams(row);track m['id']){
+                      <p>{{m['team_name']}} · {{date(m['start_date'])}} تا {{m['end_date']?date(m['end_date']):'ادامه دارد'}}</p>
+                      @if(!m['end_date']||m['end_date']>=nowDay()){<button class="text-button" (click)="member=m;endDate=m['end_date']||nowDay();detailError=''">پایان عضویت</button>}
+                    }
+                    <button class="text-button" (click)="open('memberships');form['player']=row['id']">＋ عضویت جدید</button></details>}
                   @if(canWrite('invoices')){<button class="text-button" (click)="playerLedger(row)">شهریه</button>}
                 </td>}
                 @if (page === 'progress-reports') { <td><button class="text-button" (click)="profileId=row['player']">پروفایل</button> <button class="text-button" (click)="openReport(row)">مشاهده گزارش</button></td> }
@@ -251,6 +351,7 @@
             } @empty { <tr><td class="empty" [attr.colspan]="columns[currentResource].length">هنوز اطلاعاتی ثبت نشده است.</td></tr> }
           </tbody></table></div>
         </section>
+        }
       }
 
     </div>

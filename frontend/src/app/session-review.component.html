@@ -24,6 +24,11 @@
  @for(n of [1,2,3,4,5];track n){<button [disabled]="saving" [attr.aria-label]="axis[1]+' '+n" [class.active]="draft.scores[axis[0]]===n" (click)="draft.scores[axis[0]]=n">{{n.toLocaleString('fa-IR')}}</button>}</div>
  }</div>
  <textarea [disabled]="saving" placeholder="نکته برای جلسه بعد" [(ngModel)]="draft.note"></textarea>
+ <details><summary>ارزیابی گروهی</summary>
+ <p>چهار امتیاز و یادداشت بالا فقط برای افراد انتخابی ثبت می‌شوند. مشاهدات فردی کپی نمی‌شوند.</p>
+ <select multiple [(ngModel)]="group" style="width:100%;min-height:110px">
+ @for(m of pending;track m.player){@if(m.status==='present'||m.status==='late'){<option [ngValue]="m.player">{{m.name}}</option>}}
+ </select><button [disabled]="saving||!group.length||!draft.scores['technical']||!draft.scores['tactical']||!draft.scores['physical']||!draft.scores['teamwork']" (click)="sendGroup()">ثبت مشترک برای {{group.length.toLocaleString('fa-IR')}} نفر</button></details>
  <div class="line commit"><small>برای ثبت، هر چهار امتیاز را انتخاب کنید.</small>
  <button class="active" [disabled]="saving||!draft.scores['technical']||!draft.scores['tactical']||!draft.scores['physical']||!draft.scores['teamwork']" (click)="submit()">ثبت و نفر بعد</button></div>
  }}

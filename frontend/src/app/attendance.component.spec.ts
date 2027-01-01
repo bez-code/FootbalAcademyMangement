@@ -15,11 +15,11 @@ describe('AttendanceComponent', () => {
     fixture.detectChanges();
     const http = TestBed.inject(HttpTestingController);
     const url = '/api/training-sessions/7/attendance/';
-    http.expectOne(url).flush({session:7, coach_status:'late', players:[{player:2, name:'آزمایشی', status:''}]});
+    http.expectOne(url).flush({session:7, coach_status:'late', players:[{player:2, name:'آزمایشی', status:''},{player:3,name:'بازیکن',status:'',attending:false}]});
     fixture.componentInstance.markAllPresent();
     fixture.componentInstance.save();
     const request = http.expectOne(url);
-    expect(request.request.body).toEqual({entries:[{player:2,status:'present'}], coach_status:'late'});
+    expect(request.request.body).toEqual({entries:[{player:3,status:'excused'},{player:2,status:'present'}], coach_status:'late'});
     request.flush({session:7, coach_status:'late', players:[]});
     http.verify();
   });

@@ -10,12 +10,22 @@
       }
     </div>
     @if(tab===0){
+      <section class="focus-plan">
+        @if(report.metrics.evaluation_count){
+          <b>تصویر این دوره · {{number(report.metrics.evaluation_count)}} ارزیابی</b>
+          <div>@for(a of scoreLabels;track a.key){<span>{{a.label}} {{number(report.metrics.scores[a.key])}}<progress max="5" [value]="report.metrics.scores[a.key]||0"></progress></span>}</div>
+          @if(editable && focus && (!plan['goal']||!plan['criterion']||!nextSteps)){
+            <button type="button" class="secondary" (click)="suggest(focus.key)">تکمیل خانه‌های خالی با نمونه تمرین {{focus.label}}</button>
+            <small>براساس کمترین میانگین دوره · پیش از انتشار بازبینی کنید</small>
+          }
+        }@else{برای این دوره هنوز ارزیابی عددی نداریم.}
+      </section>
       @if(editable){
         <fieldset [disabled]="busy">
           <label>نقطه قوت و شاهد آن<textarea rows="2" placeholder="مثلاً قبل از دریافت پاس، فضا را بررسی کرد" [(ngModel)]="strengths"></textarea></label>
-          <label>هدف بازیکن<input maxlength="250" placeholder="کنترل اول به سمت فضای آزاد" [(ngModel)]="plan['goal']"></label>
-          <label>تمرین و دفعات اجرا<textarea rows="2" placeholder="در هر تمرین، دو دور دریافت پاس با هر دو پا" [(ngModel)]="nextSteps"></textarea></label>
-          <label>معیار موفقیت<input maxlength="250" placeholder="۸ کنترل جهت‌دار از ۱۰ پاس" [(ngModel)]="plan['criterion']"></label>
+          <label>۱ · روی چه مهارتی کار کنیم؟<input maxlength="250" placeholder="کنترل اول به سمت فضای آزاد" [(ngModel)]="plan['goal']"></label>
+          <label>۲ · چه تمرینی و چند بار؟<textarea rows="2" placeholder="در هر تمرین، دو دور دریافت پاس با هر دو پا" [(ngModel)]="nextSteps"></textarea></label>
+          <label>۳ · از کجا بفهمیم بهتر شده؟<input maxlength="250" placeholder="۸ کنترل جهت‌دار از ۱۰ پاس" [(ngModel)]="plan['criterion']"></label>
           <label>نظر بازیکن<input maxlength="500" placeholder="در بازی چه چیزی بهتر شد؟" [(ngModel)]="plan['reflection']"></label>
           <label>بازبینی بعدی<fa-date  [min]="report.period_end" [(ngModel)]="plan['review']"/></label>
         </fieldset>

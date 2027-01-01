@@ -8,10 +8,12 @@
           @for (s of statuses; track s.value) { <option [value]="s.value">{{s.label}}</option> }
         </select>
       </label>
-      <div class="roster-head"><h3>بازیکنان جلسه</h3>
+      <div class="roster-head"><h3>پاسخ خانواده‌ها</h3>
+        <p>می‌آیند {{count(true)}} · موجه {{count(false)}} · بی‌پاسخ {{count()}}</p>
+        <small>غیبت اعلام‌شده با «همه حاضر» تغییر نمی‌کند. وضعیت نهایی را هنگام تمرین ذخیره کنید.</small>
         <button class="close" type="button" (click)="markAllPresent()">همه حاضر</button></div>
       @for (player of roster; track player.player) {
-        <label class="row"><span>{{player.name}}</span>
+        <label class="row"><span>{{player.name}} · {{player.attending===false?"اعلام غیبت":player.attending?"اعلام حضور":"بدون پاسخ"}}</span>
           <select [(ngModel)]="player.status">
             <option value="" [disabled]="!!player.status">ثبت نشده</option>
             @for (s of statuses; track s.value) { <option [value]="s.value">{{s.label}}</option> }

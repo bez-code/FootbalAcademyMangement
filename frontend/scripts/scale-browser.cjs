@@ -61,10 +61,38 @@ const assert=require('node:assert/strict');
           }
           await nav.nth(i).click();
           await check(user+'-'+i);
+          if(labels[i]==='آمار باشگاه'){
+            await page.locator('progress').first().waitFor();
+            await check('statistics');
+            await button('تفکیک رده سنی').click();
+          }
+          if(labels[i]==='مربیان'){
+            await button('پرونده و حقوق').first().click();
+            await check('salary');
+            await button('ثبت پرداخت حقوق').click();
+            await button('انصراف').click();
+          }
+          if(user==='manager0' && labels[i]==='بازیکنان'){
+            await button('ثبت بیمه').first().click();
+            await check('insurance');
+            await button('انصراف').click();
+          }
+          if(labels[i]==='جلسات تمرینی'){
+            if(user==='manager0'){
+              await button('هفته بعد').click();
+              assert.equal(await page.locator('.week article').count(),15);
+              await check('five-teams');
+            }
+            await button('نزدیک‌ترین تمرین').click();
+            await check('weekly');
+            await button('پاسخ‌ها و حضور').first().click();
+            await check('responses');
+            await button('بستن').last().click();
+          }
           if(user==='manager0' && i===0 && width===1440){
             assert(await page.locator('main').evaluate(el=>el.scrollHeight<=el.clientHeight+1));
           }
-          if(user==='manager0' && labels[i]==='کتابخانه تمرین'){
+          if(user==='manager0' && labels[i]==='برنامه تمرین'){
             await button('برنامه‌ریز جلسه').click();
             await check('direct-plan');
             await button('افزودن به جلسه').click();
@@ -93,7 +121,8 @@ const assert=require('node:assert/strict');
             await check('custom-test');
             await button('بستن').last().click();
           }
-          if(user==='coach0' && labels[i]==='کتابخانه تمرین'){
+          if(user==='coach0' && labels[i]==='برنامه تمرین'){
+            await button('انتخاب از کتابخانه').click();
             await page.locator('.library .tile').first().click();
             await check('drill-editor');
             await button('＋ کپی فریم').click();
@@ -160,6 +189,20 @@ const assert=require('node:assert/strict');
               getComputedStyle(panel).backgroundImage.includes('gradient')));
           }
           if(user==='family0'){
+            if(width===1440){
+              await button('طرح تمرین').click();
+              await check('invitation');
+              const decision=page.waitForResponse(r=>r.url().includes('/reply/'));
+              await button('اعلام غیبت موجه').click();
+              assert.equal((await decision).status(),200);
+              await button('▶ پخش تمرین').first().waitFor();
+              await button('تمرین').click();
+            }else{
+              await page.getByText('غیبت موجه اعلام شد',{exact:true}).waitFor();
+              const decision=page.waitForResponse(r=>r.url().includes('/reply/'));
+              await button('می‌آیم').first().click();
+              assert.equal((await decision).status(),200);
+            }
             const response=page.waitForResponse(r=>r.url().endsWith('/plan/'));
             await button('طرح تمرین').click();
             const plan=await response;
@@ -223,7 +266,7 @@ const assert=require('node:assert/strict');
         if(user==='manager0'){
           await page.locator('.user-menu summary').click();
           await button('کاربران و دسترسی‌ها').click();
-          await check('accounts');
+          await check('accounts');await button('→ بازگشت به باشگاه').click();
         }
         if(!await button('خروج').isVisible())await page.locator('.user-menu summary').click();
         await button('خروج').click();

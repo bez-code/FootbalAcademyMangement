@@ -65,6 +65,20 @@ export class ReportDetailComponent implements OnInit {
         }
       });
   }
+  get focus(){
+    const scores=this.report.metrics.scores;
+    return this.scoreLabels.filter(a=>scores[a.key]!=null).sort((a,b)=>scores[a.key]!-scores[b.key]!)[0];
+  }
+  suggest(key:string){
+    const choices:Record<string,string[]>={
+      technical:['بهبود لمس اول','دو دور دریافت و پاس از میان دروازه مخروطی با هر دو پا','۸ کنترل در مسیر درست از ۱۰ پاس'],
+      tactical:['دیدن فضای آزاد','در بازی سه به سه قبل از دریافت، شانه را بررسی کن و به فضای خالی بچرخ','انتخاب مسیر آزاد در ۶ دریافت از ۸ دریافت'],
+      physical:['تغییر جهت با تعادل','در گرم‌کردن از بین سه مخروط با سرعت کنترل‌شده تغییر مسیر بده','حفظ تعادل در ۴ تغییر جهت از ۵ حرکت'],
+      teamwork:['حمایت از هم‌تیمی','در بازی چهار به دو بعد از پاس، برای دریافت دوباره زاویه بساز','ایجاد خط پاس در ۷ موقعیت از ۱۰ موقعیت']
+    };
+    const [goal,task,criterion]=choices[key];
+    this.plan['goal'] ||= goal;this.nextSteps ||= task;this.plan['criterion'] ||= criterion;
+  }
   get base(){return JSON.stringify([this.report.development,this.report.strengths,this.report.next_steps]);}
   sync() { this.plan={...this.report.development}; this.strengths = this.report.strengths; this.nextSteps = this.report.next_steps; }
   number(value:number|null|undefined) { return value == null ? '—' : value.toLocaleString('fa-IR'); }

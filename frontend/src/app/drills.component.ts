@@ -45,11 +45,11 @@ export class DrillsComponent implements OnInit{
  filters=[levels,skills,categories]; choices=['همه سطوح','همه مهارت‌ها','همه دسته‌ها'];
  values=['','','']; query=''; count=0; limit=0; age=''; own=false;
  tools=Object.entries(tools); tool='move'; msg=''; busy=false;
- planning=false; session=0; phase=1; report:number|null=null; shared=false; minutes=10;
+ planning=true; session=0; phase=1; report:number|null=null; shared=false; minutes=10;
  ngOnInit(){
   this.session=this.sessions[0]?.id||0;
   if(this.startSession)this.selectSession(this.startSession);
-  if(!this.childId)this.http.get<Drill[]>('/api/drills/').subscribe({next:r=>this.items=[...r,...examples],error:this.fail});
+  if(!this.childId)this.http.get<Drill[]>('/api/drills/').subscribe({next:r=>{this.items=[...r,...examples];if(!this.choice&&!this.draft)this.choose(this.items[0])},error:this.fail});
   this.load();
  }
  fail=()=>{this.busy=false;this.msg='عملیات انجام نشد. باشگاه، عضویت بازیکن و اطلاعات تمرین را بررسی کنید.'};
@@ -105,6 +105,14 @@ export class DrillsComponent implements OnInit{
    next:()=>{this.busy=false;this.load();this.msg='«'+d.title+'» به جلسه اضافه شد.';this.shared=false},
    error:e=>{this.busy=false;this.msg=Array.isArray(e.error)?e.error.join(' '):'طرح ذخیره نشد. عنوان، مراحل، نکات و نشانه‌های زمین را بررسی کنید.'}
   });
+ }
+ dragged?:Block;
+ reorder(b:Block,to:number){
+  const list=this.plan,from=list.indexOf(b);
+  if(this.busy||from<0||from===to||list[to]?.phase!==b.phase)return;
+  list.splice(from,1);list.splice(to,0,b);this.busy=true;
+  this.http.post('/api/sequence/'+this.session+'/',{ids:list.map(x=>x.id)}).subscribe({
+    next:()=>{this.busy=false;this.load()},error:this.fail});
  }
  remove(b:Block){this.http.delete('/api/plan/'+b.id+'/').subscribe({next:()=>this.load(),error:this.fail})}
  animate(sheet:HTMLElement,d:Drill){

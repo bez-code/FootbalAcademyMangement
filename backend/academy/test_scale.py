@@ -197,6 +197,20 @@ class Simulation(LiveServerTestCase if os.getenv("SCALE_BROWSER") else Transacti
             draft = create_report(player=player, team=player.memberships.get(kind="primary").team,
                 period_start=timezone.localdate(), period_end=timezone.localdate(),
                 strengths="تصمیم‌گیری سریع در فضای محدود", next_steps="بازی سه به سه با دو لمس")
+            # Five teams with three weekly practices plus a guest invitation within 24 hours.
+            today = timezone.localdate()
+            saturday = today + timedelta(days=7-(today.weekday()+2)%7)
+            for i in range(1,6):
+                squad = Team.objects.get(branch__club=player.club, name=f"تیم {i}")
+                trainer = squad.training_sessions.first().coach
+                if i == 1:
+                    TrainingSession.objects.create(team=squad, coach=trainer, title="جلسه مهمان",
+                                                   starts_at=timezone.now()+timedelta(hours=2))
+                for j,topic in enumerate(["پاس کوتاه","حفظ توپ","بازی کوچک"]):
+                    day = saturday + timedelta(days=2*j+(i%2))
+                    TrainingSession.objects.create(team=squad, coach=trainer, title=topic,
+                        starts_at=timezone.make_aware(datetime.combine(day,time(14+i))))
+            reminders()
             User.objects.create_superuser("platform", password=password)
             subprocess.run(["node","scripts/scale-browser.cjs"], cwd=frontend, check=True,
                 env={**os.environ,"SCALE_PASSWORD":password,"SCALE_URL":self.live_server_url})

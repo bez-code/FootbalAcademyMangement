@@ -71,6 +71,16 @@ export class SessionReviewComponent implements OnInit {
    error:()=>this.message='دریافت فهرست بازیکنان انجام نشد.'
   });
  }
+ group:number[]=[];
+ sendGroup(){
+   if(this.saving||!this.group.length)return;
+   this.saving=true;
+   this.http.post<any[]>('/api/group-review/'+this.session+'/',{players:this.group,...this.draft.scores,feedback:this.draft.note}).subscribe({
+    next:rows=>{for(const r of rows){this.ratings.set(r.player,r);this.recorded.emit(r)}
+      this.group=[];this.saving=false;this.backup?.flush();this.selected=this.pending[0]?.player||this.selected;this.message='ارزیابی گروه ثبت شد.'},
+    error:()=>{this.saving=false;this.message='گروه ثبت نشد. حضور و امتیازها را بررسی کنید.'}
+   })
+ }
  submit(){
   const d=this.draft;
   if(this.saving||this.result||!d||Object.keys(d.scores).length!==4)return;

@@ -46,7 +46,7 @@
   @if(!club){<section class="card">{{p.clubs.length?'باشگاه را از بالای صفحه انتخاب کنید.':'برای دریافت دسترسی، نام کاربری بالای صفحه را به مدیر باشگاه بدهید.'}}</section>}
   @else if(managing){
     <section class="card">
-      <h2>کاربران {{club.name}}</h2>
+      <button class="row" (click)="manage()">→ بازگشت به باشگاه</button><h2>کاربران {{club.name}}</h2>
       @for(a of accounts;track a.username){
         <button class="row" (click)="edit(a)">{{a.username}} · {{roles[a.role]}}</button>
       }
@@ -83,7 +83,7 @@
           </select></label>
         }
         <button [disabled]="busy || !form.username">ذخیره دسترسی</button>
-        <button type="button" class="row" (click)="edit()">فرم جدید</button>
+        <button type="button" class="row" (click)="edit()">فرم جدید</button><button type="button" class="row" (click)="manage()">انصراف</button>
         @for(a of accounts;track a.username){
           @if(a.username===form.username && a.username!==p.username){
             <button type="button" class="danger" [disabled]="busy" (click)="save(true)">قطع دسترسی باشگاه</button>

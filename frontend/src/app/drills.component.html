@@ -53,7 +53,7 @@
 @if(planning||childId){
 @if(!childId){
 <section class="schedule">
-<div class="bar"><strong>برنامه جلسه</strong><button (click)="createSession.emit()">＋ جلسه جدید</button>
+<div class="bar"><strong>برنامه جلسه</strong><button (click)="draft=undefined;planning=false">انتخاب از کتابخانه</button><button (click)="open()">طراحی جدید</button><button (click)="createSession.emit()">＋ جلسه جدید</button>
 <select [ngModel]="session" [disabled]="busy" (ngModelChange)="selectSession($event)">
 @for(s of sessions;track s.id){<option [ngValue]="s.id">{{s.team_name}} · {{s.title}} · {{date(s.starts_at)}}</option>}</select>
 @if(current){<small>{{fa(remaining)}} از {{fa(current.duration_minutes)}} دقیقه باقی مانده</small>
@@ -100,7 +100,11 @@
 }
 @if(childId||stage!=='review'){
 <div [class.grid]="childId" [class.sequence]="!childId">
-@for(b of plan;track b.id){<article>
+@for(b of plan;track b.id){<article [draggable]="!childId && stage==='plan'" (dragstart)="dragged=b" (dragend)="dragged=undefined" (dragover)="$event.preventDefault()" (drop)="dragged&&reorder(dragged,$index)">
+@if(!childId&&stage==='plan'){
+ @if($index>0&&plan[$index-1].phase===b.phase){<button (click)="reorder(b,$index-1)">↑ بالاتر</button>}
+ @if($index+1<plan.length&&plan[$index+1].phase===b.phase){<button (click)="reorder(b,$index+1)">↓ پایین‌تر</button>}
+}
 <small>@if(childId){ {{b.title}} · {{date(b.starts)}} · }{{phases[b.phase]}} · {{fa(b.minutes)}} دقیقه</small>
 <strong>{{b.design.title}}</strong>
 @if(b.goal){<p>{{name(b.report)}} · هدف فردی {{b.goal}}</p>}

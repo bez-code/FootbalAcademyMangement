@@ -23,7 +23,13 @@
       <button (click)="section=$index" [class.current]="section===$index">{{t}}</button>
     }
   </div>
-  @if(section===5){@defer (on immediate){<app-drills [childId]="playerId"/>}}
+  @if(section===5 && requiredReply;as due){
+    <section class="focus-plan"><b>{{due.title}} · {{time(due.starts_at)}}</b>
+    <p>برای مشاهده طرح تمرین، ابتدا حضور در جلسه پیش رو را مشخص کنید.</p>
+    <div class="daily"><button [disabled]="due.busy" (click)="respond(due,true)">شرکت می‌کنم</button>
+    <button [disabled]="due.busy" (click)="respond(due,false)">اعلام غیبت موجه</button></div>
+    @if(due.failed){<button (click)="choose(playerId)">پاسخ ثبت نشد · تازه‌سازی برنامه</button>}</section>
+  }@else if(section===5){@defer (on immediate){<app-drills [childId]="playerId"/>}}
   <section class="feed" [hidden]="section!==4">
     <h2>آموزش و اطلاعیه‌ها</h2>
     @for(post of d.feed; track post.id){
@@ -47,7 +53,13 @@
       @for(s of d.schedule;track s.id){
         <article><strong>{{s.title}}</strong>
           <p>{{time(s.starts_at)}} · {{num(s.minutes)}} دقیقه</p>
-          <small>{{s.branch}} · {{s.team}} · مربی {{s.coach}}</small></article>
+          <small>{{s.branch}} · {{s.team}} · مربی {{s.coach}}</small>
+          @if(s.open){
+            <p>{{s.attending==null?'پاسخ لازم است · تا شروع جلسه':s.attending?'حضور اعلام شد':'غیبت موجه اعلام شد'}}</p>
+            <div class="daily"><button [disabled]="s.busy" [class.chosen]="s.attending===true" (click)="respond(s,true)">می‌آیم</button>
+            <button [disabled]="s.busy" [class.chosen]="s.attending===false" (click)="respond(s,false)">نمی‌آیم · غیبت موجه</button></div>
+            @if(s.failed){<small>پاسخ ثبت نشد. برنامه را تازه کنید.</small>}
+          }</article>
       } @empty {<p>تمرینی در برنامه نیست.</p>}
     </section>
     <section [hidden]="section!==3">

@@ -4,6 +4,25 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { FamilyPreviewComponent } from './family-preview.component';
 
 describe('Family dashboard', () => {
+  it('requires a decision for an upcoming plan and supports a changed answer',()=>{
+    TestBed.configureTestingModule({imports:[FamilyPreviewComponent],providers:[provideHttpClient(),provideHttpClientTesting()]});
+    const http=TestBed.inject(HttpTestingController);
+    const fixture=TestBed.createComponent(FamilyPreviewComponent);
+    const panel=fixture.componentInstance;
+    panel.choose(1);
+    http.expectOne('/api/family/players/1/').flush({player:1,schedule:[{id:7,version:2,open:true,attending:null,
+      starts_at:new Date(Date.now()+3600000).toISOString()}]});
+    const practice=panel.requiredReply!;
+    panel.respond(practice,false);
+    const request=http.expectOne('/api/family/1/reply/7/');
+    expect(request.request.body).toEqual({version:2,attending:false});
+    request.flush({attending:false});
+    expect(panel.requiredReply).toBeUndefined();
+    panel.respond(practice,true);
+    http.expectOne('/api/family/1/reply/7/').flush({attending:true});
+    expect(practice.attending).toBeTrue();
+    http.verify();
+  });
   it('ignores stale replies and clears private data on failure or unlink', () => {
     TestBed.configureTestingModule({
       imports:[FamilyPreviewComponent],

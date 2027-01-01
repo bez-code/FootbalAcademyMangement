@@ -124,3 +124,29 @@ class DrillTests(TestCase):
         self.assertEqual(self.client.post(url,payload,format="json").status_code,200)
         self.assertEqual(self.client.post(url,payload,format="json").status_code,400)
         self.assertEqual(self.session.evaluations.filter(author=self.coach.user).count(),2)
+
+    def test_manager_coach_and_statistics(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Attendance, PlayerEvaluation
+        from .training import roster_ids
+        card = f"/api/coach-card/{self.session.coach_id}/"
+        self.assertEqual(self.client.get(card).status_code,403)
+        players = list(roster_ids(self.session))[:2]
+        self.client.force_authenticate(User.objects.create_superuser("stats-owner"))
+        self.session.starts_at = timezone.now()-timedelta(hours=2)
+        self.session.save()
+        self.session.attendance.all().delete()
+        self.session.evaluations.all().delete()
+        for pid,status in zip(players,["present","excused"]):
+            Attendance.objects.create(session=self.session,player_id=pid,status=status)
+        PlayerEvaluation.objects.create(author=self.coach.user,player_id=players[0],session=self.session,
+            technical=4,tactical=2,physical=3,teamwork=5,feedback="control")
+        data = self.client.post(card,{"username":self.coach.user.username}).data
+        self.assertEqual((data["reviews"],data["feedback"]),(1,1))
+        metrics = self.client.get("/api/stats/?days=7").data[0]
+        self.assertEqual((metrics["attendance"],metrics["average"],metrics["reviewed"]),(50,3.5,1))
+        result = self.client.post("/api/expenses/",dict(club=self.coach.club_id,coach=self.session.coach_id,
+            category="حقوق مربی",title="salary",amount=12345,paid_on=timezone.localdate()))
+        self.assertEqual(result.status_code,201,result.data)
+        self.assertEqual(self.session.coach.expenses.get(category="حقوق مربی").amount,12345)

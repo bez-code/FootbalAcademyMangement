@@ -15,7 +15,7 @@ import { InboxComponent } from './inbox.component';
 import { NotificationsComponent } from './notifications.component';
 
 type Resource = 'clubs' | 'branches' | 'seasons' | 'teams' | 'players' | 'memberships' | 'fee-plans' | 'invoices' | 'payments' | 'coaches' | 'training-sessions' | 'evaluations' | 'progress-reports' | 'expenses';
-type Page = 'dashboard' | 'family' | 'drills' | 'feed' | 'notifications' | Resource;
+type Page = 'statistics' | 'dashboard' | 'family' | 'drills' | 'feed' | 'notifications' | Resource;
 type Row = Record<string, any>;
 type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-local' | 'number' | 'select'; options?: Resource | 'kind' | 'feeKind'; optional?: boolean; min?: number };
 
@@ -65,13 +65,13 @@ export class AppComponent implements OnInit {
     {id:'dashboard', label:'داشبورد', icon:'grid'},
     {id:'players', label:'بازیکنان', icon:'users'},
     {id:'teams', label:'تیم‌ها', icon:'flag'},
-    {id:'memberships', label:'عضویت تیمی', icon:'link'},
+    {id:'statistics', label:'آمار باشگاه', icon:'grid'},
     {id:'training-sessions', label:'جلسات تمرینی', icon:'calendar'},
     {id:'coaches', label:'مربیان', icon:'users'},
-    {id:'evaluations', label:'ارزیابی بازیکنان', icon:'grid'},
+
     {id:'progress-reports', label:'گزارش پیشرفت', icon:'calendar'},
     {id:'family', label:'پنل خانواده', icon:'users'},
-    {id:'drills',label:'کتابخانه تمرین',icon:'flag'},
+    {id:'drills',label:'برنامه تمرین',icon:'flag'},
     {id:'feed', label:'فید آموزشی', icon:'calendar'},
     {id:'notifications', label:'اطلاع‌رسانی', icon:'link'},
     {id:'fee-plans', label:'الگوهای شهریه', icon:'calendar'},
@@ -100,7 +100,7 @@ export class AppComponent implements OnInit {
     branches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام شعبه',type:'text'}],
     seasons: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام فصل',type:'text'},{key:'start_date',label:'شروع فصل',type:'date'},{key:'end_date',label:'پایان فصل',type:'date'}],
     teams: [{key:'branch',label:'شعبه',type:'select',options:'branches'},{key:'season',label:'فصل',type:'select',options:'seasons'},{key:'name',label:'نام تیم',type:'text'},{key:'age_group',label:'رده سنی',type:'number'}],
-    players: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'full_name',label:'نام و نام خانوادگی',type:'text'},{key:'birth_date',label:'تاریخ تولد',type:'date'},{key:'guardian_name',label:'نام ولی',type:'text',optional:true},{key:'guardian_phone',label:'شماره همراه ولی',type:'text',optional:true}],
+    players: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'full_name',label:'نام و نام خانوادگی',type:'text'},{key:'birth_date',label:'تاریخ تولد',type:'date'},{key:'insurance_until',label:'اعتبار بیمه ورزشی تا',type:'date'},{key:'guardian_name',label:'نام ولی',type:'text',optional:true},{key:'guardian_phone',label:'شماره همراه ولی',type:'text',optional:true}],
     memberships: [{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'team',label:'تیم',type:'select',options:'teams'},{key:'start_date',label:'شروع عضویت',type:'date'},{key:'end_date',label:'پایان عضویت',type:'date',optional:true},{key:'kind',label:'نوع عضویت',type:'select',options:'kind'}]
   };
   selectedClub = 0;
@@ -130,14 +130,75 @@ export class AppComponent implements OnInit {
       const aliases:Record<string,string>={drills:'progress-reports',feed:'feed-posts',notifications:'notification-batches',family:'progress-reports'};
       this.resources=this.resources.filter(r=>a.read.includes(r));
       this.nav=this.nav.filter(n=>a.role==='family'? n.id==='family':
-        n.id==='dashboard'||(n.id==='family' ? false : this.canWrite(aliases[n.id]||n.id)));
+        n.id==='statistics'?a.role==='manager':n.id==='players'&&a.write.includes('evaluations')?true:n.id==='dashboard'||(n.id==='family' ? false : this.canWrite(aliases[n.id]||n.id)));
       if(a.role==='family') this.page='family';
     }
-    if(!a)this.nav=this.nav.filter(n=>n.id!=='family');
+    if(!a)this.nav=this.nav.filter(n=>n.id!=='family'&&n.id!=='statistics');
     this.load();
   }
   get coaching(){ return this.access?.role==='staff' && this.canWrite('training-sessions'); }
   private tehran=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'});
+  weekStart(day:string){
+    const t=Date.parse(day);
+    return t-(new Date(t).getUTCDay()+1)%7*86400000;
+  }
+  week=this.weekStart(this.tehran.format(new Date()));
+  reportFilter='';
+  nearestWeek(){
+    const dates=this.filtered.map(s=>Date.parse(s['starts_at'])).sort((a,b)=>a-b);
+    const nearest=dates.find(t=>t>=Date.now())??dates[dates.length-1];
+    if(nearest)this.week=this.weekStart(this.tehran.format(nearest));
+  }
+  teamFilter=0;archive=false;
+  get calendar(){
+    const days=Array.from({length:7},(_,i)=>({date:new Date(this.week+i*86400000).toISOString().slice(0,10),items:[] as Row[]}));
+    for(const s of this.filtered){
+      const t=Date.parse(s['starts_at']);
+      if(t<this.week-86400000||t>this.week+8*86400000)continue;
+      days.find(d=>d.date===this.tehran.format(t))?.items.push(s);
+    }
+    for(const d of days)d.items.sort((a,b)=>Date.parse(a['starts_at'])-Date.parse(b['starts_at']));
+    return days;
+  }
+  nowDay(){return this.tehran.format(new Date())}
+  clock=new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tehran'});
+  timeOf(s:Row){return this.clock.format(new Date(s['starts_at']))}
+  insuranceFilter=''; insured?:Row; until=''; detailError='';
+  cover(p:Row){
+    const d=p['insurance_until'];
+    if(!d)return 'ثبت نشده';
+    const days=(Date.parse(d)-Date.parse(this.nowDay()))/86400000;
+    return days<0?'منقضی':days<=30?'تا ۳۰ روز':'معتبر';
+  }
+  renew(p:Row){
+    this.saving=true;
+    this.http.post('/api/insurance/'+p['id']+'/',{until:this.until}).subscribe({
+      next:()=>{p['insurance_until']=this.until;this.insured=undefined;this.saving=false;this.notice='تاریخ بیمه ثبت شد.'},
+      error:()=>{this.saving=false;this.detailError='تاریخ ثبت نشد.'}
+    });
+  }
+  coach?:Row;card:any;username='';days=30;metrics:any[]=[];segment='team';
+  reportStats(){
+    const days=this.days;
+    this.metrics=[];this.detailError='';
+    this.http.get<any[]>('/api/stats/?days='+days).subscribe({next:r=>{if(days===this.days)this.metrics=r},
+      error:()=>this.detailError='دریافت آمار انجام نشد.'});
+  }
+  showCoach(c:Row,link=false){
+    this.coach=c;this.detailError='';this.card=null;
+    const url='/api/coach-card/'+c['id']+'/';
+    (link?this.http.post(url,{username:this.username}):this.http.get(url)).subscribe({
+      next:r=>{if(c===this.coach){this.card=r;this.username=this.card.username||''}},
+      error:()=>this.detailError='حساب مربی باشگاه یا دسترسی را بررسی کنید.'
+    })
+  }
+  get salaries(){return this.data.expenses.filter(e=>e['coach']===this.coach?.['id']&&e['category']==='حقوق مربی')}
+  get paidSalary(){return this.salaries.reduce((n,e)=>n+Number(e['amount']),0)}
+  salary(c:Row){
+    this.coach=undefined;this.open('expenses');
+    Object.assign(this.form,{coach:c['id'],title:'حقوق '+c['name'],category:'حقوق مربی',paid_on:this.nowDay()});
+  }
+  reviews(p:Row){return this.data.evaluations.filter(e=>e['player']===p['id'])}
   get daily(){
     const today=this.tehran.format(new Date());
     return this.rows('training-sessions').filter(s=>this.tehran.format(new Date(s['starts_at']))===today)
@@ -158,7 +219,7 @@ export class AppComponent implements OnInit {
   get drafts(){return this.rows('progress-reports').filter(r=>r['status']==='draft');}
   get groups(){
     return [
-      {name:'خانه',ids:['dashboard','family']},
+      {name:'خانه',ids:['dashboard','family']},{name:'آمار',ids:['statistics']},
       {name:'اعضای باشگاه',ids:['players','teams','memberships','coaches']},
       {name:'تمرین و رشد',ids:['drills','training-sessions','evaluations','progress-reports']},
       {name:'امور مالی',ids:['invoices','payments','expenses']},
@@ -181,7 +242,10 @@ export class AppComponent implements OnInit {
   get financial(){return this.page==='invoices'||this.page==='payments';}
   search='';
   get filtered(){
-    const items=this.rows(this.currentResource);
+    let items=this.rows(this.currentResource);
+    if(this.page==='progress-reports'&&this.reportFilter)items=items.filter(r=>r['status']===this.reportFilter);
+    if(this.page==='players'&&this.insuranceFilter)items=items.filter(p=>this.cover(p)===this.insuranceFilter);
+    if(this.page==='training-sessions'&&this.teamFilter)items=items.filter(p=>p['team']===this.teamFilter);
     const q=this.search.trim();
     return !q?items:items.filter(row=>String(row['player_name']||row['full_name']||'').includes(q));
   }
@@ -270,6 +334,8 @@ export class AppComponent implements OnInit {
   }
   go(page: Page) {
     this.bucket='';
+    this.insuranceFilter='';this.reportFilter='';
+    if(page==='statistics')this.reportStats();
     this.startSession=0;this.paidReceipt=null;
     this.menu='';
     if(!this.nav.some(n=>n.id===page))return;
@@ -277,8 +343,17 @@ export class AppComponent implements OnInit {
     if(!this.loading && !this.error)this.showPage(1);
     else this.load();
   }
+  member?:Row;endDate='';
+  playerTeams(p:Row){return this.data.memberships.filter(m=>m['player']===p['id'])}
+  saveEnd(m:Row){
+    this.saving=true;
+    this.http.post<{end_date:string}>('/api/membership-end/'+m['id']+'/',{end_date:this.endDate}).subscribe({
+      next:r=>{m['end_date']=r.end_date;this.saving=false;this.member=undefined;this.notice='پایان عضویت ثبت شد.'},
+      error:()=>{this.saving=false;this.detailError='تاریخ باید از امروز و شروع عضویت زودتر نباشد.'}
+    });
+  }
   get title() { return this.nav.find(n => n.id === this.page)?.label || ''; }
-  get currentResource(): Resource { return this.page === 'dashboard' || this.page === 'family' || this.page === 'drills' || this.page === 'feed' || this.page === 'notifications' ? 'players' : this.page; }
+  get currentResource(): Resource { return this.page==='statistics'||this.page === 'dashboard' || this.page === 'family' || this.page === 'drills' || this.page === 'feed' || this.page === 'notifications' ? 'players' : this.page; }
   get clubName() { return this.data.clubs.find(c => c['id'] === this.selectedClub)?.['name'] || 'همه باشگاه‌ها'; }
   clubOf(r: Resource, row: Row): number {
     if (r === 'clubs') return row['id'];
@@ -394,7 +469,9 @@ export class AppComponent implements OnInit {
           return;
         }
         if(r==='progress-reports')this.openReport(row);
-        this.notice='اطلاعات با موفقیت ثبت شد.';this.page=r;this.load();
+        this.notice='اطلاعات با موفقیت ثبت شد.';
+        this.page=r==='evaluations'||r==='memberships'?(this.page==='teams'?'teams':'players'):r;
+        if(r==='training-sessions'){this.week=this.weekStart(this.tehran.format(new Date(row['starts_at'])));this.teamFilter=0;}this.load();
       },
       error: err => {
         this.saving = false;
@@ -406,7 +483,12 @@ export class AppComponent implements OnInit {
     });
   }
   display(r: Resource, row: Row, col: string): string {
+    if(col==='teams')return this.playerTeams(row).filter(m=>!m['end_date']||m['end_date']>=this.nowDay()).map(m=>m['team_name']).join('، ')||'—';
+    if(col==='insurance_until')return !this.canWrite('players')?'—':this.cover(row)+' · '+this.date(row[col]);
     if(col==='state')return row['reversed_at']?'برگشت خورده · '+row['reason']:row['replaces']?'جایگزین رسید '+row['replaces']:'ثبت شده';
+    if(col==='criterion')return row['development']?.criterion||'نیاز به معیار';
+    if(col==='review')return row['development']?.review?this.date(row['development'].review):'تعیین نشده';
+    if(col==='action')return row['next_steps']||'نیاز به برنامه';
     if (col === 'goal') return row['development']?.goal || '—';
     if (col === 'status') return row[col] === 'published' ? 'منتشرشده' : 'پیش‌نویس';
     if (['technical','tactical','physical','teamwork'].includes(col)) return this.number(row[col]);
@@ -435,7 +517,7 @@ export class AppComponent implements OnInit {
     expenses: [{key:'title',label:'عنوان'},{key:'team',label:'تیم'},{key:'category',label:'دسته'},{key:'amount',label:'مبلغ'},
       {key:'paid_on',label:'تاریخ'},{key:'branch_name',label:'شعبه'},{key:'coach_name',label:'مربی'},{key:'club',label:'باشگاه'}],
     evaluations: [{key:'player_name',label:'بازیکن'},{key:'session_title',label:'جلسه'},{key:'technical',label:'فنی'},{key:'tactical',label:'تاکتیکی'},{key:'physical',label:'جسمانی'},{key:'teamwork',label:'همکاری'}],
-    'progress-reports': [{key:'team_name',label:'تیم'},{key:'player_name',label:'بازیکن'},{key:'period_start',label:'شروع دوره'},{key:'period_end',label:'پایان دوره'},{key:'goal',label:'هدف رشد'},{key:'status',label:'وضعیت'}],
+    'progress-reports': [{key:'team_name',label:'تیم'},{key:'player_name',label:'بازیکن'},{key:'period_end',label:'تا تاریخ'},{key:'goal',label:'هدف دوره'},{key:'action',label:'تمرین بعدی'},{key:'criterion',label:'معیار موفقیت'},{key:'review',label:'بازبینی'},{key:'status',label:'وضعیت'}],
     coaches: [{key:'name',label:'نام مربی'},{key:'club',label:'باشگاه'}],
     'training-sessions': [{key:'title',label:'جلسه'},{key:'team_name',label:'تیم'},{key:'coach_name',label:'مربی'},{key:'starts_at',label:'زمان'},{key:'duration_minutes',label:'مدت'}],
     'fee-plans': [{key:'name',label:'نام الگو'},{key:'kind',label:'نوع'},{key:'unit_amount',label:'مبلغ واحد'},{key:'sessions_per_package',label:'جلسات بسته'},{key:'club',label:'باشگاه'}],
@@ -445,7 +527,7 @@ export class AppComponent implements OnInit {
     branches: [{key:'name',label:'نام شعبه'},{key:'club',label:'باشگاه'}],
     seasons: [{key:'name',label:'نام فصل'},{key:'start_date',label:'شروع'},{key:'end_date',label:'پایان'},{key:'club',label:'باشگاه'}],
     teams: [{key:'name',label:'نام تیم'},{key:'age_group',label:'رده سنی'},{key:'branch',label:'شعبه'},{key:'season',label:'فصل'}],
-    players: [{key:'full_name',label:'نام بازیکن'},{key:'birth_date',label:'تاریخ تولد'},{key:'guardian_name',label:'نام ولی'},{key:'club',label:'باشگاه'}],
+    players: [{key:'full_name',label:'نام بازیکن'},{key:'birth_date',label:'تاریخ تولد'},{key:'teams',label:'عضویت تیم'},{key:'insurance_until',label:'بیمه ورزشی'}],
     memberships: [{key:'player_name',label:'بازیکن'},{key:'team_name',label:'تیم'},{key:'kind',label:'نوع عضویت'},{key:'start_date',label:'شروع'}]
   };
 }
