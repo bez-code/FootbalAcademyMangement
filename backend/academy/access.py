@@ -184,8 +184,10 @@ def accounts(request):
                         "role": role, "features": d["features"] if role == "staff" else []})
                     row.children.set(children)
                     row.teams.set(teams)
-        except (IntegrityError, ValidationError, Club.DoesNotExist):
-            raise serializers.ValidationError("ثبت حساب ممکن نشد.")
+        except ValidationError:
+            raise serializers.ValidationError("رمز ساده یا رایج است. رمز طولانی‌تر و ترکیبی انتخاب کنید.")
+        except (IntegrityError, Club.DoesNotExist):
+            raise serializers.ValidationError("حساب ذخیره نشد. فهرست کاربران را تازه کنید و دوباره تلاش کنید.")
     return Response([dict(username=a.user.username, role=a.role, features=a.features,
                           teams=[t.pk for t in a.teams.all()], children=[p.pk for p in a.children.all()])
                      for a in rows.select_related("user").prefetch_related("children", "teams")])

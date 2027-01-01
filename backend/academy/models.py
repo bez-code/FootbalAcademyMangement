@@ -42,6 +42,7 @@ class Player(models.Model):
     full_name = models.CharField(max_length=150)
     birth_date = models.DateField()
     guardian_name = models.CharField(max_length=150, blank=True)
+    guardian_email = models.EmailField(blank=True)
     guardian_phone = models.CharField(max_length=15, blank=True)
 
     def __str__(self):
@@ -163,6 +164,7 @@ class AttendanceStatus(models.TextChoices):
 
 
 class TrainingSession(models.Model):
+    venue = models.CharField(max_length=100, blank=True)
     schedule_version = models.PositiveIntegerField(default=0)
     team = models.ForeignKey(Team, on_delete=models.PROTECT, related_name="training_sessions")
     coach = models.ForeignKey(Coach, on_delete=models.PROTECT, related_name="training_sessions")

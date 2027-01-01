@@ -43,7 +43,7 @@ class PlayerSerializer(serializers.ModelSerializer):
     insurance_until = serializers.DateField(required=True)
     class Meta:
         model = Player
-        fields = ["id", "club", "full_name", "birth_date", "insurance_until", "guardian_name", "guardian_phone"]
+        fields = ["id", "club", "full_name", "birth_date", "insurance_until", "guardian_name", "guardian_phone", "guardian_email"]
 
 
 class MembershipSerializer(serializers.ModelSerializer):
@@ -138,10 +138,43 @@ class TrainingSessionSerializer(serializers.ModelSerializer):
     team_name = serializers.CharField(source="team.name", read_only=True)
     coach_name = serializers.CharField(source="coach.name", read_only=True)
 
+    weekdays = serializers.ListField(child=serializers.IntegerField(min_value=0, max_value=6), write_only=True, required=False)
+    repeat_until = serializers.DateField(write_only=True, required=False)
+    created_count = serializers.IntegerField(read_only=True)
+
+    def create(self, data):
+        from datetime import timedelta
+        from django.utils import timezone
+        from django.db import transaction
+        from .scheduling import reserve
+        days = data.pop("weekdays", [])
+        until = data.pop("repeat_until", None)
+        start = timezone.localtime(data.pop("starts_at"))
+        starts = [start]
+        data["venue"] = " ".join(data.get("venue", "").split())
+        if until or days:
+            if not until or not days or not data["venue"]:
+                raise serializers.ValidationError("برای تکرار، زمین، روزهای هفته و تاریخ پایان را مشخص کنید.")
+            span = (until - start.date()).days
+            if not 0 <= span <= 366:
+                raise serializers.ValidationError("پایان دوره را از روز شروع تا یک سال بعد انتخاب کنید.")
+            starts = [start + timedelta(days=i) for i in range(span+1) if (start.weekday()+2+i)%7 in days]
+            if not starts:
+                raise serializers.ValidationError("در بازه انتخابی روز تمرین وجود ندارد. پایان دوره را تغییر دهید.")
+        with transaction.atomic():
+            try:
+                reserve(data["team"], data["coach"], data["venue"], starts, data.get("duration_minutes", 60))
+            except ValueError as exc:
+                raise serializers.ValidationError(str(exc))
+            first = TrainingSession.objects.create(starts_at=starts[0], **data)
+            TrainingSession.objects.bulk_create([TrainingSession(starts_at=s, **data) for s in starts[1:]])
+            first.created_count = len(starts)
+            return first
+
     class Meta:
         model = TrainingSession
         fields = ["id", "team", "coach", "title", "starts_at", "duration_minutes", "training_plan",
-                  "coach_status", "team_name", "coach_name"]
+                  "weekdays", "repeat_until", "created_count", "venue", "coach_status", "team_name", "coach_name"]
         read_only_fields = ["coach_status"]
 
     def validate(self, attrs):
@@ -312,6 +345,7 @@ class NotificationMessageSerializer(serializers.ModelSerializer):
 
 
 class NotificationBatchSerializer(serializers.ModelSerializer):
+    channel = serializers.ChoiceField(choices=["sms", "email"], error_messages={"invalid_choice": "پیامک یا ایمیل را انتخاب کنید."})
     request_id = serializers.UUIDField(required=False, write_only=True)
     messages = NotificationMessageSerializer(many=True, read_only=True)
     team_names = serializers.SlugRelatedField(source="teams", slug_field="name", many=True, read_only=True)

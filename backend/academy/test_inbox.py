@@ -40,7 +40,7 @@ class InboxTests(TestCase):
         self.api.credentials(HTTP_X_CLUB=str(self.club.pk))
         self.api.force_authenticate(self.admin)
         self.batch = dict(club=self.club.pk, teams=list(self.a.memberships.values_list("team_id", flat=True)),
-                          request_id=str(uuid4()), channel="internal", title="A", body="B")
+                          request_id=str(uuid4()), channel="email", title="A", body="B")
 
     def items(self, index=0):
         self.api.force_authenticate(self.parents[index].user)
@@ -53,7 +53,7 @@ class InboxTests(TestCase):
             r = self.api.post("/api/notification-batches/", self.batch, format="json")
             self.assertEqual(r.status_code, 201, r.data)
         self.assertEqual(NotificationBatch.objects.count(), 1)
-        self.assertEqual({m["status"] for m in r.json()["messages"]}, {"unlinked", "delivered"})
+        self.assertEqual({m["status"] for m in r.json()["messages"]}, {"queued"})
         self.assertEqual(len(self.items()), 1)
         url = f"/api/inbox/{self.items()[0]['id']}/read/"
         self.assertEqual(self.api.post(url).status_code, 204)
@@ -98,7 +98,7 @@ class InboxTests(TestCase):
         pk = self.api.post("/api/notification-batches/", self.batch, format="json").json()["id"]
         with self.assertRaises(CommandError):
             call_command("dispatch_batch", pk)
-        self.assertFalse(InboxItem.objects.exists())
+        self.assertTrue(InboxItem.objects.exists())
         with override_settings(NOTIFICATION_PROVIDERS={"sms":"fake.send"}), patch(
                 "academy.management.commands.dispatch_batch.import_string") as loader:
             loader.return_value.return_value = True

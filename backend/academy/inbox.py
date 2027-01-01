@@ -49,11 +49,15 @@ def session_notice(session, previous=None):
 
 @transaction.atomic
 def reschedule(pk, start):
+    from .models import Club
+    from .scheduling import reserve
+    Club.objects.select_for_update().get(pk=TrainingSession.objects.get(pk=pk).team.branch.club_id)
     session = TrainingSession.objects.select_for_update().get(pk=pk)
     now = timezone.now()
     if start <= now or session.starts_at <= now or session.attendance.exists() or session.coach_status:
         raise ValueError("فقط زمان جلسات آینده بدون حضور ثبت‌شده قابل تغییر است.")
     if session.starts_at != start:
+        reserve(session.team, session.coach, session.venue, [start], session.duration_minutes, session.pk)
         previous = session.starts_at
         session.starts_at = start
         session.schedule_version += 1

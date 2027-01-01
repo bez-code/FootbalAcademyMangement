@@ -21,6 +21,20 @@ class TrainingTests(TestCase):
         self.player = Player.objects.create(club=self.club, full_name="Player", birth_date="2014-01-01")
         Membership.objects.create(player=self.player, team=self.team, start_date=date(2026, 4, 1))
 
+    def test_weekly_conflict_rolls_back_all_slots(self):
+        from .serializers import TrainingSessionSerializer
+        from rest_framework.exceptions import ValidationError
+        data = dict(team=self.team.pk, coach=self.coach.pk, venue="A", title="A",
+                    starts_at="2026-04-04T16:30", weekdays=[0, 2, 6], repeat_until="2026-04-10")
+        serializer = TrainingSessionSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        with self.assertRaises(ValidationError):
+            serializer.save()
+        self.assertEqual(TrainingSession.objects.count(), 1)
+        serializer = TrainingSessionSerializer(data=dict(data, starts_at="2026-04-04T17:00"))
+        serializer.is_valid(raise_exception=True)
+        self.assertEqual(serializer.save().created_count, 3)
+
     def test_roster_uses_membership_dates(self):
         other = Player.objects.create(club=self.club, full_name="Other", birth_date="2014-01-01")
         Membership.objects.create(player=other, team=self.team, start_date=date(2026, 4, 11))

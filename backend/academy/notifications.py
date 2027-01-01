@@ -39,9 +39,9 @@ def queue_batch(*, club, teams, channel, title, body, request_id=None):
         batch = NotificationBatch.objects.create(**fields)
     batch.teams.set(teams)
     messages = [NotificationMessage(batch=batch, player_id=p) for p in players]
+    from .inbox import deliver
+    linked = deliver(club.pk, players, f"batch:{batch.pk}", title, body, batch=batch)
     if channel == NotificationBatch.Channel.INTERNAL:
-        from .inbox import deliver
-        linked = deliver(club.pk, players, f"batch:{batch.pk}", title, body, batch=batch)
         for message in messages:
             message.status = "delivered" if message.player_id in linked else "unlinked"
             message.processed_at = timezone.now()
