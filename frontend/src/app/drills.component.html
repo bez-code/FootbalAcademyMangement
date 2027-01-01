@@ -52,13 +52,16 @@
 }
 @if(planning||childId){
 @if(!childId){
+<div class="destination">
+<label>تاریخ و ساعت تمرین · تهران
+<select aria-label="تاریخ و جلسه تمرین" [ngModel]="session" [disabled]="busy" (ngModelChange)="selectSession($event)">
+<option [ngValue]="0" disabled>جلسه را انتخاب کنید</option>
+@for(s of sessions;track s.id){<option [ngValue]="s.id">{{date(s.starts_at)}} · {{s.team_name}} · {{s.title}}</option>}</select></label>
+@if(current){<strong>{{date(current.starts_at)}} · {{current.team_name}} · {{current.title}} {{current.venue}}</strong>}
+<button (click)="createSession.emit()" [disabled]="busy">＋ جلسه جدید</button>
+</div>
 <section class="schedule">
-<div class="bar"><strong>برنامه جلسه</strong><button (click)="draft=undefined;planning=false">انتخاب از کتابخانه</button><button (click)="open()">طراحی جدید</button><button (click)="createSession.emit()">＋ جلسه جدید</button>
-<select [ngModel]="session" [disabled]="busy" (ngModelChange)="selectSession($event)">
-@for(s of sessions;track s.id){<option [ngValue]="s.id">{{s.team_name}} · {{s.title}} · {{date(s.starts_at)}}</option>}</select>
-@if(current){<small>{{fa(remaining)}} از {{fa(current.duration_minutes)}} دقیقه باقی مانده</small>
-<button [disabled]="!plan.length" (click)="print(program)">چاپ جلسه / PDF</button>}
-@else{تیم و زمان تمرین را با «جلسه جدید» ثبت کنید.}</div>
+@if(!current){<p>برای چیدمان تمرین‌ها، ابتدا تاریخ و تیم را انتخاب کنید یا جلسه بسازید.</p>}
 @if(current){
  <div class="workflow">
  <button [class.on]="stage==='plan'" (click)="stage='plan'">چیدمان · {{fa(plan.length)}}</button>
@@ -74,6 +77,12 @@
  }@else if(stage==='review'){
  @defer (on immediate) {<session-review [session]="session" [blocks]="plan" [reports]="reports" [drafts]="notes" [evaluations]="evaluations" (recorded)="evaluated.emit($event)"/>} @placeholder {<p>دریافت فرم ارزیابی…</p>}
  }@else{
+ <div class="bar">
+ <strong>{{fa(remaining)}} از {{fa(current.duration_minutes)}} دقیقه باقی مانده</strong>
+ <button (click)="draft=undefined;planning=false">انتخاب از کتابخانه</button>
+ <button (click)="open()">طراحی جدید</button>
+ <button [disabled]="!plan.length" (click)="print(program)">چاپ جلسه / PDF</button>
+ </div>
  <div class="timeline">@for(p of phases;track p){<button [class.on]="phase===$index" (click)="phase=$index">{{p}} · {{fa(total($index))}} دقیقه</button>}</div>
  <progress [value]="current.duration_minutes-remaining" [max]="current.duration_minutes"></progress>
  <div class="compose">
@@ -98,7 +107,7 @@
  }</div></div>}}
  </section>
 }
-@if(childId||stage!=='review'){
+@if(childId||(current&&stage!=='review')){
 <div [class.grid]="childId" [class.sequence]="!childId">
 @for(b of plan;track b.id){<article [draggable]="!childId && stage==='plan'" (dragstart)="dragged=b" (dragend)="dragged=undefined" (dragover)="$event.preventDefault()" (drop)="dragged&&reorder(dragged,$index)">
 @if(!childId&&stage==='plan'){
@@ -115,7 +124,7 @@
 }@else{
 <small>{{b.shared?'منتشر شده':'داخلی'}}</small>
 @if(stage==='share'){<span>{{b.report?'فقط سرپرست':'همه خانواده‌های تیم'}}</span>}
-<button (click)="open(b.design)">مشاهده طرح</button> @if(stage==='plan'){<button (click)="remove(b)">حذف از جلسه</button>}
+<button (click)="open(b.design)">مشاهده طرح</button> @if(stage==='plan'){<button class="delete-block" (click)="remove(b)">حذف از جلسه</button>}
 }</article>}@empty{<small>{{childId?'هنوز تمرینی برای این بازیکن منتشر نشده است.':'برای شروع، تمرین و بخش جلسه را در بالا انتخاب کنید.'}}</small>}</div>
 }
 <div hidden #program>@for(b of plan;track b.id){<article><h2>{{b.title}} · {{date(b.starts)}} · {{phases[b.phase]}}</h2>

@@ -19,3 +19,6 @@ span {display:inline-block;margin-inline-start:8px;font-size:12px}
 .feed p {white-space:pre-wrap}
 .feed a {display:block;color:#07695e;margin:8px 0}
 .feed span {margin:0 0 0 8px}
+:host .picker{background:linear-gradient(120deg,#114f53,#112c50);color:white}
+.picker select{color:#13254a}
+.cards{grid-template-columns:1fr}

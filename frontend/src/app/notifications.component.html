@@ -1,9 +1,9 @@
 <section class="panel">
   <h2>ساخت نوبت اطلاع‌رسانی</h2>
-  <p>پیام داخلی مستقیم به صندوق خانواده می‌رود. ارسال خارجی به اتصال و اجرای سرویس نیاز دارد.</p>
+  <p>نسخه‌ای از هر پیام در صندوق خانواده‌های متصل ثبت می‌شود. ارسال پیامک یا ایمیل به اجرای سرویس ارسال نیاز دارد.</p>
   @if (!clubId) { <p>برای ادامه یک باشگاه را از بالای صفحه انتخاب کنید.</p> }
   <form (ngSubmit)="queue()">
-    <label>کانال<select name="channel" (ngModelChange)="invalidate()" [(ngModel)]="channel"><option value="internal">صندوق داخلی</option><option value="sms">پیامک</option><option value="email">ایمیل</option></select></label>
+    <label>کانال<select name="channel" (ngModelChange)="invalidate()" [(ngModel)]="channel"><option value="sms">پیامک</option><option value="email">ایمیل</option></select></label>
     <label>عنوان<input name="title" maxlength="150" (ngModelChange)="invalidate()" [(ngModel)]="title"></label>
     <label>متن پیام<textarea name="body" rows="4" (ngModelChange)="invalidate()" [(ngModel)]="body"></textarea></label>
     <fieldset><legend>تیم‌های دریافت‌کننده</legend>
@@ -20,7 +20,7 @@
       } @empty { <li>عضو فعالی پیدا نشد.</li> }</ul>
     }
     <button class="primary" type="submit" [disabled]="busy || !clubId || !teamIds.length || recipients?.length === 0">
-      {{recipients === null ? 'پیش‌نمایش گیرندگان' : channel==='internal'?'ارسال به صندوق خانواده':'افزودن به صف'}}</button>
+      {{recipients === null ? 'پیش‌نمایش گیرندگان' : 'افزودن به صف'}}</button>
   </form>
   @if (error) { <p class="error">{{error}}</p> }
   @if (notice) { <p>{{notice}}</p> }

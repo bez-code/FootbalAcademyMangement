@@ -15,7 +15,7 @@ export class NotificationsComponent implements OnChanges {
   @Input() selectedClub = 0;
   clubId = 0;
   teamIds: number[] = [];
-  channel = 'internal';
+  channel = 'sms';
   private token = '';
   statuses:Record<string,string> = {queued:'در صف', simulated:'پردازش آزمایشی', delivered:'در صندوق خانواده', unlinked:'بدون حساب خانواده', sent:'ارسال شد', failed:'ناموفق', sending:'در حال ارسال'};
   title = '';
@@ -73,7 +73,7 @@ export class NotificationsComponent implements OnChanges {
         if (generation !== this.generation) return;
         if (preview) { this.recipients = rows; return; }
         this.invalidate(); this.title = ''; this.body = ''; this.teamIds = [];
-        this.notice = this.channel==='internal'?'وضعیت تحویل هر بازیکن را در تاریخچه ببینید.':'پیام‌ها در صف خارجی قرار گرفتند.'; this.load();
+        this.notice = 'نسخه داخلی برای خانواده‌های متصل ثبت شد. ارسال خارجی در صف است.'; this.load();
       },
       error: e => { this.busy = false; if (generation === this.generation) this.error = this.message(e); }
     });

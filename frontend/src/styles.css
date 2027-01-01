@@ -208,3 +208,67 @@ progress{max-width:85px;accent-color:#4056d4}
   .metrics-table td:nth-child(7):before{content:'تعداد ارزیابی'}
   .metrics-table td:nth-child(8):before{content:'امتیاز از ۵'}
 }
+
+/* Selection, focus and independent row actions */
+body :is(.workspace button.active,.daily button.chosen,.family-nav button.current,app-drills .tabs button.on,app-drills .workflow button.on,.repeat button[aria-pressed=true]){
+ background:#253caa;color:white;border-color:#253caa;font-weight:800;box-shadow:inset 0 -4px #90baff
+}
+body :is(.daily,.family-nav,.actions,app-drills .bar){gap:12px;flex-wrap:wrap}
+body button:focus-visible,body summary:focus-visible{outline:3px solid #1460ad;outline-offset:3px}
+body .records td>.text-button,body .member-tools details,body .member-tools summary{
+ display:inline-block;vertical-align:middle;white-space:nowrap
+}
+body .records td>.text-button,body .member-tools details,.repeat button,app-portal .card button.row{margin:5px}
+body .member-tools summary,.repeat button{background:#edf2fa;color:#213855;border-radius:9px;cursor:pointer;padding:9px 12px}
+body .member-tools summary:after{content:' ⌄'}
+body .member-tools details[open]{display:block;white-space:normal}
+body .member-tools details[open] summary{font-weight:bold}
+body .records .text-button:is(.settle,.join-team){color:#00614f;background:#dbf6ed}
+body .records .text-button.amend{color:#854308;background:#fff1d4}
+body .records .text-button.undo{color:#a01d34;background:#ffeaef}
+body .records td>.text-button:hover,body .member-tools summary:hover{box-shadow:inset 0 0 0 2px currentColor}
+body .repeat{grid-column:1/-1;min-width:0;border:1px solid #d3dfef;border-radius:12px}
+body .dossier .follow{display:grid;gap:10px}
+body .dossier h3{border-top:1px solid #dde5ee;padding-top:16px}
+body .overview.coach-home .coach-summary{background:linear-gradient(135deg,#124f58,#11254b);align-self:start}
+body .coach-home .coach-summary button{background:#e0fbf2;color:#074d45;margin:5px}
+body .coach-home .schedule-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:14px;border-bottom:1px solid #e1e7f1}
+body .coach-home .schedule-row b{flex:1 0 135px}
+body .coach-home .schedule-row button:last-child{background:#dff5ee;color:#075341}
+body .cards:has(.fixture),body .family-nav~.cards{grid-template-columns:1fr}
+body .family-nav{gap:10px;margin:16px auto}
+body .picker{background:linear-gradient(120deg,#114f53,#112c50);color:white;padding:16px 22px}
+body .picker label{color:white}
+body .picker button{background:white;color:#154557}
+body .cards article.fixture{border:1px solid #d9e3ef;border-radius:14px;padding:18px;margin-top:14px}
+body .cards article.fixture:first-of-type{background:#f0faf7;border-inline-start:5px solid #007562}
+body .fixture strong{font-size:18px}
+body .fixture .daily button:first-child{background:#00715d;color:white}
+body .fixture .daily button:last-child{background:white;color:#97253d;border:1px solid #cd8392}
+body .fixture .daily button.chosen:before{content:'✓ '}
+body .fixture .daily button.chosen{box-shadow:0 0 0 3px currentColor;outline:2px solid #203653;outline-offset:3px}
+@media(min-width:800px){
+ body .fixture{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:center}
+ body .fixture>*{grid-column:1}
+ body .fixture .daily{grid-column:2;grid-row:1/5;justify-content:center}
+ body .fixture p{margin:0}
+ body .member-tools{width:40%;white-space:normal}
+}
+.coach-totals{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
+.coach-totals span{flex:auto;background:#e9f6f4;color:#115750;padding:14px;border-radius:12px}
+.coach-totals b{display:block;font-size:22px}
+body .content .family-heading{display:none}
+body .contact-link{background:none;border:none;color:#254aa3;min-height:32px;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:700px){
+ body .workspace.family-bar{flex-direction:row;align-items:center;justify-content:space-between;min-height:48px}
+ body app-inbox header button:last-child{display:none}
+ body app-inbox header:has(button[aria-expanded=true]) button:last-child{display:block}
+ body app-family-preview .picker{padding:10px;gap:6px;margin-bottom:10px}
+ body app-family-preview .picker label{font-size:12px;gap:6px}
+ body app-family-preview .picker select{max-width:145px}
+ body app-family-preview .picker button{padding:8px;font-size:12px}
+ body .family-nav{margin:10px 0;gap:8px}
+ body .family-nav button{font-size:12px;padding:8px}
+ body .cards article.fixture{padding:12px}
+ body .cards article.fixture p{margin:5px 0}
+}

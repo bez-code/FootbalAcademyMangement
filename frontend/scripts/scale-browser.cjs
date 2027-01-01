@@ -73,6 +73,11 @@ const assert=require('node:assert/strict');
             await button('انصراف').click();
           }
           if(user==='manager0' && labels[i]==='بازیکنان'){
+            await button('تماس ولی').first().click();
+            await page.locator('.dialog input').first().fill('parent@example.invalid');
+            const contact=page.waitForResponse(r=>r.url().endsWith('/contact/'));
+            await button('ذخیره تماس').click();
+            assert.equal((await contact).status(),200);
             await button('ثبت بیمه').first().click();
             await check('insurance');
             await button('انصراف').click();
@@ -95,6 +100,8 @@ const assert=require('node:assert/strict');
           if(user==='manager0' && labels[i]==='برنامه تمرین'){
             await button('برنامه‌ریز جلسه').click();
             await check('direct-plan');
+            assert.equal(await button('افزودن به جلسه').count(),0);
+            await page.getByLabel('تاریخ و جلسه تمرین',{exact:true}).selectOption({index:1});
             await button('افزودن به جلسه').click();
             await page.locator('app-drills article:visible').first().waitFor();
             await button('حذف از جلسه').first().click();
@@ -122,7 +129,7 @@ const assert=require('node:assert/strict');
             await button('بستن').last().click();
           }
           if(user==='coach0' && labels[i]==='برنامه تمرین'){
-            await button('انتخاب از کتابخانه').click();
+            await button('تمرین‌ها').click();
             await page.locator('.library .tile').first().click();
             await check('drill-editor');
             await button('＋ کپی فریم').click();
@@ -130,7 +137,7 @@ const assert=require('node:assert/strict');
             await page.locator('.studio svg').click({position:{x:70,y:80}});
             await button('ذخیره نسخه جدید').click();
             await button('برنامه‌ریز جلسه').click();
-            await page.locator('.schedule select').first().selectOption({index:2});
+            await page.getByLabel('تاریخ و جلسه تمرین',{exact:true}).selectOption({index:3});
             await page.locator('app-drills input[type=checkbox]').check();
             await button('افزودن به جلسه').click();
             await page.locator('app-drills article:visible').first().waitFor();
@@ -266,7 +273,14 @@ const assert=require('node:assert/strict');
         if(user==='manager0'){
           await page.locator('.user-menu summary').click();
           await button('کاربران و دسترسی‌ها').click();
-          await check('accounts');await button('→ بازگشت به باشگاه').click();
+          await check('accounts');
+          await page.locator('button.row').filter({hasText:'coach0'}).first().click();
+          assert.equal(await page.locator('[name=new]').count(),0);
+          const saved=page.waitForResponse(r=>r.url().endsWith('/accounts/')&&r.request().method()==='POST');
+          await button('ذخیره دسترسی').click();
+          assert.equal((await saved).status(),200);
+          await page.locator('.card [role=status]').waitFor();
+          await button('→ بازگشت به باشگاه').click();
         }
         if(!await button('خروج').isVisible())await page.locator('.user-menu summary').click();
         await button('خروج').click();

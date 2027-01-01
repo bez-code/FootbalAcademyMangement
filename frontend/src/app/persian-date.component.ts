@@ -26,7 +26,7 @@ export function monthDays(year:number,month:number){
  dialog{width:min(345px,94vw);margin:auto;padding:16px;border:0;border-radius:20px;color:#192951;box-sizing:border-box}
  dialog::backdrop{background:#121c3866}section{display:flex;align-items:center;gap:5px;margin:6px 0}
  .week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px;margin:14px 0}
- .week button{background:#f6f8fc;padding:8px 0}.week button:hover,.week .active,.ok{background:#394dde;color:white}
+ .week button{background:#f6f8fc;padding:8px 0}.week button:hover:not(.active){background:#dbeafe;color:#18345e}.week button{text-align:center;justify-content:center}.week .active,.ok{background:#394dde;color:white}
  button:disabled{opacity:.35}select{width:auto;min-width:0;flex:1}.ok{flex:1}
  `],template:`
  <button type="button" class="pick" [disabled]="disabled" (click)="start();box.showModal()">{{label}}</button>

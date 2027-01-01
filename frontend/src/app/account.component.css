@@ -19,3 +19,7 @@ header .user-menu{position:relative;padding:0;display:block}
 .user-menu button{background:white;color:#243456;text-align:right}
 .user-menu button:hover{background:#edf1ff}
 @media(max-width:600px){header{gap:6px;font-size:12px}header b{width:100%}}
+.card button.row[aria-pressed=true],.team:has(input:checked){background:#263d9f;color:white;border-radius:10px}
+.card .team{padding:8px 12px;cursor:pointer;margin-block:6px}
+.card [role=status]{background:#dff7ed;color:#005443;padding:10px}
+.card form>button{margin:5px}

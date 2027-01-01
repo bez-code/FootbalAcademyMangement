@@ -11,16 +11,9 @@
 @if(loading){<p role="status">در حال دریافت اطلاعات…</p>}
 @if(error){<p role="alert">{{error}}</p>}
 @if(dashboard;as d){
-  @if(section===0){
-    <div class="daily">
-      <button (click)="section=5">مشاهده طرح‌های تمرینی ←</button>
-      <button (click)="section=1">{{num(d.reports.length)}} گزارش رشد</button>
-      @if(d.fees.length){<button (click)="section=3">مانده شهریه · {{num(d.balance)}} تومان</button>}
-    </div>
-  }
   <div class="family-nav">
     @for(t of ['تمرین','رشد بازیکن','حضور','شهریه','آموزش','طرح تمرین'];track t){
-      <button (click)="section=$index" [class.current]="section===$index">{{t}}</button>
+      <button (click)="section=$index" [attr.aria-label]="t" [attr.aria-pressed]="section===$index" [class.current]="section===$index">{{t}} @if($index===3 && d.balance){ · {{num(d.balance)}} تومان}@if($index===1){ · {{num(d.reports.length)}}}</button>
     }
   </div>
   @if(section===5 && requiredReply;as due){
@@ -51,7 +44,7 @@
     <section [hidden]="section!==0">
       <h2>برنامه تمرین</h2><small>جلسات جاری و آینده به وقت تهران</small>
       @for(s of d.schedule;track s.id){
-        <article><strong>{{s.title}}</strong>
+        <article class="fixture">@if($first){<b>نزدیک‌ترین جلسه · </b>}<strong>{{s.title}}</strong>
           <p>{{time(s.starts_at)}} · {{num(s.minutes)}} دقیقه</p>
           <small>{{s.branch}} · {{s.team}} · مربی {{s.coach}}</small>
           @if(s.open){

@@ -50,12 +50,13 @@ export class AppComponent implements OnInit {
   moving:Row|null=null;
   newStart='';
   moveError='';
+  localError(message:string){return message.replace(/(\d{4}-\d{2}-\d{2}) (\d\d:\d\d) تهران، میلادی/,(_,day,time)=>this.date(day)+' ساعت '+time+' تهران')}
   move(){
     if(!this.moving || !this.newStart || this.saving)return;
     this.saving=true;
     this.http.post('/api/training-sessions/'+this.moving['id']+'/reschedule/', {starts_at:this.newStart}).subscribe({
       next:()=>{this.saving=false;this.moving=null;this.notice='زمان جلسه ثبت شد.';this.load();},
-      error:e=>{this.saving=false;this.moveError=e.error?.detail || 'زمان جلسه را بررسی کنید.';}
+      error:e=>{this.saving=false;this.moveError=this.localError(e.error?.detail || 'یک زمان آینده برای جلسه انتخاب کنید.');}
     });
   }
   page: Page = 'dashboard';
@@ -92,7 +93,7 @@ export class AppComponent implements OnInit {
     evaluations: [{key:'session',label:'جلسه',type:'select',options:'training-sessions'},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'technical',label:'فنی از ۵',type:'number'},{key:'tactical',label:'تاکتیکی از ۵',type:'number'},{key:'physical',label:'جسمانی از ۵',type:'number'},{key:'teamwork',label:'همکاری از ۵',type:'number'},{key:'feedback',label:'بازخورد مربی',type:'text',optional:true}],
     'progress-reports': [{key:'team',label:'تیم گزارش',type:'select',options:'teams',optional:true},{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'}],
     coaches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام مربی',type:'text'}],
-    'training-sessions': [{key:'team',label:'تیم',type:'select',options:'teams'},{key:'coach',label:'مربی',type:'select',options:'coaches'},{key:'title',label:'عنوان جلسه',type:'text'},{key:'starts_at',label:'زمان شروع به وقت تهران',type:'datetime-local'},{key:'duration_minutes',label:'مدت به دقیقه',type:'number'},{key:'training_plan',label:'برنامه تمرین',type:'text',optional:true}],
+    'training-sessions': [{key:'team',label:'تیم',type:'select',options:'teams'},{key:'coach',label:'مربی',type:'select',options:'coaches'},{key:'title',label:'عنوان جلسه',type:'text'},{key:'starts_at',label:'زمان شروع به وقت تهران',type:'datetime-local'},{key:'duration_minutes',label:'مدت به دقیقه',type:'number'},{key:'venue',label:'نام زمین',type:'text',optional:true},{key:'training_plan',label:'برنامه تمرین',type:'text',optional:true}],
     'fee-plans': [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام الگو',type:'text'},{key:'kind',label:'نوع شهریه',type:'select',options:'feeKind'},{key:'unit_amount',label:'مبلغ واحد (تومان)',type:'number'},{key:'sessions_per_package',label:'تعداد جلسات بسته',type:'number',optional:true}],
     invoices: [{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'team',label:'تیم برای گزارش مالی',type:'select',options:'teams',optional:true},{key:'installments',label:'تعداد اقساط',type:'number'},{key:'interval',label:'فاصله اقساط (روز)',type:'number'},{key:'due_on',label:'سررسید اول (پیش‌فرض شروع دوره)',type:'date',optional:true},{key:'plan',label:'الگوی شهریه',type:'select',options:'fee-plans'},{key:'period_start',label:'شروع دوره',type:'date'},{key:'period_end',label:'پایان دوره',type:'date'},{key:'quantity',label:'تعداد واحد',type:'number'},{key:'discount',label:'تخفیف کل (تومان)',type:'number',min:0},{key:'description',label:'توضیح',type:'text',optional:true}],
     payments: [{key:'invoice',label:'مطالبه',type:'select',options:'invoices'},{key:'amount',label:'مبلغ پرداخت (تومان)',type:'number'},{key:'paid_on',label:'تاریخ پرداخت',type:'date'},{key:'reference',label:'شناسه رسید',type:'text',optional:true}],
@@ -100,7 +101,7 @@ export class AppComponent implements OnInit {
     branches: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام شعبه',type:'text'}],
     seasons: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'name',label:'نام فصل',type:'text'},{key:'start_date',label:'شروع فصل',type:'date'},{key:'end_date',label:'پایان فصل',type:'date'}],
     teams: [{key:'branch',label:'شعبه',type:'select',options:'branches'},{key:'season',label:'فصل',type:'select',options:'seasons'},{key:'name',label:'نام تیم',type:'text'},{key:'age_group',label:'رده سنی',type:'number'}],
-    players: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'full_name',label:'نام و نام خانوادگی',type:'text'},{key:'birth_date',label:'تاریخ تولد',type:'date'},{key:'insurance_until',label:'اعتبار بیمه ورزشی تا',type:'date'},{key:'guardian_name',label:'نام ولی',type:'text',optional:true},{key:'guardian_phone',label:'شماره همراه ولی',type:'text',optional:true}],
+    players: [{key:'club',label:'باشگاه',type:'select',options:'clubs'},{key:'full_name',label:'نام و نام خانوادگی',type:'text'},{key:'birth_date',label:'تاریخ تولد',type:'date'},{key:'insurance_until',label:'اعتبار بیمه ورزشی تا',type:'date'},{key:'guardian_name',label:'نام ولی',type:'text',optional:true},{key:'guardian_email',label:'ایمیل ولی',type:'text',optional:true},{key:'guardian_phone',label:'شماره همراه ولی',type:'text',optional:true}],
     memberships: [{key:'player',label:'بازیکن',type:'select',options:'players'},{key:'team',label:'تیم',type:'select',options:'teams'},{key:'start_date',label:'شروع عضویت',type:'date'},{key:'end_date',label:'پایان عضویت',type:'date',optional:true},{key:'kind',label:'نوع عضویت',type:'select',options:'kind'}]
   };
   selectedClub = 0;
@@ -189,8 +190,29 @@ export class AppComponent implements OnInit {
     const url='/api/coach-card/'+c['id']+'/';
     (link?this.http.post(url,{username:this.username}):this.http.get(url)).subscribe({
       next:r=>{if(c===this.coach){this.card=r;this.username=this.card.username||''}},
-      error:()=>this.detailError='حساب مربی باشگاه یا دسترسی را بررسی کنید.'
+      error:e=>this.detailError=e.status===404?'نام کاربری پیدا نشد. ابتدا در دسترسی‌ها مربی را به این باشگاه اضافه کنید.':e.error?.[0] || 'برای این حساب نقش مربی و تیم تعیین کنید و دوباره تلاش کنید.'
     })
+  }
+  roundShare(n:number,total:number){return Math.round(100*n/total)}
+  contact?:Row;
+  saveContact(row:Row){
+    this.saving=true;this.detailError='';
+    this.http.post<Row>(this.api+'players/'+row['id']+'/contact/',{
+      guardian_email:row['guardian_email']||'',guardian_phone:row['guardian_phone']||''
+    }).subscribe({next:updated=>{
+      const player=this.data.players.find(p=>p['id']===row['id']);
+      if(player)Object.assign(player,updated);
+      this.contact=undefined;this.saving=false;this.notice='راه ارتباطی ولی ذخیره شد.';
+    },error:e=>{
+      this.saving=false;this.detailError=e.error?.guardian_email?'ایمیل ولی را به شکل name@example.com وارد کنید.':
+        e.error?.guardian_phone?'شماره تلفن را با حداکثر ۱۵ نویسه وارد کنید.':'شماره و ایمیل ذخیره نشد. دوباره تلاش کنید.';
+    }});
+  }
+  editContact(row:Row){this.contact={...row};this.detailError=''}
+  get coachWork(){
+    const list=this.data['training-sessions'].filter(s=>s['coach']===this.coach?.['id']);
+    return {next:list.filter(s=>Date.parse(s['starts_at'])>Date.now()).sort((a,b)=>Date.parse(a['starts_at'])-Date.parse(b['starts_at']))[0],
+      missing:list.filter(s=>Date.parse(s['starts_at'])<=Date.now()&&!s['coach_status'])};
   }
   get salaries(){return this.data.expenses.filter(e=>e['coach']===this.coach?.['id']&&e['category']==='حقوق مربی')}
   get paidSalary(){return this.salaries.reduce((n,e)=>n+Number(e['amount']),0)}
@@ -402,6 +424,7 @@ export class AppComponent implements OnInit {
     if (r === 'payments') this.selectPayer(this.filterPlayer);
     if (r === 'memberships') this.form['kind'] = 'primary';
     if (r === 'fee-plans') this.form['kind'] = 'monthly';
+    this.repeatDays=[];
     if (r === 'training-sessions') this.form['duration_minutes'] = 60;
     if (r === 'evaluations') for (const key of ['technical','tactical','physical','teamwork']) this.form[key] = 3;
     if (r === 'invoices') { if(this.filterPlayer)this.form['player']=this.filterPlayer;this.form['installments']=1; this.form['interval']=30; this.form['quantity'] = 1; this.form['discount'] = 0; }
@@ -436,10 +459,18 @@ export class AppComponent implements OnInit {
     if(!plan)return null;
     return plan['unit_amount']*this.form['quantity']-(this.form['discount']||0);
   }
+  repeatDays:number[]=[];
+  toggleDay(day:number){
+    this.repeatDays=this.repeatDays.includes(day)?this.repeatDays.filter(d=>d!==day):[...this.repeatDays,day];
+  }
   save(thenPay=false) {
     if (!this.modal || this.saving) return;
     const r = this.modal;
     const payload = {...this.form};
+    if(r==='training-sessions'){
+      if(this.repeatDays.length)payload['weekdays']=this.repeatDays;
+      else delete payload['repeat_until'];
+    }
     for (const f of this.fields[r]) {
       if (f.optional && !payload[f.key]) delete payload[f.key];
       if (!f.optional && (payload[f.key] == null || payload[f.key] === '')) {
@@ -450,7 +481,7 @@ export class AppComponent implements OnInit {
     this.http.post<Row>(this.api + r + '/', payload).subscribe({
       next: row => {
         this.saving=false;this.modal=null;
-        if(r==='training-sessions' && this.page==='drills' && this.studio){
+        if(r==='training-sessions' && this.page==='drills' && this.studio && (row['created_count']??1)===1){
           this.data[r]=[row,...this.data[r]];
           this.studio.selectSession(row['id']);
           this.notice='جلسه ساخته شد. تمرین‌ها را همین‌جا بچینید.';
@@ -469,7 +500,7 @@ export class AppComponent implements OnInit {
           return;
         }
         if(r==='progress-reports')this.openReport(row);
-        this.notice='اطلاعات با موفقیت ثبت شد.';
+        this.notice=row['created_count']?this.number(row['created_count'])+' جلسه ثبت شد.':'اطلاعات با موفقیت ثبت شد.';
         this.page=r==='evaluations'||r==='memberships'?(this.page==='teams'?'teams':'players'):r;
         if(r==='training-sessions'){this.week=this.weekStart(this.tehran.format(new Date(row['starts_at'])));this.teamFilter=0;}this.load();
       },
@@ -477,7 +508,7 @@ export class AppComponent implements OnInit {
         this.saving = false;
         const detail = err.error;
         this.formError = detail && typeof detail === 'object'
-          ? Object.values(detail).flat().join(' · ')
+          ? detail.guardian_email?'ایمیل ولی را به شکل name@example.com وارد کنید.':this.localError(Object.values(detail).flat().join(' · '))
           : 'ثبت اطلاعات انجام نشد. دوباره تلاش کنید.';
       }
     });

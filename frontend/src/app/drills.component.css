@@ -41,3 +41,14 @@ progress{width:100%;height:9px;accent-color:#3954dd;margin:10px 0}
 .sequence article{margin-block:5px;padding:8px 14px}
 .sequence strong{flex:1;min-width:145px}
 .sequence p{margin:0;max-width:40%}
+.destination{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px;border-radius:13px;background:#172b50;color:white;position:sticky;top:0;z-index:3}
+.destination label{display:grid;flex:1 1 290px;gap:6px;min-width:0;color:white}
+.destination select{max-width:100%;width:100%;min-width:0;color:#172b50;background-color:white;font-weight:700}
+.destination strong{flex:1 1 210px;color:#bbf5e5;overflow-wrap:anywhere}
+.destination button{color:#172b50;background:#fff}
+.schedule .timeline button.on{background:#006659;color:white;font-weight:bold}
+.schedule .workflow{margin-block:14px;gap:10px}
+@media(max-width:650px){.destination{padding:10px;gap:8px}.destination strong{font-size:11px}.destination label{flex-basis:100%}.schedule .workflow{grid-template-columns:1fr 1fr}}
+.tabs button.on,.workflow button.on{background:#253caa;color:white;box-shadow:inset 0 -4px #90baff}
+.sequence .delete-block{color:#95223a;background:#fff2f4;border-color:#efcad1}
+.destination{margin-bottom:12px}

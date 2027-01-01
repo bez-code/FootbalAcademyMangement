@@ -47,7 +47,7 @@ export class DrillsComponent implements OnInit{
  tools=Object.entries(tools); tool='move'; msg=''; busy=false;
  planning=true; session=0; phase=1; report:number|null=null; shared=false; minutes=10;
  ngOnInit(){
-  this.session=this.sessions[0]?.id||0;
+  this.session=0;
   if(this.startSession)this.selectSession(this.startSession);
   if(!this.childId)this.http.get<Drill[]>('/api/drills/').subscribe({next:r=>{this.items=[...r,...examples];if(!this.choice&&!this.draft)this.choose(this.items[0])},error:this.fail});
   this.load();
