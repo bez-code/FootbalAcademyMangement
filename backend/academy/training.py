@@ -20,7 +20,8 @@ def roster_ids(session):
 def attendance_roster(session):
     statuses = dict(session.attendance.values_list("player_id", "status"))
     players = Player.objects.filter(id__in=roster_ids(session)).order_by("full_name", "id")
-    return [{"player": p.id, "name": p.full_name, "status": statuses.get(p.id, "")} for p in players]
+    replies = dict(session.practicereply_set.filter(version=session.schedule_version).values_list("player_id","attending"))
+    return [{**({"attending":replies[p.id]} if p.id in replies else {}), "player": p.id, "name": p.full_name, "status": statuses.get(p.id, "")} for p in players]
 
 
 @transaction.atomic

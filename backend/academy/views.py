@@ -28,7 +28,7 @@ class ListCreateViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets
                 relation.queryset = scope(self.request, relation.queryset)
         a = self.request.access
         if isinstance(serializer, PlayerSerializer) and a and a.role != "manager" and "members" not in a.features:
-            for name in ("guardian_phone", "guardian_name", "birth_date"):
+            for name in ("guardian_phone", "guardian_name", "birth_date", "insurance_until"):
                 serializer.fields.pop(name)
         return obj
 

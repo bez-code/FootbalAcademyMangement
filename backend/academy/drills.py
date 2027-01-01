@@ -114,7 +114,7 @@ def plan(request, pk=None, player_id=None):
             block = DrillBlock.objects.create(session=session, drill=drill, report=report, **values)
             return Response({"id": block.pk}, status=201)
     result = []
-    for b in blocks.select_related("session", "drill", "report").order_by("-session__starts_at", "phase", "pk"):
+    for b in blocks.select_related("session", "drill", "report").order_by("-session__starts_at", "phase", F("position").asc(), "pk"):
         result.append(dict(id=b.pk, session=b.session_id, title=b.session.title, starts=b.session.starts_at,
             design=b.drill.design, minutes=b.minutes, phase=b.phase, shared=b.shared,
             criterion=b.report.development.get("criterion", "") if b.report else "",

@@ -1,4 +1,4 @@
-from academy import workspace
+from academy import workspace, operations
 from academy import drills
 from academy.family import child_dashboard, mark_read
 from academy import mobile, inbox, billing_api
@@ -26,6 +26,12 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/group-review/<int:session>/", operations.group_review),
+    path("api/family/<int:player>/reply/<int:session>/", operations.reply),
+    path("api/insurance/<int:player>/", operations.insurance),
+    path("api/sequence/<int:session>/", operations.sequence),
+    path("api/stats/", operations.statistics),
+    path("api/coach-card/<int:coach>/", operations.coach_card),
     path("api/collections/", workspace.collections),
     path("api/drafts/<str:kind>/<int:target>/", workspace.draft),
     path("api/drills/", drills.library),

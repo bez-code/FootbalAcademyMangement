@@ -37,6 +37,7 @@ class Team(models.Model):
 
 
 class Player(models.Model):
+    insurance_until = models.DateField(null=True)
     club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="players")
     full_name = models.CharField(max_length=150)
     birth_date = models.DateField()
@@ -149,6 +150,7 @@ class Payment(models.Model):
 
 
 class Coach(models.Model):
+    account = models.OneToOneField("ClubAccess", null=True, on_delete=models.SET_NULL)
     club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="coaches")
     name = models.CharField(max_length=150)
 
@@ -183,6 +185,7 @@ class Attendance(models.Model):
 
 
 class PlayerEvaluation(models.Model):
+    author = models.ForeignKey("auth.User", null=True, on_delete=models.SET_NULL)
     session = models.ForeignKey(TrainingSession, on_delete=models.PROTECT, related_name="evaluations")
     player = models.ForeignKey(Player, on_delete=models.PROTECT, related_name="evaluations")
     technical = models.PositiveSmallIntegerField()
@@ -199,6 +202,7 @@ class PlayerEvaluation(models.Model):
 
 
 class ProgressReport(models.Model):
+    author = models.ForeignKey("auth.User", null=True, on_delete=models.SET_NULL)
     team = models.ForeignKey(Team, null=True, blank=True, on_delete=models.PROTECT, related_name="reports")
     class Status(models.TextChoices):
         DRAFT = "draft", "Draft"
@@ -371,6 +375,7 @@ class Drill(models.Model):
 
 
 class DrillBlock(models.Model):
+    position = models.PositiveIntegerField(default=0)
     session = models.ForeignKey(TrainingSession, on_delete=models.CASCADE)
     drill = models.ForeignKey(Drill, on_delete=models.PROTECT)
     phase = models.PositiveSmallIntegerField()
@@ -389,3 +394,15 @@ class WorkDraft(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "club", "kind", "target"],
                                                name="private_work_draft")]
+
+
+class PracticeReply(models.Model):
+    session = models.ForeignKey(TrainingSession, on_delete=models.CASCADE)
+    player = models.ForeignKey(Player, on_delete=models.CASCADE)
+    version = models.PositiveIntegerField()
+    attending = models.BooleanField()
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["session", "player", "version"],
+                                               name="one_reply_per_schedule")]

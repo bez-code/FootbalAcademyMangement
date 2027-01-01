@@ -40,9 +40,10 @@ class TeamSerializer(serializers.ModelSerializer):
 
 
 class PlayerSerializer(serializers.ModelSerializer):
+    insurance_until = serializers.DateField(required=True)
     class Meta:
         model = Player
-        fields = ["id", "club", "full_name", "birth_date", "guardian_name", "guardian_phone"]
+        fields = ["id", "club", "full_name", "birth_date", "insurance_until", "guardian_name", "guardian_phone"]
 
 
 class MembershipSerializer(serializers.ModelSerializer):
@@ -185,7 +186,7 @@ class PlayerEvaluationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         try:
-            return create_evaluation(**validated_data)
+            return create_evaluation(author=self.context["request"].user, **validated_data)
         except ProgressError as exc:
             raise serializers.ValidationError(str(exc)) from exc
 
@@ -209,7 +210,7 @@ class ProgressReportSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         try:
-            return create_report(**validated_data)
+            return create_report(author=self.context["request"].user, **validated_data)
         except ProgressError as exc:
             raise serializers.ValidationError(str(exc)) from exc
 

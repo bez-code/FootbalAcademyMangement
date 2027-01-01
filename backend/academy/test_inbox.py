@@ -105,3 +105,19 @@ class InboxTests(TestCase):
             call_command("dispatch_batch", pk)
             call_command("dispatch_batch", pk)
             self.assertEqual(loader.return_value.call_count, NotificationBatch.objects.get(pk=pk).messages.count())
+
+    def test_response_is_private_and_not_attendance(self):
+        from .training import attendance_roster
+        url = f"/api/family/{self.a.pk}/reply/{self.session.pk}/"
+        self.api.force_authenticate(self.parents[0].user)
+        data = {"attending": False, "version": self.session.schedule_version}
+        self.assertEqual(self.api.post(url, data, format="json").status_code, 200)
+        self.assertFalse(next(p for p in attendance_roster(self.session) if p["player"] == self.a.pk)["attending"])
+        self.assertFalse(self.session.attendance.exists())
+        self.assertEqual(self.api.post(url, dict(data,version=99), format="json").status_code, 400)
+        self.assertEqual(self.api.post(f"/api/family/{self.b.pk}/reply/{self.session.pk}/", data, format="json").status_code, 404)
+        self.assertEqual(self.api.get("/api/stats/").status_code, 403)
+        self.api.force_authenticate(self.admin)
+        self.assertEqual(self.api.get("/api/stats/").data[0]["kind"], "club")
+        self.assertEqual(self.api.get(f"/api/coach-card/{self.session.coach_id}/").status_code, 200)
+        self.assertEqual(self.api.post(f"/api/insurance/{self.a.pk}/", {"until":"2028-02-01"}).status_code, 200)

@@ -42,7 +42,7 @@ def session_notice(session, previous=None):
         deliver(club, former, key + ":removed", "لغو زمان قبلی تمرین", session.title)
         key += ":changed"
     deliver(club, current, key, "تغییر زمان تمرین" if previous else "یادآوری تمرین",
-            session.title, session=session)
+            session.title+" · حضور یا غیبت موجه را در برنامه تمرین اعلام کنید.", session=session)
 
 
 @transaction.atomic

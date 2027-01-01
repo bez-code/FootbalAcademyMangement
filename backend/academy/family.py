@@ -46,12 +46,16 @@ def child_dashboard(request, player_id):
         team__branch__club_id=player.club_id,
     ).select_related("team__branch", "coach").order_by("starts_at", "id")
     statuses = dict(Attendance.objects.filter(player=player).values_list("session_id", "status"))
+    replies = {(sid,version):answer for sid,version,answer in player.practicereply_set.values_list(
+        "session_id","version","attending")}
     schedule, history = [], []
     for session in sessions:
         item = dict(id=session.id, title=session.title, team=session.team.name,
                     branch=session.team.branch.name, coach=session.coach.name,
                     starts_at=session.starts_at, minutes=session.duration_minutes)
         if session.starts_at + timedelta(minutes=session.duration_minutes) > now:
+            item.update(version=session.schedule_version, attending=replies.get((session.pk,session.schedule_version)),
+                        open=session.starts_at > now and session.pk not in statuses)
             schedule.append(item)
         else:
             history.append({**item, "status": statuses.get(session.pk, "unknown")})

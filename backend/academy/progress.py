@@ -40,13 +40,13 @@ def report_metrics(player, start, end, team=None):
 
 
 @transaction.atomic
-def create_report(*, player, period_start, period_end, strengths="", next_steps="", team=None):
+def create_report(*, player, period_start, period_end, strengths="", next_steps="", team=None, author=None):
     if team and not player.memberships.filter(team=team, start_date__lte=period_end).filter(
             Q(end_date__isnull=True) | Q(end_date__gte=period_start)).exists():
         raise ProgressError("بازیکن در این بازه عضو تیم انتخابی نیست.")
     if period_end < period_start:
         raise ProgressError("پایان دوره پیش از شروع آن است.")
-    return ProgressReport.objects.create(player=player, period_start=period_start, period_end=period_end,
+    return ProgressReport.objects.create(author=author, player=player, period_start=period_start, period_end=period_end,
         strengths=strengths, next_steps=next_steps, team=team, metrics=report_metrics(player, period_start, period_end, team))
 
 
