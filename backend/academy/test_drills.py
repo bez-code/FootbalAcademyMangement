@@ -104,3 +104,23 @@ class DrillTests(TestCase):
         row = next(r for r in data["results"] if r["id"] == inv.pk)
         self.assertEqual(row["due_amount"], inv.schedule[0]["amount"]-10)
         self.assertGreaterEqual(data["today"], inv.schedule[1]["amount"])
+
+    def test_order_and_batch(self):
+        self.add(201, minutes=5)
+        self.add(201, minutes=8)
+        ids = [r["id"] for r in self.client.get("/api/plan/").data]
+        url = f"/api/sequence/{self.session.pk}/"
+        self.assertEqual(self.client.post(url,{"ids":ids[::-1]},format="json").status_code,204)
+        self.assertEqual([r["id"] for r in self.client.get("/api/plan/").data],ids[::-1])
+        self.assertEqual(self.client.post(url,{"ids":ids[:1]},format="json").status_code,400)
+        from .training import roster_ids
+        players = list(roster_ids(self.session))[:2]
+        self.assertEqual(len(players),2)
+        self.session.evaluations.all().delete()
+        for pid in players:
+            self.session.attendance.update_or_create(player_id=pid,defaults={"status":"present"})
+        url = f"/api/group-review/{self.session.pk}/"
+        payload = dict(players=players,technical=4,tactical=3,physical=5,teamwork=4,feedback="pass")
+        self.assertEqual(self.client.post(url,payload,format="json").status_code,200)
+        self.assertEqual(self.client.post(url,payload,format="json").status_code,400)
+        self.assertEqual(self.session.evaluations.filter(author=self.coach.user).count(),2)

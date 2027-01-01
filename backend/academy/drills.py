@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Q, Sum, F
+from django.db.models import Q, Sum, F, Max
 from django.db.models.functions import TruncDate
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -111,7 +111,8 @@ def plan(request, pk=None, player_id=None):
             used = blocks.filter(session=session).aggregate(total=Sum("minutes"))["total"] or 0
             if used + values["minutes"] > session.duration_minutes:
                 raise s.ValidationError("زمان باقی‌مانده کافی نیست.")
-            block = DrillBlock.objects.create(session=session, drill=drill, report=report, **values)
+            last = blocks.filter(session=session).aggregate(last=Max("position"))["last"] or 0
+            block = DrillBlock.objects.create(session=session, drill=drill, report=report, position=last+1, **values)
             return Response({"id": block.pk}, status=201)
     result = []
     for b in blocks.select_related("session", "drill", "report").order_by("-session__starts_at", "phase", F("position").asc(), "pk"):

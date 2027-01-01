@@ -26,6 +26,7 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/membership-end/<int:pk>/", operations.end_membership),
     path("api/group-review/<int:session>/", operations.group_review),
     path("api/family/<int:player>/reply/<int:session>/", operations.reply),
     path("api/insurance/<int:player>/", operations.insurance),

@@ -30,6 +30,8 @@ def reply(request, player, session):
         raise s.ValidationError("امکان پاسخ نیست. برنامه را تازه کنید.")
     PracticeReply.objects.update_or_create(session=practice, player=person,
         version=practice.schedule_version, defaults={"attending": answer})
+    from .models import InboxItem
+    InboxItem.objects.filter(player=person,session=practice,retired=False).update(retired=True)
     return Response({"attending": answer})
 
 
@@ -157,3 +159,16 @@ def group_review(request, session):
     except ProgressError as exc:
         raise s.ValidationError(str(exc)) from exc
     return Response(PlayerEvaluationSerializer(results,many=True).data)
+
+
+@api_view(["POST"])
+@transaction.atomic
+def end_membership(request, pk):
+    authorize(request, "memberships")
+    row = get_object_or_404(scope(request, Membership.objects.select_for_update()), pk=pk)
+    day = s.DateField().run_validation(request.data.get("end_date"))
+    if day < max(timezone.localdate(), row.start_date) or (row.end_date and row.end_date < timezone.localdate()):
+        raise s.ValidationError()
+    row.end_date = day
+    row.save(update_fields=["end_date"])
+    return Response({"end_date": day})

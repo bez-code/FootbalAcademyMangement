@@ -37,6 +37,8 @@ def session_notice(session, previous=None):
     current = set(session_members(session, session.starts_at))
     club = session.team.branch.club_id
     key = f"practice:{session.pk}:{session.schedule_version}"
+    if not previous:
+        current.difference_update(session.practicereply_set.filter(version=session.schedule_version).values_list("player_id",flat=True))
     if previous:
         former = set(session_members(session, previous)) - current
         deliver(club, former, key + ":removed", "لغو زمان قبلی تمرین", session.title)
@@ -60,9 +62,9 @@ def reschedule(pk, start):
     return session
 
 
-def reminders():
+def reminders(hours=24):
     now = timezone.now()
-    upcoming = TrainingSession.objects.filter(starts_at__gt=now, starts_at__lte=now + timedelta(days=1))
+    upcoming = TrainingSession.objects.filter(starts_at__gt=now, starts_at__lte=now + timedelta(hours=hours))
     for pk in upcoming.values_list("pk", flat=True).iterator():
         with transaction.atomic():
             session = upcoming.select_for_update().filter(pk=pk).first()

@@ -121,3 +121,29 @@ class InboxTests(TestCase):
         self.assertEqual(self.api.get("/api/stats/").data[0]["kind"], "club")
         self.assertEqual(self.api.get(f"/api/coach-card/{self.session.coach_id}/").status_code, 200)
         self.assertEqual(self.api.post(f"/api/insurance/{self.a.pk}/", {"until":"2028-02-01"}).status_code, 200)
+
+    def test_reminder_window(self):
+        self.session.starts_at = timezone.now()+timedelta(hours=12)
+        self.session.save()
+        call_command("send_reminders",hours=8)
+        self.assertFalse(InboxItem.objects.filter(session=self.session).exists())
+        call_command("send_reminders",hours=24)
+        self.assertTrue(InboxItem.objects.filter(session=self.session).exists())
+        self.api.force_authenticate(self.parents[0].user)
+        url = f"/api/family/{self.a.pk}/reply/{self.session.pk}/"
+        data = {"attending":True,"version":self.session.schedule_version}
+        self.assertEqual(self.api.post(url,data,format="json").status_code,200)
+        call_command("send_reminders")
+        self.assertFalse(InboxItem.objects.filter(session=self.session,player=self.a,retired=False).exists())
+        self.session.starts_at = timezone.now()-timedelta(minutes=1)
+        self.session.save()
+        self.assertEqual(self.api.post(url,data,format="json").status_code,400)
+
+    def test_member_and_coverage(self):
+        data = {"club":self.club.pk,"birth_date":"2016-01-02","full_name":"sample"}
+        self.assertEqual(self.api.post("/api/players/",data).status_code,400)
+        data["insurance_until"] = "2029-01-01"
+        self.assertEqual(self.api.post("/api/players/",data).status_code,201)
+        url = f"/api/membership-end/{self.a.memberships.first().pk}/"
+        self.assertEqual(self.api.post(url,{"end_date":"2000-01-01"}).status_code,400)
+        self.assertEqual(self.api.post(url,{"end_date":timezone.localdate()}).status_code,200)
