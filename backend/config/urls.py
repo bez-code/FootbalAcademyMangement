@@ -1,3 +1,4 @@
+from academy import workspace
 from academy import drills
 from academy.family import child_dashboard, mark_read
 from academy import mobile, inbox, billing_api
@@ -25,6 +26,8 @@ router.register("progress-reports", views.ProgressReportViewSet, basename="progr
 router.register("feed-posts", views.FeedPostViewSet, basename="feed-post")
 
 urlpatterns = [
+    path("api/collections/", workspace.collections),
+    path("api/drafts/<str:kind>/<int:target>/", workspace.draft),
     path("api/drills/", drills.library),
     path("api/plan/<int:session_id>/visibility/", drills.visibility),
     path("api/plan/", drills.plan),

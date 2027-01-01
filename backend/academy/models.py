@@ -377,3 +377,15 @@ class DrillBlock(models.Model):
     minutes = models.PositiveSmallIntegerField()
     report = models.ForeignKey(ProgressReport, null=True, on_delete=models.CASCADE)
     shared = models.BooleanField(default=False)
+
+
+class WorkDraft(models.Model):
+    user = models.ForeignKey("auth.User", on_delete=models.CASCADE)
+    club = models.ForeignKey(Club, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=12)
+    target = models.PositiveBigIntegerField()
+    payload = models.JSONField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "club", "kind", "target"],
+                                               name="private_work_draft")]

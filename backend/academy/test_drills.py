@@ -78,3 +78,29 @@ class DrillTests(TestCase):
         self.assertEqual(change([first], False), 200)
         self.coach.teams.clear()
         self.assertEqual(change([first]), 404)
+
+    def test_workspace(self):
+        from .models import Invoice
+        from django.utils import timezone
+        from datetime import timedelta
+        url = f"/api/drafts/review/{self.session.pk}/"
+        self.assertEqual(self.client.put(url, {"x": 1}, format="json").status_code, 204)
+        self.assertEqual(self.client.get(url).data["payload"], {"x": 1})
+        other = TrainingSession.objects.get(pk=self.session.pk)
+        other.pk = None
+        other.team = type(self.session.team).objects.exclude(pk=self.session.team_id).first()
+        other.save()
+        self.assertEqual(self.client.get(f"/api/drafts/review/{other.pk}/").status_code, 404)
+        self.assertEqual(self.client.get("/api/collections/").status_code, 403)
+        self.client.force_authenticate(User.objects.create_superuser("workspace"))
+        self.assertIsNone(self.client.get(url).data["payload"])
+        inv = Invoice.objects.first()
+        inv.payments.all().delete()
+        inv.installments = 3
+        inv.due_on = timezone.localdate()-timedelta(days=inv.interval)
+        inv.save()
+        inv.payments.create(amount=10, paid_on=timezone.localdate())
+        data = self.client.get("/api/collections/?bucket=late").data
+        row = next(r for r in data["results"] if r["id"] == inv.pk)
+        self.assertEqual(row["due_amount"], inv.schedule[0]["amount"]-10)
+        self.assertGreaterEqual(data["today"], inv.schedule[1]["amount"])
