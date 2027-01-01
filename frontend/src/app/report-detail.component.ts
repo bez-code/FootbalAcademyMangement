@@ -1,3 +1,4 @@
+import {PrivateDraft} from './private-draft';
 import {PersianDateComponent} from './persian-date.component';
 import { Skill, standard } from './player-profile.component';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
@@ -10,7 +11,7 @@ export interface Report {
   metrics:{evaluation_count:number; scores:Record<string,number|null>; attendance:Record<string,number>};
 }
 
-@Component({
+@Component({host:{'(input)':'backup?.queue()', '(click)':'backup?.queue()', '(change)':'backup?.queue()'},
   selector:'app-report-detail',
   standalone:true,
   imports:[PersianDateComponent,FormsModule],
@@ -18,6 +19,8 @@ export interface Report {
   styleUrl:'./report-detail.component.css'
 })
 export class ReportDetailComponent implements OnInit {
+ backup?:PrivateDraft;
+ ngOnDestroy(){this.backup?.close()}
   @Input({required:true}) report!: Report;
   @Input() familyMode = false;
   @Output() closed = new EventEmitter<void>();
@@ -54,7 +57,15 @@ export class ReportDetailComponent implements OnInit {
       next:tests=>this.definitions=tests,error:()=>this.error='دریافت آزمون‌های باشگاه انجام نشد.'
     });
     this.sync();
+    if(this.editable)this.backup=new PrivateDraft(this.http,'/api/drafts/report/'+this.report.id+'/',
+      ()=>this.dirty?{plan:this.plan,strengths:this.strengths,nextSteps:this.nextSteps,base:this.base}:null,
+      saved=>{
+        if(!this.dirty&&saved.base===this.base&&saved.plan){
+          this.plan=saved.plan;this.strengths=saved.strengths;this.nextSteps=saved.nextSteps;
+        }
+      });
   }
+  get base(){return JSON.stringify([this.report.development,this.report.strengths,this.report.next_steps]);}
   sync() { this.plan={...this.report.development}; this.strengths = this.report.strengths; this.nextSteps = this.report.next_steps; }
   number(value:number|null|undefined) { return value == null ? '—' : value.toLocaleString('fa-IR'); }
   date(value:string) {
@@ -65,21 +76,21 @@ export class ReportDetailComponent implements OnInit {
     this.busy = true; this.error = '';
     this.http.post<Report>('/api/progress-reports/'+this.report.id+'/narrative/',
       {strengths:this.strengths,next_steps:this.nextSteps,development:this.clean}).subscribe({
-      next:r => { this.report = r; this.sync(); this.busy = false; },
+      next:r => { this.report = r; this.sync(); this.backup?.flush(); this.busy = false; },
       error:e => { this.busy = false; this.error = e.error?.detail || 'مقدار رکوردها و تاریخ بازبینی را بررسی کنید.'; }
     });
   }
   refreshMetrics() {
     this.busy = true; this.error = '';
     this.http.post<Report>('/api/progress-reports/'+this.report.id+'/refresh_metrics/',{}).subscribe({
-      next:r => { this.report = r; this.sync(); this.busy = false; },
+      next:r => { this.report = r; this.sync(); this.backup?.flush(); this.busy = false; },
       error:e => { this.busy = false; this.error = e.error?.detail || 'به‌روزرسانی آمار انجام نشد.'; }
     });
   }
   publish() {
     this.busy = true; this.error = '';
     this.http.post<Report>('/api/progress-reports/'+this.report.id+'/publish/',{}).subscribe({
-      next:r => { this.report = r; this.sync(); this.busy = false; this.changed.emit(); },
+      next:r => { this.report = r; this.sync(); this.backup?.flush(); this.busy = false; this.changed.emit(); },
       error:e => { this.busy = false; this.error = e.error?.detail || 'انتشار گزارش انجام نشد.'; }
     });
   }

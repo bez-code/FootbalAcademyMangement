@@ -180,6 +180,10 @@ const assert=require('node:assert/strict');
             await button('بستن').last().click();
           }
           if(user==='manager0' && labels[i]==='مطالبات شهریه'){
+            await page.locator('.daily button').filter({hasText:'معوق'}).click();
+            await page.locator('.records .settle').first().waitFor();
+            await check('overdue');
+            await button('همه مطالبات').click();
             await page.locator('.settle').first().click();
             await check('collect');
             assert.equal(await page.locator('[name=payer]').count(),0);

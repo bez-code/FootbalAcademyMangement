@@ -14,6 +14,36 @@ describe('Football academy workspace', () => {
     }).compileComponents();
   });
 
+  it('prefills only the overdue portion while keeping the player filter',()=>{
+    const app=TestBed.createComponent(AppComponent).componentInstance;
+    const http=TestBed.inject(HttpTestingController);
+    app.page='invoices';
+    app.filterPlayer=7;
+    app.dueList('late');
+    http.expectOne('/api/collections/?bucket=late&page=1&player=7').flush({
+      count:1,results:[{id:2,player:7,balance:300,due_amount:95}]
+    });
+    app.collect(app.data.invoices[0]);
+    expect(app.form['amount']).toBe(95);
+    http.verify();
+  });
+
+  it('keeps unsent narrative changes private on close',()=>{
+    const report=TestBed.createComponent(ReportDetailComponent).componentInstance;
+    const http=TestBed.inject(HttpTestingController);
+    report.report={id:7,status:'draft',strengths:'',next_steps:''} as Report;
+    report.ngOnInit();
+    http.expectOne('/api/skill-tests/').flush([]);
+    http.expectOne('/api/drafts/report/7/').flush({payload:null});
+    report.strengths='پاس کوتاه';
+    report.ngOnDestroy();
+    const save=http.expectOne('/api/drafts/report/7/');
+    expect(save.request.method).toBe('PUT');
+    expect(save.request.body.strengths).toBe('پاس کوتاه');
+    save.flush(null);
+    http.verify();
+  });
+
   it('only counts evaluations for this session and advances past absent players',()=>{
     const review=TestBed.createComponent(SessionReviewComponent).componentInstance;
     const http=TestBed.inject(HttpTestingController);
@@ -23,12 +53,15 @@ describe('Football academy workspace', () => {
     http.expectOne('/api/training-sessions/44/attendance/').flush({
       players:[1,2,3,4].map(player=>({player,name:'P'+player,status:player===3?'absent':'present'}))
     });
+    http.expectOne('/api/drafts/review/44/').flush({payload:{1:{scores:{},observations:{},note:'تمرکز'}}});
+    expect(review.draft.note).toBe('تمرکز');
     expect(review.done(1)).toBeFalse();
     expect(review.done(2)).toBeTrue();
     expect(review.pending.length).toBe(2);
     review.draft.scores={technical:3,tactical:2,physical:4,teamwork:5};
     review.submit();
     http.expectOne('/api/evaluations/').flush({session:44,player:1});
+    http.expectOne('/api/drafts/review/44/').flush(null);
     expect(review.selected).toBe(4);
     expect(review.pending.length).toBe(1);
     http.verify();

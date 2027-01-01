@@ -257,3 +257,5 @@ SCALE_SHOTS=/tmp/football-yar-shots .venv/bin/python scale_browser.py
 [طراحی و انتشار تمرین فوتبال](docs/DRILLS.md)
 
 [راهنمای کارهای روزمره و بازبینی مسیرها](docs/DAILY_WORK.md)
+
+راهنمای [میز امروز، وصول اقساط و بازیابی نوشته‌ها](docs/DAILY_WORK.md) را پس از اجرای مهاجرت ۰۰۲۰ ببینید.

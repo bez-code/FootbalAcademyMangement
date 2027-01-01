@@ -1,3 +1,4 @@
+import {PrivateDraft} from './private-draft';
 import {Component,EventEmitter,Input,Output,OnInit,inject} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {FormsModule} from '@angular/forms';
@@ -6,7 +7,7 @@ import type {Block} from './drills.component';
 interface Member {player:number;name:string;status:string}
 export interface Rating {scores:Record<string,number>;observations:Record<number,string>;note:string}
 
-@Component({selector:'session-review',standalone:true,imports:[FormsModule],templateUrl:'./session-review.component.html',
+@Component({host:{'(input)':'backup?.queue()', '(click)':'backup?.queue()', '(change)':'backup?.queue()'},selector:'session-review',standalone:true,imports:[FormsModule],templateUrl:'./session-review.component.html',
 styles:[`
 :host{display:grid;grid-template-columns:minmax(180px,23%) minmax(0,1fr);gap:20px;margin-top:12px}
 aside{max-height:46vh;overflow:auto;background:#f6f8fc;border-radius:14px;padding:8px}
@@ -28,7 +29,9 @@ label{display:block;margin-top:10px}
 pre{white-space:pre-wrap;font:inherit}
 @media(max-width:700px){:host{grid-template-columns:100%}aside{max-height:135px}}
 `]})
-export class SessionReviewComponent implements OnInit{
+export class SessionReviewComponent implements OnInit {
+ backup?:PrivateDraft;
+ ngOnDestroy(){this.backup?.close()}
  @Input() session=0;
  @Input() blocks:Block[]=[];
  @Input() reports:any[]=[];
@@ -51,6 +54,18 @@ export class SessionReviewComponent implements OnInit{
   this.http.get<{players:Member[]}>('/api/training-sessions/'+this.session+'/attendance/').subscribe({
    next:r=>{this.roster=r.players;this.selected=(this.pending[0]||this.roster[0])?.player;
     for(const p of this.roster)if(!this.drafts.has(p.player))this.drafts.set(p.player,{scores:{},observations:{},note:''});
+    this.backup=new PrivateDraft(this.http,'/api/drafts/review/'+this.session+'/',()=>{
+      const entries=this.roster.filter(p=>!this.done(p.player)).map(p=>[p.player,this.drafts.get(p.player)!] as const)
+       .filter(([,d])=>d.note||Object.keys(d.scores).length||Object.values(d.observations).some(Boolean));
+      return entries.length?Object.fromEntries(entries):null;
+    },saved=>{
+      for(const {player} of this.roster){
+        const d=this.drafts.get(player)!;
+        const old=saved[player];
+        if(!this.done(player)&&old?.scores&&old.observations&&typeof old.note==='string'&&
+           !d.note&&!Object.keys(d.scores).length&&!Object.keys(d.observations).length)this.drafts.set(player,old);
+      }
+    });
     if(!this.selected)this.message='بازیکنی در فهرست این جلسه نیست.';
     else if(!this.pending.length)this.message='بازیکن دیگری برای ارزیابی نمانده است. سوابق و غیبت‌ها را از فهرست ببینید.';},
    error:()=>this.message='دریافت فهرست بازیکنان انجام نشد.'
@@ -64,7 +79,7 @@ export class SessionReviewComponent implements OnInit{
   const who=this.player?.name;
   this.http.post('/api/evaluations/',{session:this.session,player:this.selected,...d.scores,
    feedback:[...lines,d.note.trim()].filter(Boolean).join('\n')}).subscribe({
-    next:r=>{this.saving=false;this.ratings.set(this.selected,r);this.recorded.emit(r);this.message='ارزیابی '+who+' ثبت شد.';
+    next:r=>{this.saving=false;this.ratings.set(this.selected,r);this.backup?.flush();this.recorded.emit(r);this.message='ارزیابی '+who+' ثبت شد.';
      this.selected=this.pending[0]?.player||this.selected},
     error:()=>{this.saving=false;this.message='ثبت نشد. وضعیت حضور و تکراری نبودن ارزیابی را بررسی کنید.'}
    });

@@ -49,6 +49,28 @@
         </button>
         }
       </div>
+      @if(!loading && (page==='dashboard'||page==='invoices')){
+        <div class="daily">
+          @if(page==='dashboard' && canWrite('training-sessions')){
+            @if(daily;as list){
+              @if(list.length){
+                <select aria-label="جلسات امروز" #todaySession>
+                  @for(s of list;track s['id']){<option>امروز · {{s['team_name']}} · {{display('training-sessions',s,'starts_at')}}</option>}
+                </select>
+                <button (click)="sessionDesk(list[todaySession.selectedIndex])">ورود به جلسه ←</button>
+              }@else{
+                <button (click)="open('training-sessions')"><svg><use href="#i-calendar"/></svg>امروز جلسه‌ای ندارید · افزودن جلسه</button>
+              }
+            }
+          }
+          @if(dues;as d){
+            @if(page==='invoices'){<button [class.chosen]="!bucket" (click)="dueList('')">همه مطالبات</button>}
+            <button [class.chosen]="bucket==='today'" (click)="dueList('today')">سررسید امروز <b>{{number(d.today)}} تومان</b></button>
+            <button [class.chosen]="bucket==='late'" (click)="dueList('late')">معوق · {{number(d.debtors)}} بازیکن <b>{{number(d.late)}} تومان</b></button>
+            @if(page==='invoices'){<small>جمع کل باشگاه</small>}
+          }
+        </div>
+      }
       @if (error) { <div class="error">{{error}} <button (click)="load()">تلاش دوباره</button></div> }
       @if (notice) { <div class="notice">{{notice}}
         @if(page==='invoices' && paidReceipt){<button class="text-button" (click)="receipt=paidReceipt">مشاهده و چاپ رسید</button>}</div> }
@@ -194,6 +216,7 @@
                 }
                 @if(page==='invoices'){
                   <td>@if(row['balance']>0 && canWrite('payments')){
+                    @if(row['due_amount']){<b>{{number(row['due_amount'])}} تومان · از {{date(row['due_date'])}}</b>}
                     <button class="text-button settle" (click)="collect(row)">ثبت پرداخت</button>
                   }@else if(!row['balance']){<span class="settled">تسویه شد</span>}
                   <details><summary>اقساط و دوره</summary>

@@ -11,6 +11,13 @@
 @if(loading){<p role="status">در حال دریافت اطلاعات…</p>}
 @if(error){<p role="alert">{{error}}</p>}
 @if(dashboard;as d){
+  @if(section===0){
+    <div class="daily">
+      <button (click)="section=5">مشاهده طرح‌های تمرینی ←</button>
+      <button (click)="section=1">{{num(d.reports.length)}} گزارش رشد</button>
+      @if(d.fees.length){<button (click)="section=3">مانده شهریه · {{num(d.balance)}} تومان</button>}
+    </div>
+  }
   <div class="family-nav">
     @for(t of ['تمرین','رشد بازیکن','حضور','شهریه','آموزش','طرح تمرین'];track t){
       <button (click)="section=$index" [class.current]="section===$index">{{t}}</button>

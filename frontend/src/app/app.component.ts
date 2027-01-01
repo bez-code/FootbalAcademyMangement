@@ -137,6 +137,19 @@ export class AppComponent implements OnInit {
     this.load();
   }
   get coaching(){ return this.access?.role==='staff' && this.canWrite('training-sessions'); }
+  private tehran=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'});
+  get daily(){
+    const today=this.tehran.format(new Date());
+    return this.rows('training-sessions').filter(s=>this.tehran.format(new Date(s['starts_at']))===today)
+      .sort((a,b)=>Date.parse(a['starts_at'])-Date.parse(b['starts_at']));
+  }
+  bucket='';
+  dues?:{today:number;late:number;debtors:number};
+  private dueVersion=0;
+  dueList(bucket:string){
+    if(this.page!=='invoices')this.filterPlayer=0;
+    this.search='';this.menu='';this.page='invoices';this.bucket=bucket;this.showPage(1);
+  }
   get practices(){
     const sessions = this.rows('training-sessions').slice().sort((a,b)=>a['starts_at'].localeCompare(b['starts_at']));
     const upcoming = sessions.filter(s=>Date.parse(s['starts_at'])>=Date.now());
@@ -200,9 +213,10 @@ export class AppComponent implements OnInit {
     const resource=this.currentResource;
     this.loading=true;this.error='';
     const filter=this.filterPlayer?'&player='+this.filterPlayer:'';
-    this.http.get<{count:number;results:Row[]}>(this.api+resource+'/?page='+n+filter).subscribe({
+    this.http.get<{count:number;results:Row[]}>(this.api+(resource==='invoices'&&this.bucket?'collections/?bucket='+this.bucket+'&page=':resource+'/?page=')+n+filter).subscribe({
       next:r=>{
         if(version!==this.generation)return;
+        if(n>1&&!r.results.length){this.showPage(Math.max(1,Math.ceil(r.count/this.pageSize)));return}
         this.data[resource]=r.results;this.financialCount=r.count;this.loading=false;
       },
       error:()=>{
@@ -226,6 +240,11 @@ export class AppComponent implements OnInit {
     });
   }
   loadFinanceSummary(club: number) {
+    const seq=++this.dueVersion;
+    if(club)this.http.get<{today:number;late:number;debtors:number}>(this.api+'collections/').subscribe({
+      next:d=>{if(seq===this.dueVersion)this.dues=d},
+      error:()=>{if(seq===this.dueVersion)this.dues=undefined}
+    });
     this.finance = null;
     this.http.get<{invoiced:number; paid:number; outstanding:number; expenses:number; tuition_net:number}>(this.api + 'finance-summary/' + (club ? '?club=' + club : ''))
       .subscribe({next: value => { if (club === this.selectedClub) this.finance = value; }, error: () => { this.finance = null; }});
@@ -239,17 +258,18 @@ export class AppComponent implements OnInit {
     this.startSession=row['id'];
   }
   playerLedger(row:Row){
-    this.menu='';this.page='invoices';this.filterPlayer=row['id'];this.search='';this.notice='';
+    this.bucket='';this.menu='';this.page='invoices';this.filterPlayer=row['id'];this.search='';this.notice='';
     this.showPage(1);
   }
   collect(row:Row){
     ++this.selectorVersion;
     this.paidReceipt=null;this.modal='payments';this.directInvoice=row;this.paymentPlayer=row['player'];
     this.formError='';this.unpaid=[row];
-    this.form={invoice:row['id'],amount:row['balance'],
+    this.form={invoice:row['id'],amount:row['due_amount']??row['balance'],
       paid_on:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date())};
   }
   go(page: Page) {
+    this.bucket='';
     this.startSession=0;this.paidReceipt=null;
     this.menu='';
     if(!this.nav.some(n=>n.id===page))return;
@@ -363,7 +383,7 @@ export class AppComponent implements OnInit {
         }
         if(r==='invoices'){
           this.page='invoices';this.filterPlayer=row['player'];
-          this.notice='مطالبه ثبت شد.';this.showPage(1);this.loadFinanceSummary(this.selectedClub);
+          this.bucket='';this.notice='مطالبه ثبت شد.';this.showPage(1);this.loadFinanceSummary(this.selectedClub);
           if(thenPay && row['balance']>0)this.collect(row);
           return;
         }

@@ -1,4 +1,4 @@
-<aside>
+<aside><small role="status">{{backup?.status}}</small>
  <small>{{pending.length.toLocaleString('fa-IR')}} نفر در انتظار ارزیابی</small>
  @for(p of roster;track p.player){
  <button [disabled]="saving" [class.active]="selected===p.player" (click)="selected=p.player;message=''">{{p.name}}
