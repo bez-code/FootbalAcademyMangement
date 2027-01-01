@@ -1,4 +1,5 @@
 """Player evaluation and published progress report rules."""
+from datetime import date, timedelta
 from django.db import transaction
 from django.db.models import Avg, Count, Q
 from django.utils import timezone
@@ -24,6 +25,16 @@ def create_evaluation(*, session, player, feedback="", **scores):
 
 
 def report_metrics(player, start, end, team=None):
+    metrics = _period_metrics(player, start, end, team)
+    length = (end - start).days + 1
+    if (start - date.min).days >= length:
+        prior_start, prior_end = start - timedelta(days=length), start - timedelta(days=1)
+        metrics["previous"] = dict(_period_metrics(player, prior_start, prior_end, team),
+                                   start=prior_start.isoformat(), end=prior_end.isoformat())
+    return metrics
+
+
+def _period_metrics(player, start, end, team):
     evaluations = PlayerEvaluation.objects.filter(player=player, session__starts_at__date__range=(start, end))
     if team:
         evaluations = evaluations.filter(session__team=team)

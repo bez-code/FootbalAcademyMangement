@@ -230,7 +230,7 @@ class ProgressReportSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         from .access import is_coach
         if is_coach(getattr(self.context.get("request"), "access", None)) and not attrs.get("team"):
-            raise serializers.ValidationError("تیم گزارش را انتخاب کنید.")
+            raise serializers.ValidationError("تیم بازیکن را انتخاب کنید.")
         return attrs
 
     player_name = serializers.CharField(source="player.full_name", read_only=True)

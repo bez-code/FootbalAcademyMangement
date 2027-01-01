@@ -46,7 +46,7 @@ def create_invoice(*, player, plan, period_start, period_end, quantity=1, discou
         raise FinanceError("تاریخ شروع ماه معتبر نیست.")
     lower, upper = charge_window(plan, period_start, period_end)
     if not rule and previous.filter(period_start__lte=upper, period_end__gte=lower).exists():
-        raise FinanceError("مطالبه این دوره قبلاً ثبت شده است.")
+        raise FinanceError("صورتحساب این دوره قبلاً ثبت شده است.")
     if quantity < 1:
         raise FinanceError("تعداد باید حداقل یک باشد.")
     if discount < 0 or discount > plan.unit_amount * quantity:
@@ -63,12 +63,12 @@ def record_payment(*, invoice_id, amount, paid_on, reference=""):
     invoice = Invoice.objects.select_for_update().get(pk=invoice_id)
     reference = reference.strip()
     if reference and invoice.payments.filter(reversed_at=None, reference=reference).exists():
-        raise FinanceError("این شناسه رسید قبلاً برای این مطالبه ثبت شده است.")
+        raise FinanceError("این شناسه رسید قبلاً برای این صورتحساب ثبت شده است.")
     paid = invoice.payments.filter(reversed_at=None).aggregate(total=Sum("amount"))["total"] or 0
     if amount <= 0:
         raise FinanceError("مبلغ پرداخت باید بیشتر از صفر باشد.")
     if amount > invoice.total_amount - paid:
-        raise FinanceError("مبلغ پرداخت از مانده مطالبه بیشتر است.")
+        raise FinanceError("مبلغ پرداخت از مانده صورتحساب بیشتر است.")
     from django.utils import timezone
     invoice._paid_amount = paid + amount
     if not any(row["balance"] and row["due"] <= timezone.localdate() for row in invoice.schedule):

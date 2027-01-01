@@ -150,13 +150,13 @@ def report(request):
     return workbook([
         ("گزارش تومان", ["شعبه", "تیم", "شهریه", "دریافت خالص", "مانده", "هزینه"],
          (r.values() for r in rows)),
-        ("مطالبات", ["کد", "بازیکن", "الگو", "تیم", "شروع", "پایان", "تخفیف", "نهایی", "پرداختی", "مانده"],
+        ("صورتحساب‌ها", ["کد", "بازیکن", "الگو", "تیم", "شروع", "پایان", "تخفیف", "نهایی", "پرداختی", "مانده"],
          ((i.pk, i.player.full_name, i.plan.name, i.team, i.period_start, i.period_end, i.discount,
            i.total_amount, i.paid_amount, i.balance) for i in invoices)),
-        ("اقساط", ["مطالبه", "بازیکن", "سررسید", "مبلغ", "پرداختی", "مانده"],
+        ("اقساط", ["صورتحساب", "بازیکن", "سررسید", "مبلغ", "پرداختی", "مانده"],
          ((i.pk, i.player.full_name, row["due"], row["amount"], row["paid"], row["balance"])
           for i in invoices for row in i.schedule)),
-        ("رسیدها", ["رسید", "مطالبه", "بازیکن", "تاریخ", "مبلغ", "مرجع", "برگشت", "علت", "جایگزین رسید"],
+        ("رسیدها", ["رسید", "صورتحساب", "بازیکن", "تاریخ", "مبلغ", "مرجع", "برگشت", "علت", "جایگزین رسید"],
          ((p.pk, p.invoice_id, p.invoice.player.full_name, p.paid_on, p.amount, p.reference,
            p.reversed_at, p.reason, p.replaces_id) for p in payments)),
         ("هزینه‌ها", ["عنوان", "شعبه", "تیم", "تاریخ", "مبلغ", "مرجع"],

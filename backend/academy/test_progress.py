@@ -33,6 +33,12 @@ class ProgressTests(TestCase):
         self.assertEqual(report.metrics["scores"]["technical"], 4)
         self.assertEqual(report.metrics["attendance"]["late"], 1)
         self.assertEqual(report.metrics["evaluation_count"], 1)
+        following = create_report(player=self.player, team=self.session.team,
+                                  period_start=date(2026, 5, 1), period_end=date(2026, 5, 30))
+        self.assertEqual(following.metrics["previous"]["start"], "2026-04-01")
+        self.assertEqual(following.metrics["previous"]["attendance"]["late"], 1)
+        self.assertEqual(following.metrics["previous"]["scores"]["technical"], 4)
+        self.assertEqual(following.metrics["evaluation_count"], 0)
         # Later attendance changes do not rewrite the report snapshot.
         record_attendance(session_id=self.session.id, entries=[{"player": self.player.id, "status": "present"}])
         report.refresh_from_db()
