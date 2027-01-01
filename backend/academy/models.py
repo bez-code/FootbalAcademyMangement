@@ -2,6 +2,7 @@ from django.db import models
 
 
 class Club(models.Model):
+    trial_until = models.DateTimeField(null=True, blank=True)
     name = models.CharField(max_length=150)
 
     def __str__(self):
@@ -37,6 +38,7 @@ class Team(models.Model):
 
 
 class Player(models.Model):
+    private_record = models.TextField(blank=True)
     insurance_until = models.DateField(null=True)
     club = models.ForeignKey(Club, on_delete=models.PROTECT, related_name="players")
     full_name = models.CharField(max_length=150)

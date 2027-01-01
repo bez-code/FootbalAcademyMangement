@@ -59,3 +59,7 @@ NOTIFICATION_PROVIDERS = {
     "sms": os.getenv("NOTIFICATION_SMS_PROVIDER", ""),
     "email": os.getenv("NOTIFICATION_EMAIL_PROVIDER", ""),
 }
+
+PLAYER_KEY = os.getenv("PLAYER_KEY")
+if DEBUG and not PLAYER_KEY and (BASE_DIR / ".player-key").is_file():
+    PLAYER_KEY = (BASE_DIR / ".player-key").read_bytes().strip()

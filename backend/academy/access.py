@@ -1,3 +1,4 @@
+from django.utils import timezone
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
@@ -77,6 +78,8 @@ def authorize(request, resource):
     access = ClubAccess.objects.filter(user=request.user, club_id=request.club_id).first()
     if resource == "family" and (not access or access.role != "family"):
         raise PermissionDenied()
+    if access and access.club.trial_until and access.club.trial_until <= timezone.now():
+        raise PermissionDenied("دوره آزمایشی مدرسه پایان یافته است. برای فعال‌سازی با پشتیبانی تماس بگیرید.")
     if not access or (resource == "clubs" and request.method == "POST"):
         raise PermissionDenied()
     request.access = access
@@ -105,6 +108,8 @@ def profile(user):
                 ClubAccess.objects.filter(user=user).select_related("club")]
     clubs = []
     for club, role, features in rows:
+        if not user.is_superuser and club.trial_until and club.trial_until <= timezone.now():
+            continue
         keys = list(GROUPS) if role == "manager" else features
         if role == "staff" and "training" in keys:
             keys = [k for k in keys if k in ("training", "feed", "notify")]

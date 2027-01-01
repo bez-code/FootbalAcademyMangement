@@ -200,3 +200,41 @@ class AccessTests(TestCase):
             self.grant.teams.remove(second)
         self.assertEqual(self.post('notification-batches/preview',club=self.a.id,teams=[second.id],
             title='Sample',body='Text',channel='sms').status_code,400)
+
+class SchoolTests(TestCase):
+    def setUp(self):
+        from django.core.management import call_command
+        self.user = User.objects.create_user("test_manager")
+        call_command("school",name="Demo",manager=self.user.username,days=7)
+        self.school = Club.objects.get(name="Demo")
+        self.player = Player.objects.create(club=self.school,full_name="Test",birth_date="2015-01-01")
+        self.api = APIClient()
+        self.api.force_authenticate(self.user)
+        self.api.credentials(HTTP_X_CLUB=str(self.school.pk))
+
+    def test_expire_and_activate(self):
+        from django.core.management import call_command
+        from django.utils import timezone
+        self.school.trial_until = timezone.now()
+        self.school.save()
+        self.assertEqual(self.api.get("/api/players/").status_code,403)
+        call_command("school",activate=self.school.pk)
+        self.assertEqual(self.api.get("/api/players/").json()[0]["id"],self.player.pk)
+
+    def test_private_record(self):
+        from cryptography.fernet import Fernet
+        url=f"/api/players/{self.player.pk}/dossier/"
+        with self.settings(PLAYER_KEY=Fernet.generate_key()):
+            data=dict(full_name="Test",birth_date="2015-01-01",national_id="0012345678",
+                      height=142,weight=40,address="Example Avenue",second_phone="")
+            response=self.api.post(url,data,format="json")
+            self.assertEqual(response.status_code,200,response.data)
+            self.player.refresh_from_db()
+            self.assertNotIn(data["address"],self.player.private_record)
+            self.assertNotIn(data["national_id"],str(response.data))
+            self.assertEqual(self.api.get(url).data["suffix"],"5678")
+            self.assertNotIn("address",self.api.get("/api/players/").json()[0])
+            other=Player.objects.create(club=Club.objects.create(name="B"),full_name="B",birth_date="2014-01-01")
+            self.assertEqual(self.api.get(f"/api/players/{other.pk}/dossier/").status_code,404)
+            ClubAccess.objects.filter(user=self.user).update(role="staff",features=["finance"])
+            self.assertEqual(self.api.get(url).status_code,403)

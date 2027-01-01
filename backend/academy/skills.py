@@ -65,6 +65,14 @@ def profile(request, player_id, family=False):
         groups[team.pk] = dict(team=team.name, season=team.season.name, start=team.season.start_date,
                                end=team.season.end_date, samples=[], records=[])
     if not family:
+        from .models import Attendance
+        for group in groups.values():
+            group["attendance"] = []
+        for row in Attendance.objects.filter(player=player, session__team_id__in=groups.keys()).select_related("session").order_by("-session__starts_at"):
+            group = groups[row.session.team_id]
+            day = timezone.localdate(row.session.starts_at)
+            if group["start"] <= day <= group["end"]:
+                group["attendance"].append(dict(day=day, title=row.session.title, status=row.status))
         rows = scope(request, PlayerEvaluation.objects.filter(player=player)).filter(
             session__team_id__in=list(groups)).select_related("session").order_by("session__starts_at", "pk")
         for row in rows:

@@ -27,9 +27,12 @@ class ListCreateViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, viewsets
             if getattr(relation, "queryset", None) is not None:
                 relation.queryset = scope(self.request, relation.queryset)
         a = self.request.access
+        if isinstance(serializer, PlayerSerializer) and self.action == "list":
+            for name in ("guardian_name", "guardian_phone", "guardian_email"):
+                serializer.fields.pop(name, None)
         if isinstance(serializer, PlayerSerializer) and a and a.role != "manager" and "members" not in a.features:
             for name in ("guardian_email", "guardian_phone", "guardian_name", "birth_date", "insurance_until"):
-                serializer.fields.pop(name)
+                serializer.fields.pop(name, None)
         return obj
 
 
@@ -56,6 +59,11 @@ class TeamViewSet(ListCreateViewSet):
 class PlayerViewSet(ListCreateViewSet):
     queryset = Player.objects.order_by("id")
     serializer_class = PlayerSerializer
+
+    @action(detail=True, methods=["get", "post"])
+    def dossier(self, request, pk=None):
+        from .dossier import dossier
+        return dossier(request, self.get_object())
 
     @action(detail=True, methods=["post"])
     def contact(self, request, pk=None):
