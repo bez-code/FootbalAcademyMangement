@@ -21,6 +21,19 @@ class TrainingTests(TestCase):
         self.player = Player.objects.create(club=self.club, full_name="Player", birth_date="2014-01-01")
         Membership.objects.create(player=self.player, team=self.team, start_date=date(2026, 4, 1))
 
+    def test_venue_or_coach_conflict_across_teams(self):
+        from .scheduling import reserve
+        self.session.venue = "Court"
+        self.session.save()
+        team = Team.objects.create(branch=self.team.branch, season=self.team.season, name="B", age_group=13)
+        coach = Coach.objects.create(club=self.club, name="Other")
+        start = self.session.starts_at
+        with self.assertRaisesRegex(ValueError, "زمین"):
+            reserve(team, coach, "court", [start], 10)
+        with self.assertRaisesRegex(ValueError, "مربی"):
+            reserve(team, self.coach, "Other", [start], 10)
+        reserve(team, coach, "Other", [start], 10)
+
     def test_weekly_conflict_rolls_back_all_slots(self):
         from .serializers import TrainingSessionSerializer
         from rest_framework.exceptions import ValidationError

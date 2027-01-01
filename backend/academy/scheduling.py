@@ -5,6 +5,8 @@ from .models import Club, TrainingSession
 
 def reserve(team, coach, venue, starts, minutes, exclude=None):
     Club.objects.select_for_update().get(pk=team.branch.club_id)
+    if any(a + timedelta(minutes=minutes) > b for a, b in zip(starts, starts[1:])):
+        raise ValueError("مدت تمرین تا نوبت بعدی ادامه دارد. مدت جلسه را کوتاه کنید.")
     existing = TrainingSession.objects.filter(
         team__branch__club_id=team.branch.club_id,
         starts_at__lt=starts[-1] + timedelta(minutes=minutes)
