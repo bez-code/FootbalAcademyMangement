@@ -263,3 +263,5 @@ SCALE_SHOTS=/tmp/football-yar-shots .venv/bin/python scale_browser.py
 [راهنمای برنامه هفتگی، اعلام حضور، بیمه، پرونده مربی و آمار](docs/PRACTICE_OPERATIONS.md) · مهاجرت ۰۰۲۱
 
 [راهنمای زمان‌بندی، دسترسی مربی، پنل خانواده و تنظیم ایمیل و پیامک](docs/ROLE_WORKFLOWS.md)
+
+[پایلوت مدرسه، پروفایل و تنظیم کلید](docs/SCHOOL_PILOT.md)

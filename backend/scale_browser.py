@@ -16,5 +16,7 @@ if __name__ == "__main__":
             "NAME": ":memory:",
             "TEST": {"NAME": str(Path(folder) / "scale.sqlite3")},
         }}
+        from cryptography.fernet import Fernet
+        settings.PLAYER_KEY = Fernet.generate_key()
         django.setup()
         call_command("test", "academy.test_scale")

@@ -212,6 +212,9 @@ class Simulation(LiveServerTestCase if os.getenv("SCALE_BROWSER") else Transacti
                         starts_at=timezone.make_aware(datetime.combine(day,time(14+i))))
             reminders()
             User.objects.create_superuser("platform", password=password)
+            # Include 100 accounts in the first school's access panel.
+            extras = User.objects.bulk_create([User(username=f"member-{i:03d}", password="!") for i in range(97)])
+            ClubAccess.objects.bulk_create([ClubAccess(user=u, club=clubs[0][0], role="family") for u in extras])
             subprocess.run(["node","scripts/scale-browser.cjs"], cwd=frontend, check=True,
                 env={**os.environ,"SCALE_PASSWORD":password,"SCALE_URL":self.live_server_url})
             draft.refresh_from_db()

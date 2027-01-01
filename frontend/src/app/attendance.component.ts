@@ -1,3 +1,4 @@
+import {FyButton} from './button.component';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -8,7 +9,7 @@ type Roster = {session:number; coach_status:string; players:Entry[]};
 @Component({
   selector: 'app-attendance',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FyButton,FormsModule],
   templateUrl: './attendance.component.html',
   styleUrl: './attendance.component.css'
 })

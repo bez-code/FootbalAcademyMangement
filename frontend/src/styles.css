@@ -45,7 +45,7 @@ body app-portal>header{padding:7px 4%;background:white;color:#233052;border-bott
 body app-portal>header :is(select,button){padding:6px 12px;color:#455475;background-color:#f3f5fc;font-weight:500}
 body app-portal>details{background:#f1f3fc;color:#4151bb;font-size:12px;padding:4px 4%;cursor:pointer}
 app-portal .card{box-shadow:0 15px 50px #26396e0c;border:1px solid #e5e9f4}
-app-portal .card button:not(.row,.danger),body app-root button.primary,body app-family-preview button{background:#394dde;color:white}
+app-portal .card button:not(.row,.danger,[fy]),body app-root button.primary:not([fy]),body app-family-preview button{background:#394dde;color:white}
 .workspace{display:flex;align-items:center;gap:3vw;padding:0 4%;min-height:66px;background:white;border-bottom:1px solid #e4e9f5;position:relative;z-index:5}
 .workspace small{margin-inline-start:auto;color:#6b7692}
 .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:900;color:#202b51}
@@ -215,18 +215,15 @@ body :is(.workspace button.active,.daily button.chosen,.family-nav button.curren
 }
 body :is(.daily,.family-nav,.actions,app-drills .bar){gap:12px;flex-wrap:wrap}
 body button:focus-visible,body summary:focus-visible{outline:3px solid #1460ad;outline-offset:3px}
-body .records td>.text-button,body .member-tools details,body .member-tools summary{
+body .records td>.text-button{
  display:inline-block;vertical-align:middle;white-space:nowrap
 }
-body .records td>.text-button,body .member-tools details,.repeat button,app-portal .card button.row{margin:5px}
-body .member-tools summary,.repeat button{background:#edf2fa;color:#213855;border-radius:9px;cursor:pointer;padding:9px 12px}
-body .member-tools summary:after{content:' ⌄'}
-body .member-tools details[open]{display:block;white-space:normal}
-body .member-tools details[open] summary{font-weight:bold}
+body .records td>.text-button,.repeat button,app-portal .card button.row{margin:5px}
+.repeat button{background:#edf2fa;color:#213855;border-radius:9px;cursor:pointer;padding:9px 12px}
 body .records .text-button:is(.settle,.join-team){color:#00614f;background:#dbf6ed}
 body .records .text-button.amend{color:#854308;background:#fff1d4}
 body .records .text-button.undo{color:#a01d34;background:#ffeaef}
-body .records td>.text-button:hover,body .member-tools summary:hover{box-shadow:inset 0 0 0 2px currentColor}
+body .records td>.text-button:hover{box-shadow:inset 0 0 0 2px currentColor}
 body .repeat{grid-column:1/-1;min-width:0;border:1px solid #d3dfef;border-radius:12px}
 body .dossier .follow{display:grid;gap:10px}
 body .dossier h3{border-top:1px solid #dde5ee;padding-top:16px}
@@ -252,13 +249,11 @@ body .fixture .daily button.chosen{box-shadow:0 0 0 3px currentColor;outline:2px
  body .fixture>*{grid-column:1}
  body .fixture .daily{grid-column:2;grid-row:1/5;justify-content:center}
  body .fixture p{margin:0}
- body .member-tools{width:40%;white-space:normal}
 }
 .coach-totals{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
 .coach-totals span{flex:auto;background:#e9f6f4;color:#115750;padding:14px;border-radius:12px}
 .coach-totals b{display:block;font-size:22px}
 body .content .family-heading{display:none}
-body .contact-link{background:none;border:none;color:#254aa3;min-height:32px;text-decoration:underline;text-underline-offset:4px}
 @media(max-width:700px){
  body .workspace.family-bar{flex-direction:row;align-items:center;justify-content:space-between;min-height:48px}
  body app-inbox header button:last-child{display:none}
@@ -272,3 +267,16 @@ body .contact-link{background:none;border:none;color:#254aa3;min-height:32px;tex
  body .cards article.fixture{padding:12px}
  body .cards article.fixture p{margin:5px 0}
 }
+body .button-group,body .dialog .actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+body .dialog button+button:not([fy]){margin-inline-start:8px}
+body .dialog.player-file{width:min(900px,100%);padding:26px}
+.player-file .file-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
+.player-file .field{min-width:0;margin:0}
+.player-file .address{grid-column:1/-1}
+.player-file details{margin:16px 0;padding:14px;background:#f2f6fb;border-radius:10px}
+.player-file summary{cursor:pointer}
+.player-file small{display:block;margin-top:10px}
+body .records .policy{background:#e6f6ec;color:#12563b;padding:9px 12px;border-radius:10px;border:1px solid transparent}
+body .records .alert-policy{color:#992338;background:#ffeaee;border-color:#f5bcc8;font-weight:bold}
+body .records .soon{background:#fff0d2;color:#79440b}
+body .records td:has(>.button-group){max-width:none}

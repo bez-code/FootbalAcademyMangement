@@ -73,12 +73,13 @@ const assert=require('node:assert/strict');
             await button('انصراف').click();
           }
           if(user==='manager0' && labels[i]==='بازیکنان'){
-            await button('تماس ولی').first().click();
-            await page.locator('.dialog input').first().fill('parent@example.invalid');
-            const contact=page.waitForResponse(r=>r.url().endsWith('/contact/'));
-            await button('ذخیره تماس').click();
+            await button('پروفایل').first().click();
+            await page.locator('.player-file .address input').fill('Example Avenue');
+            await check('player-file');
+            const contact=page.waitForResponse(r=>r.url().endsWith('/dossier/') && r.request().method()==='POST');
+            await button('ذخیره پروفایل').click();
             assert.equal((await contact).status(),200);
-            await button('ثبت بیمه').first().click();
+            await page.locator('.policy').first().click();
             await check('insurance');
             await button('انصراف').click();
           }
@@ -273,9 +274,13 @@ const assert=require('node:assert/strict');
         if(user==='manager0'){
           await page.locator('.user-menu summary').click();
           await button('کاربران و دسترسی‌ها').click();
+          await page.locator('.account-list button').nth(99).waitFor({state:'attached'});
           await check('accounts');
+          await page.getByPlaceholder('جست‌وجوی کاربر').fill('coach0');
           await page.locator('button.row').filter({hasText:'coach0'}).first().click();
           assert.equal(await page.locator('[name=new]').count(),0);
+          await check('access-coach');
+          if(width===1440)assert(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
           const saved=page.waitForResponse(r=>r.url().endsWith('/accounts/')&&r.request().method()==='POST');
           await button('ذخیره دسترسی').click();
           assert.equal((await saved).status(),200);
@@ -290,9 +295,9 @@ const assert=require('node:assert/strict');
       await page.locator('[name=user]').fill('platform');
       await page.locator('[name=password]').fill(process.env.SCALE_PASSWORD);
       await button('ورود').click();
-      await page.locator('app-portal header select').waitFor();
+      await page.locator('.schools').waitFor();
       await check('platform');
-      await page.locator('app-portal header select').selectOption({index:2});
+      await page.locator('.schools button').nth(1).click();
       await page.locator('.academy').filter({hasText:'آکادمی نمونه 1'}).waitFor();
       await check('switch-club');
       if(!await button('خروج').isVisible())await page.locator('.user-menu summary').click();

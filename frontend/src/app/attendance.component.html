@@ -1,6 +1,6 @@
 <div class="overlay" (click)="closed.emit()">
   <section class="dialog" role="dialog" aria-modal="true" aria-label="حضور و غیاب جلسه" (click)="$event.stopPropagation()">
-    <header><div><h2>حضور و غیاب</h2><p>{{title}}</p></div><button class="close" (click)="closed.emit()">بستن</button></header>
+    <header><div><h2>حضور و غیاب</h2><p>{{title}}</p></div><button fy="secondary" (click)="closed.emit()">بستن</button></header>
     @if (loading) { <p>در حال دریافت فهرست…</p> }
     @if (loaded) {
       <label class="row"><b>وضعیت مربی</b>
@@ -11,7 +11,7 @@
       <div class="roster-head"><h3>پاسخ خانواده‌ها</h3>
         <p>می‌آیند {{count(true)}} · موجه {{count(false)}} · بی‌پاسخ {{count()}}</p>
         <small>غیبت اعلام‌شده با «همه حاضر» تغییر نمی‌کند. وضعیت نهایی را هنگام تمرین ذخیره کنید.</small>
-        <button class="close" type="button" (click)="markAllPresent()">همه حاضر</button></div>
+        <button fy="secondary" type="button" (click)="markAllPresent()">همه حاضر</button></div>
       @for (player of roster; track player.player) {
         <label class="row"><span>{{player.name}} · {{player.attending===false?"اعلام غیبت":player.attending?"اعلام حضور":"بدون پاسخ"}}</span>
           <select [(ngModel)]="player.status">
@@ -22,6 +22,6 @@
       } @empty { <p>بازیکنی با عضویت معتبر در این تاریخ پیدا نشد.</p> }
     }
     @if (error) { <p class="error">{{error}}</p> }
-    <footer><button class="save" [disabled]="!loaded || saving" (click)="save()">{{saving ? 'در حال ثبت…' : 'ذخیره حضور'}}</button></footer>
+    <footer><button fy="primary" [disabled]="!loaded || saving" (click)="save()">{{saving ? 'در حال ثبت…' : 'ذخیره حضور'}}</button></footer>
   </section>
 </div>

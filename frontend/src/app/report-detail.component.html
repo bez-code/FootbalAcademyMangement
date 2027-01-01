@@ -2,7 +2,7 @@
   <section class="dialog" role="dialog" aria-modal="true" aria-label="گزارش پیشرفت" (click)="$event.stopPropagation()">
     <header><div><small role="status">{{backup?.status}}</small><h2>گزارش پیشرفت {{report.player_name}} · {{report.team_name}}</h2>
       <p>{{date(report.period_start)}} تا {{date(report.period_end)}}</p></div>
-      <button class="secondary" (click)="closed.emit()">بستن</button>
+      <button fy="secondary" (click)="closed.emit()">بستن</button>
     </header>
     <div class="tabs">
       @for(t of ['برنامه رشد','رکوردهای فردی','ارزیابی و حضور']; track t){
@@ -15,7 +15,7 @@
           <b>تصویر این دوره · {{number(report.metrics.evaluation_count)}} ارزیابی</b>
           <div>@for(a of scoreLabels;track a.key){<span>{{a.label}} {{number(report.metrics.scores[a.key])}}<progress max="5" [value]="report.metrics.scores[a.key]||0"></progress></span>}</div>
           @if(editable && focus && (!plan['goal']||!plan['criterion']||!nextSteps)){
-            <button type="button" class="secondary" (click)="suggest(focus.key)">تکمیل خانه‌های خالی با نمونه تمرین {{focus.label}}</button>
+            <button type="button" fy="secondary" (click)="suggest(focus.key)">تکمیل خانه‌های خالی با نمونه تمرین {{focus.label}}</button>
             <small>براساس کمترین میانگین دوره · پیش از انتشار بازبینی کنید</small>
           }
         }@else{برای این دوره هنوز ارزیابی عددی نداریم.}
@@ -66,12 +66,12 @@
         <div><span>{{s.label}}</span><strong>{{number((report.metrics.attendance || {})[s.key])}}</strong></div>
       }
     </div>
-      @if(editable){<button class="secondary" [disabled]="busy || dirty" (click)="refreshMetrics()">به‌روزرسانی آمار</button>}
+      @if(editable){<button fy="secondary" [disabled]="busy || dirty" (click)="refreshMetrics()">به‌روزرسانی آمار</button>}
     }
     @if(editable){
       <footer>
-        <button class="primary" [disabled]="busy || !dirty" (click)="save()">ذخیره پیش‌نویس</button>
-        <button class="secondary" [disabled]="busy || dirty || !strengths.trim() || !nextSteps.trim()" (click)="publish()">انتشار برای خانواده</button>
+        <button fy="primary" [disabled]="busy || !dirty" (click)="save()">ذخیره پیش‌نویس</button>
+        <button fy="secondary" [disabled]="busy || dirty || !strengths.trim() || !nextSteps.trim()" (click)="publish()">انتشار برای خانواده</button>
       </footer>
     }
     @if (error) { <p class="error">{{error}}</p> }

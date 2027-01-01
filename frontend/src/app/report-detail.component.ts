@@ -1,3 +1,4 @@
+import {FyButton} from './button.component';
 import {PrivateDraft} from './private-draft';
 import {PersianDateComponent} from './persian-date.component';
 import { Skill, standard } from './player-profile.component';
@@ -14,7 +15,7 @@ export interface Report {
 @Component({host:{'(input)':'backup?.queue()', '(click)':'backup?.queue()', '(change)':'backup?.queue()'},
   selector:'app-report-detail',
   standalone:true,
-  imports:[PersianDateComponent,FormsModule],
+  imports:[FyButton,PersianDateComponent,FormsModule],
   templateUrl:'./report-detail.component.html',
   styleUrl:'./report-detail.component.css'
 })

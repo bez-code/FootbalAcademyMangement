@@ -1,3 +1,4 @@
+import {FyButton} from './button.component';
 import { Component, EventEmitter, Input, Output, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -12,16 +13,19 @@ export const standard:Skill[]=[
 ];
 interface Sample {day:string; values:number[]}
 interface Series {
-  team:string; season:string; samples:Sample[];
+  attendance?:{title:string;day:string;status:string}[]; team:string; season:string; samples:Sample[];
   records:{day:string;values:Record<string,number>}[];
 }
 interface Profile {name:string;groups:Series[];tests:Skill[]}
 
 @Component({
-  selector:'app-player-profile',standalone:true,imports:[FormsModule],
+  selector:'app-player-profile',standalone:true,imports:[FyButton,FormsModule],
   templateUrl:'./player-profile.component.html',styleUrl:'./player-profile.component.css'
 })
 export class PlayerProfileComponent implements OnInit {
+  @Input() observations:Record<string,any>[]=[];
+  @Output() assess=new EventEmitter<number>();
+  states:Record<string,string>={present:'حاضر',late:'تأخیر',excused:'غیبت موجه',absent:'غایب'};
   @Input() player=0;
   @Input() family=false;
   @Output() closed=new EventEmitter<void>();

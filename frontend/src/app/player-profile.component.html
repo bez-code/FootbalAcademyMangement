@@ -7,7 +7,8 @@
         @for(g of profile!.groups;track $index){<option [ngValue]="$index">{{g.team}} · {{g.season}}</option>}
       </select>
     }
-    <button class="close" (click)="closed.emit()">بستن</button>
+    @if(player&&!family){<button fy="primary" (click)="assess.emit(player)">ارزیابی جدید</button>}
+    <button fy="secondary" class="close" (click)="closed.emit()">بستن</button>
   </header>
   @if(error){<p role="alert">{{error}}</p>}
   @if(!player){
@@ -23,7 +24,15 @@
     <p>پس از ثبت، مربی در بخش رکوردهای فردی گزارش رشد به آزمون دسترسی دارد. تعریف آزمون برای حفظ سوابق ثابت می‌ماند.</p>
     @for(t of tests;track t.key){<div class="result"><b>{{t.label}}</b><span>{{t.minimum}} تا {{t.maximum}} {{t.unit}}</span><span>{{t.lower?'کمتر':'بیشتر'}} بهتر است</span></div>}
   }
+  @if(!family && observations.length){
+    <details><summary>بازخورد تمرین‌ها · همه تیم‌ها · {{num(observations.length)}}</summary>
+    @for(e of observations;track e['id']){<p>{{e['session_title']}} · {{num((e['technical']+e['physical']+e['teamwork']+e['tactical'])/4)}} از ۵ · {{e['feedback']}}</p>}
+    </details>
+  }
   @if(group;as g){
+    @if(!family && g.attendance){<details><summary>حضور و غیاب · {{num(g.attendance.length)}} جلسه ثبت‌شده</summary>
+    @for(a of g.attendance;track $index){<p>{{date(a.day)}} · {{a.title}} · {{states[a.status]}}</p>}
+    </details>}
     <p>{{family || g.team==='کل باشگاه'?'میانگین هر گزارش منتشرشده':'ارزیابی هر جلسه تمرین'}} · {{num(g.samples.length)}} مشاهده از ۵ امتیاز</p>
     @if(g.samples.length){
       <div class="charts">

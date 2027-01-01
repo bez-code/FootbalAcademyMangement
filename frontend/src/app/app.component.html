@@ -15,24 +15,42 @@
 @if(member;as m){
  <div class="overlay"><section class="dialog" role="dialog"><h2>{{m['player_name']}} · {{m['team_name']}}</h2>
  <label>آخرین روز عضویت<fa-date [min]="nowDay()" [(ngModel)]="endDate"/></label><p>{{detailError}}</p>
- <button class="primary" [disabled]="!endDate||saving" (click)="saveEnd(m)">ذخیره پایان عضویت</button>
- <button class="text-button" [disabled]="saving" (click)="member=undefined">انصراف</button></section></div>
+ <div class="button-group"><button fy="primary" class="primary" [disabled]="!endDate||saving" (click)="saveEnd(m)">ذخیره پایان عضویت</button>
+ <button fy="secondary" [disabled]="saving" (click)="member=undefined">انصراف</button></div></section></div>
 }
 @if(insured;as p){
  <div class="overlay"><section class="dialog" role="dialog"><h2>بیمه ورزشی · {{p['full_name']}}</h2>
  <label>تاریخ انقضا<fa-date [(ngModel)]="until"/></label><p>{{detailError}}</p>
- <button class="primary" [disabled]="!until||saving" (click)="renew(p)">ثبت تاریخ</button>
- <button class="text-button" [disabled]="saving" (click)="insured=undefined">انصراف</button></section></div>
+ <div class="button-group"><button fy="primary" class="primary" [disabled]="!until||saving" (click)="renew(p)">ثبت تاریخ</button>
+ <button fy="secondary" [disabled]="saving" (click)="insured=undefined">انصراف</button></div></section></div>
 }
-@if(contact;as person){
- <div class="overlay"><section class="dialog" role="dialog" aria-label="راه ارتباطی ولی">
- <h2>ولی {{person['full_name']}}</h2>
- <label class="field">ایمیل<input dir="ltr" [(ngModel)]="person['guardian_email']"></label>
- <label class="field">تلفن همراه<input dir="ltr" [(ngModel)]="person['guardian_phone']"></label>
+@if(fileRow;as row){
+ <div class="overlay"><section class="dialog player-file" role="dialog" aria-modal="true" aria-label="پروفایل بازیکن">
+ <h2>{{row['full_name']}}</h2>
+ @if(contact;as person){
+ <p>اطلاعات خصوصی · فقط مدیر و مسئول اعضا</p>
+ <div class="file-grid">
+ @for(f of personalFields;track f[0]){
+ <label class="field" [class.address]="f[0]==='address'">{{f[1]}}
+ @if(f[2]==='date'){<fa-date [(ngModel)]="person[f[0]]"/>}
+ @else if(f[2]==='number'){<input type="number" [(ngModel)]="person[f[0]]">}
+ @else{<input [type]="f[2]" [dir]="f[2]==='text'?'rtl':'ltr'" autocomplete="off"
+ [disabled]="f[0]==='national_id' && person['erase_id']" [placeholder]="f[0]==='national_id'&&person['suffix']?'••••••'+person['suffix']:''" [(ngModel)]="person[f[0]]">}
+ @if(f[0]==='national_id'&&person['suffix']){<span><input type="checkbox" [(ngModel)]="person['erase_id']"> حذف کد ثبت‌شده</span>}</label>
+ }
+ </div>
+ <small>کد ملی و نشانی را فقط در صورت نیاز مدرسه و با اطلاع ولی ثبت کنید. خالی گذاشتن کد، مقدار قبلی را حفظ می‌کند.</small>
+ <details><summary>عضویت تیم · {{number(playerTeams(row).length)}}</summary>@for(m of playerTeams(row);track m['id']){
+                      <p>{{m['team_name']}} · {{date(m['start_date'])}} تا {{m['end_date']?date(m['end_date']):'ادامه دارد'}}</p>
+                      @if(!m['end_date']||m['end_date']>=nowDay()){<button fy="secondary" (click)="fileRow=contact=undefined;member=m;endDate=m['end_date']||nowDay();detailError=''">پایان عضویت</button>}
+                    }
+                    <button fy="secondary" (click)="fileRow=contact=undefined;open('memberships');form['player']=row['id']">＋ عضویت جدید</button></details>
+ }@else if(!detailError){<p>در حال دریافت پرونده…</p>}
  @if(detailError){<p role="alert">{{detailError}}</p>}
- <div class="actions"><button class="primary" [disabled]="saving" (click)="saveContact(person)">ذخیره تماس</button>
- <button class="secondary" [disabled]="saving" (click)="contact=undefined">انصراف</button></div>
- </section></div>
+ <div class="button-group">
+ @if(contact){<button fy="primary" [disabled]="saving" (click)="saveContact(row,contact)">ذخیره پروفایل</button>}
+ <button fy="secondary" [disabled]="saving" (click)="fileRow=contact=undefined">انصراف</button>
+ </div></section></div>
 }
 @if(coach;as c){
  <div class="overlay"><section class="dialog wide-form dossier" role="dialog"><button class="text-button" (click)="coach=undefined">بستن</button><h2>{{c['name']}}</h2>
@@ -55,7 +73,7 @@
  <p>{{detailError}}</p>
  <h3>حقوق پرداختی · {{number(paidSalary)}} تومان</h3>
  @for(e of salaries;track e['id']){<p>{{date(e['paid_on'])}} · {{number(e['amount'])}} تومان · {{e['reference']}}</p>}
- <button class="primary" (click)="salary(c)">ثبت پرداخت حقوق</button></section></div>
+ <button fy="primary" class="primary" (click)="salary(c)">ثبت پرداخت حقوق</button></section></div>
 }
   <div class="workspace" [class.family-bar]="access?.role==='family'" (keydown.escape)="menu=''">
     <strong class="logo"><svg><use href="#i-ball"/></svg>فوتبالیار</strong>
@@ -89,7 +107,7 @@
           <small class="academy">{{clubName}}</small>
         </div>
         @if (page!=='statistics' && canWrite(currentResource) && page !== 'family' && page !== 'drills' && page !== 'feed' && page !== 'notifications') {
-        <button class="primary" (click)="open(page === 'dashboard' ? 'players' : currentResource)">
+        <button fy="primary" class="primary" (click)="open(page === 'dashboard' ? 'players' : currentResource)">
           <svg><use href="#i-plus"/></svg>{{page === 'dashboard' ? 'ثبت بازیکن' : 'ثبت ' + labels[currentResource]}}
         </button>
         }
@@ -314,7 +332,10 @@
           </tr></thead><tbody>
             @for (row of tableRows; track row['id']) {
               <tr>@for (col of columns[currentResource]; track col.key) { <td [attr.data-label]="col.label">@if(col.key==='action'){<div class="next-action">{{display(currentResource,row,col.key)}}</div>}
-                @else if(col.key==='full_name' && canWrite('players')){<b>{{row['full_name']}}</b><br><button class="contact-link" (click)="editContact(row)">تماس ولی</button>}
+                @else if(col.key==='insurance_until' && canWrite('players')){
+ <button class="policy" [class.alert-policy]="['منقضی','ثبت نشده'].includes(cover(row))" [class.soon]="cover(row)==='تا ۳۰ روز'"
+ (click)="insured=row;until=row['insurance_until']||'';detailError=''">
+ {{cover(row)==='معتبر'?'✓':'⚠'}} {{cover(row)}} · {{row['insurance_until']?date(row['insurance_until']):'ثبت بیمه'}}</button>}
                 @else if(col.key==='goal'){<b>{{display(currentResource,row,col.key)}}</b>}
                 @else{ {{display(currentResource, row, col.key)}} }</td> }
                 @if(page==='payments'){
@@ -354,22 +375,11 @@
                   @if(canWrite('memberships')){<button class="text-button join-team" (click)="open('memberships');form['team']=row['id']">＋ عضو</button>}
                 </td>}
                 @if(page==='coaches'&&access?.role==='manager'){<td><button class="text-button" (click)="showCoach(row)">پرونده و حقوق</button></td>}
-                @if(page==='players'){<td class="member-tools">
-                  @if(canWrite('players')){<button class="text-button amend" (click)="insured=row;until=row['insurance_until']||'';detailError=''">ثبت بیمه</button>}
-                  @if(canWrite('evaluations')){
-                    <details><summary>ارزیابی‌ها · {{number(reviews(row).length)}}</summary>
-                    <button class="text-button" (click)="open('evaluations');form['player']=row['id']">ارزیابی جدید</button>
-                    @for(e of reviews(row);track e['id']){<p>{{e['session_title']}} · {{number((e['technical']+e['physical']+e['teamwork']+e['tactical'])/4)}} از ۵ · {{e['feedback']}}</p>}
-                    </details>
-                  }
-                  @if(canWrite('progress-reports')){<button class="text-button" (click)="profileId=row['id']">پروفایل</button>}
-                  @if(canWrite('memberships')){<details><summary>عضویت تیم</summary>
-                    @for(m of playerTeams(row);track m['id']){
-                      <p>{{m['team_name']}} · {{date(m['start_date'])}} تا {{m['end_date']?date(m['end_date']):'ادامه دارد'}}</p>
-                      @if(!m['end_date']||m['end_date']>=nowDay()){<button class="text-button" (click)="member=m;endDate=m['end_date']||nowDay();detailError=''">پایان عضویت</button>}
-                    }
-                    <button class="text-button" (click)="open('memberships');form['player']=row['id']">＋ عضویت جدید</button></details>}
-                  @if(canWrite('invoices')){<button class="text-button settle" (click)="playerLedger(row)">شهریه</button>}
+                @if(page==='players'){<td><div class="button-group">
+ @if(canWrite('players')){<button fy="secondary" (click)="editContact(row)">پروفایل</button>}
+ @if(canWrite('progress-reports')){<button fy="primary" (click)="profileId=row['id']">گزارش فنی</button>}
+ @if(canWrite('invoices')){<button fy="money" (click)="playerLedger(row)">شهریه</button>}
+ </div>
                 </td>}
                 @if (page === 'progress-reports') { <td><button class="text-button" (click)="profileId=row['player']">پروفایل</button> <button class="text-button" (click)="openReport(row)">مشاهده گزارش</button></td> }
               </tr>
@@ -394,8 +404,8 @@
       <p>{{display('payments',r,'state')}}</p>
       @if(r['reversed_at']){<p>این رسید باطل شده است.</p>}
       <div class="actions">
-        <button class="primary" (click)="printReceipt()">چاپ رسید</button>
-        <button class="secondary" (click)="receipt=null">بستن</button>
+        <button fy="primary" class="primary" (click)="printReceipt()">چاپ رسید</button>
+        <button fy="secondary" class="secondary" (click)="receipt=null">بستن</button>
       </div>
     </section>
   </div>
@@ -413,8 +423,8 @@
       <label class="field">دلیل تغییر<input name="reason" required maxlength="250" [(ngModel)]="reason"></label>
       @if(adjustError){<p role="alert">{{adjustError}}</p>}
       <div class="actions">
-        <button type="submit" class="primary" [disabled]="!reason.trim() || saving">{{correction?'ثبت رسید جایگزین':'تأیید برگشت'}}</button>
-        <button type="button" class="secondary" (click)="adjustment=null" [disabled]="saving">انصراف</button>
+        <button type="submit" fy="primary" class="primary" [disabled]="!reason.trim() || saving">{{correction?'ثبت رسید جایگزین':'تأیید برگشت'}}</button>
+        <button type="button" fy="secondary" class="secondary" (click)="adjustment=null" [disabled]="saving">انصراف</button>
       </div>
     </form>
   </section></div>
@@ -430,8 +440,8 @@
         <p>با تغییر زمان، خانواده‌های مرتبط اعلان داخلی دریافت می‌کنند.</p>
         @if(moveError){<p role="alert">{{moveError}}</p>}
         <div class="actions">
-          <button type="submit" class="primary" [disabled]="saving || !newStart">ثبت زمان</button>
-          <button type="button" class="secondary" [disabled]="saving" (click)="moving=null">انصراف</button>
+          <button type="submit" fy="primary" class="primary" [disabled]="saving || !newStart">ثبت زمان</button>
+          <button type="button" fy="secondary" class="secondary" [disabled]="saving" (click)="moving=null">انصراف</button>
         </div>
       </form>
     </section>
@@ -486,9 +496,9 @@
         }
         @if (formError) { <div class="error">{{formError}}</div> }
         <div class="actions">
-          @if(modal==='invoices' && canWrite('payments')){<button type="button" class="primary" [disabled]="saving" (click)="save(true)">ثبت و ادامه به پرداخت</button>}
-          <button type="submit" [class.secondary]="modal==='invoices'" [class.primary]="modal!=='invoices'" [disabled]="saving">{{saving ? 'در حال ثبت…' : modal==='invoices'?'فقط ثبت':modal==='payments'?'تأیید پرداخت':'ثبت اطلاعات'}}</button>
-          <button type="button" class="secondary" (click)="modal = null">انصراف</button></div>
+          @if(modal==='invoices' && canWrite('payments')){<button type="button" fy="primary" class="primary" [disabled]="saving" (click)="save(true)">ثبت و ادامه به پرداخت</button>}
+          <button type="submit" [attr.fy]="modal==='invoices'?'secondary':'primary'" fy [class.secondary]="modal==='invoices'" [class.primary]="modal!=='invoices'" [disabled]="saving">{{saving ? 'در حال ثبت…' : modal==='invoices'?'فقط ثبت':modal==='payments'?'تأیید پرداخت':'ثبت اطلاعات'}}</button>
+          <button type="button" fy="secondary" class="secondary" (click)="modal = null">انصراف</button></div>
       </form>
     </section>
   </div>
@@ -504,4 +514,4 @@
     (changed)="selectedReport = null; notice = 'گزارش به‌روز شد.'; load()" />
 }
 
-@if(profileId!==null){<app-player-profile [player]="profileId" (closed)="profileId=null"/>}
+@if(profileId!==null){@defer (on immediate){<app-player-profile [player]="profileId" [observations]="reviews({id:profileId})" (assess)="profileId=null;open('evaluations');form['player']=$event" (closed)="profileId=null"/>}}

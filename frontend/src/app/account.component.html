@@ -29,29 +29,27 @@
   </form>
  } @else {
   <header><b>{{p.username}} · {{club ? roles[club.role] : 'انتخاب باشگاه'}}</b>
-    <select aria-label="باشگاه فعال" [ngModel]="club?.id || 0" (ngModelChange)="select($event)">
-      <option [ngValue]="0">انتخاب باشگاه</option>
-      @for(c of p.clubs;track c.id){<option [ngValue]="c.id">{{c.name}}</option>}
-    </select>
+    @if(club){<span>{{club.name}}</span>}
     <details class="user-menu" #actions (keydown.escape)="actions.open=false"><summary>حساب کاربری ⌄</summary><div (click)="actions.open=false">
     @if(club?.role==='manager'){<button (click)="manage()">{{managing?'بازگشت به باشگاه':'کاربران و دسترسی‌ها'}}</button>}
+    @if(p.clubs.length>1 && club){<button (click)="select('')">تغییر مدرسه</button>}
     @if(p.can_link){<button (click)="switchMode()">اتصال شماره همراه</button>}
     <button (click)="session(true)">خروج</button></div></details>
   </header>
-  @if(p.platform){
-    <details><summary>ایجاد باشگاه مستقل</summary><form (ngSubmit)="createClub()">
-      <input name="name" placeholder="نام باشگاه" [(ngModel)]="newClub"><button [disabled]="busy || !newClub.trim()">ایجاد</button>
-    </form></details>
-  }
-  @if(!club){<section class="card">{{p.clubs.length?'باشگاه را از بالای صفحه انتخاب کنید.':'برای دریافت دسترسی، نام کاربری بالای صفحه را به مدیر باشگاه بدهید.'}}</section>}
+  @if(!club){<section class="card schools">
+    @for(c of p.clubs;track c.id){<button class="row" (click)="select(c.id.toString())">{{c.name}}</button>}
+    @empty{برای دریافت دسترسی، نام کاربری خود را به مدیر مدرسه بدهید. اگر دوره آزمایشی پایان یافته است با پشتیبانی تماس بگیرید.}
+  </section>}
   @else if(managing){
-    <section class="card">
-      <button class="row" (click)="manage()">→ بازگشت به باشگاه</button><h2>کاربران {{club.name}}</h2>
+    <section class="card access-panel">
+      <aside><button class="row" (click)="manage()">→ بازگشت به باشگاه</button><h2>کاربران {{club.name}}</h2>
       @if(savedName){<p role="status">تغییر دسترسی <bdi>{{savedName}}</bdi> ثبت شد.</p>}
-      @for(a of accounts;track a.username){
+      <input type="search" placeholder="جست‌وجوی کاربر" aria-label="جست‌وجوی کاربر" [(ngModel)]="query">
+      <div class="account-list">@for(a of matching;track a.username){
         <button class="row" [attr.aria-pressed]="form.username===a.username" (click)="edit(a)">{{a.username}} · {{roles[a.role]}}</button>
       }
-      <form (ngSubmit)="save()">
+      </div><button type="button" class="row" (click)="edit()">＋ حساب جدید</button></aside>
+      <form (ngSubmit)="save()"><section>
         <h3>افزودن یا تغییر دسترسی</h3>
         <label>نام کاربری انگلیسی، حداقل ۳ حرف<input dir="ltr" name="username" [(ngModel)]="form.username"></label>
         @if(!existing){<label>رمز فقط برای حساب جدید، حداقل ۱۲ کاراکتر<input dir="ltr" type="password" name="new" autocomplete="new-password" [(ngModel)]="password"></label>
@@ -60,6 +58,8 @@
           <option value="manager">مدیر با دسترسی کامل به این باشگاه</option>
           <option value="staff">کارمند با دسترسی انتخابی</option><option value="family">خانواده یا بازیکن</option>
         </select></label>
+        </section><section><h3>دامنه دسترسی</h3>
+        @if(form.role==='manager'){<p>دسترسی کامل به همه شعب این مدرسه</p>}
         @if(form.role==='staff'){
           <fieldset><legend>بخش‌های مجاز</legend>
           @for(o of options;track o.id){
@@ -68,7 +68,7 @@
           }</fieldset>
         }
         @if(form.role==='staff' && form.features.includes('training')){
-          <fieldset>
+          <fieldset class="teams">
             <legend>تیم‌های تحت مسئولیت مربی</legend>
             <p>حداقل یک تیم انتخاب کنید. فید و اطلاع‌رسانی هم به همین تیم‌ها محدود می‌شوند. مجوز مالی و مدیریت اعضا را هم‌زمان انتخاب نکنید.</p>
             @for(t of teams;track t.id){
@@ -85,15 +85,16 @@
             @for(child of players;track child.id){<option [ngValue]="child.id">{{child.full_name}} · {{child.id}}</option>}
           </select></label>
         }
-        <button [disabled]="busy || !form.username">ذخیره دسترسی</button>
-        @if(error){<p role="alert">{{error}}</p>}<button type="button" class="row" (click)="edit()">فرم جدید</button><button type="button" class="row" (click)="manage()">انصراف</button>
+        </section><footer class="button-group">
+        <button fy="primary" [disabled]="busy || !form.username || form.username===p.username">ذخیره دسترسی</button>
+        @if(error){<p role="alert">{{error}}</p>}<button type="button" fy="secondary" (click)="manage()">انصراف</button>
         @for(a of accounts;track a.username){
           @if(a.username===form.username && a.username!==p.username){
-            <button type="button" class="danger" [disabled]="busy" (click)="save(true)">قطع دسترسی باشگاه</button>
+            <button type="button" fy="danger" [disabled]="busy" (click)="save(true)">قطع دسترسی باشگاه</button>
           }
         }
-      </form>
+      </footer></form>
     </section>
-  } @else {<app-root [access]="club" (manageAccess)="manage()"/>}
+  } @else {@defer (on immediate){<app-root [access]="club" (manageAccess)="manage()"/>} @placeholder {<p role="status">در حال بارگذاری مدرسه…</p>}}
  }
 }

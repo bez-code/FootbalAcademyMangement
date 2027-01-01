@@ -1,3 +1,4 @@
+import {FyButton} from './button.component';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -7,7 +8,7 @@ type Club = {id:number,name:string,role:string,read:string[],write:string[]};
 type Profile = {can_link:boolean,username:string,platform:boolean,clubs:Club[]};
 type Account = {username:string,role:string,features:string[],teams:number[],children:number[]};
 @Component({
-  selector:'app-portal', standalone:true, imports:[FormsModule,AppComponent],
+  selector:'app-portal', standalone:true, imports:[FyButton,FormsModule,AppComponent],
   templateUrl:'./account.component.html', styleUrl:'./account.component.css'
 })
 export class AccountComponent {
@@ -27,7 +28,7 @@ export class AccountComponent {
   roles:Record<string,string>={manager:'مدیر باشگاه',staff:'کارمند',family:'خانواده یا بازیکن'};
   options = [{id:'members',name:'مدیریت اعضا'},{id:'training',name:'مربی تیم · تمرین و گزارش'},
     {id:'finance',name:'امور مالی'},{id:'feed',name:'فید آموزشی'},{id:'notify',name:'اطلاع‌رسانی'}];
-  loginName=''; password=''; newClub=''; error=''; managing=false; busy=false;
+  loginName=''; password=''; query=''; error=''; managing=false; busy=false;
   form:Account={username:'',role:'staff',features:[],teams:[],children:[]};
   constructor(private http:HttpClient) {
     http.get<Profile>('/api/session/').subscribe({next:p=>{
@@ -77,10 +78,7 @@ export class AccountComponent {
     this.http.post('/api/session/',logout?{logout:true}:{username:this.loginName,password:this.password})
       .subscribe({next:()=>this.select(''),error:this.fail});
   }
-  createClub() {
-    this.busy=true;
-    this.http.post<Club>('/api/clubs/',{name:this.newClub}).subscribe({next:c=>this.select(String(c.id)),error:this.fail});
-  }
+  get matching(){return this.accounts.filter(a=>a.username.toLowerCase().includes(this.query.trim().toLowerCase()))}
   edit(a?:Account) {
     this.savedName='';this.error=''; this.password='';
     this.form=a?structuredClone(a):{username:'',role:'staff',features:[],teams:[],children:[]};

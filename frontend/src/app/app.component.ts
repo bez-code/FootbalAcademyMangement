@@ -1,3 +1,4 @@
+import {FyButton} from './button.component';
 import {PersianDateComponent} from './persian-date.component';
 import {DrillsComponent} from './drills.component';
 import { PlayerProfileComponent, Skill } from './player-profile.component';
@@ -22,7 +23,7 @@ type Field = { key: string; label: string; type: 'text' | 'date' | 'datetime-loc
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports:[PersianDateComponent,DrillsComponent,PlayerProfileComponent,CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
+  imports:[FyButton,PersianDateComponent,DrillsComponent,PlayerProfileComponent,CommonModule, FormsModule, AttendanceComponent, ReportDetailComponent, FamilyPreviewComponent, FeedComponent, NotificationsComponent, InboxComponent, BillingComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
@@ -195,20 +196,38 @@ export class AppComponent implements OnInit {
   }
   roundShare(n:number,total:number){return Math.round(100*n/total)}
   contact?:Row;
-  saveContact(row:Row){
-    this.saving=true;this.detailError='';
-    this.http.post<Row>(this.api+'players/'+row['id']+'/contact/',{
-      guardian_email:row['guardian_email']||'',guardian_phone:row['guardian_phone']||''
-    }).subscribe({next:updated=>{
-      const player=this.data.players.find(p=>p['id']===row['id']);
-      if(player)Object.assign(player,updated);
-      this.contact=undefined;this.saving=false;this.notice='راه ارتباطی ولی ذخیره شد.';
-    },error:e=>{
-      this.saving=false;this.detailError=e.error?.guardian_email?'ایمیل ولی را به شکل name@example.com وارد کنید.':
-        e.error?.guardian_phone?'شماره تلفن را با حداکثر ۱۵ نویسه وارد کنید.':'شماره و ایمیل ذخیره نشد. دوباره تلاش کنید.';
-    }});
+  fileRow?:Row;
+  personalFields=[
+    ['full_name','نام و نام خانوادگی','text'],['birth_date','تاریخ تولد','date'],['national_id','کد ملی · اختیاری','tel'],
+    ['guardian_name','نام ولی','text'],['guardian_phone','همراه ولی','tel'],['second_phone','تماس دوم خانواده','tel'],
+    ['guardian_email','ایمیل ولی','email'],['height','قد (سانتی‌متر)','number'],['weight','وزن (کیلوگرم)','number'],['address','نشانی · اختیاری','text']
+  ];
+  editContact(row:Row){
+    this.fileRow=row;this.contact=undefined;this.detailError='';
+    this.http.get<Row>(this.api+'players/'+row['id']+'/dossier/').subscribe({
+      next:r=>{if(this.fileRow===row)this.contact=r},
+      error:e=>{if(this.fileRow===row)this.detailError=e.error?.detail||'پرونده باز نشد. دسترسی مدیریت اعضا را بررسی کنید.'}
+    });
   }
-  editContact(row:Row){this.contact={...row};this.detailError=''}
+  saveContact(row:Row,person:Row){
+    this.saving=true;this.detailError='';
+    const data={...person};
+    for(const key of ['national_id','guardian_phone','second_phone']){
+      data[key]=String(person[key]||'').replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/[ -]/g,'');
+    }
+    this.http.post<Row>(this.api+'players/'+row['id']+'/dossier/',data).subscribe({
+      next:r=>{
+        row['full_name']=r['full_name'];row['birth_date']=r['birth_date'];
+        this.contact=this.fileRow=undefined;this.saving=false;this.notice='پروفایل بازیکن ذخیره شد.';
+      },error:e=>{
+        this.saving=false;
+        const hints:Record<string,string>={national_id:'کد ملی باید ۱۰ رقم باشد.',guardian_email:'ایمیل ولی را اصلاح کنید.',
+          full_name:'نام و نام خانوادگی را وارد کنید.',height:'قد را به سانتی‌متر وارد کنید.',weight:'وزن را با حداکثر یک رقم اعشار وارد کنید.',
+          birth_date:'تاریخ تولد را بررسی کنید.',guardian_phone:'شماره همراه ولی را اصلاح کنید.',second_phone:'تماس دوم باید ۷ تا ۱۵ رقم باشد.',address:'نشانی حداکثر ۴۰۰ نویسه است.'};
+        this.detailError=hints[Object.keys(e.error||{})[0]]||e.error?.detail||'ذخیره انجام نشد. اتصال را بررسی کنید.';
+      }
+    });
+  }
   get coachWork(){
     const list=this.data['training-sessions'].filter(s=>s['coach']===this.coach?.['id']);
     return {next:list.filter(s=>Date.parse(s['starts_at'])>Date.now()).sort((a,b)=>Date.parse(a['starts_at'])-Date.parse(b['starts_at']))[0],

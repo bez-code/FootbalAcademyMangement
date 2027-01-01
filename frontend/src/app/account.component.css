@@ -12,7 +12,7 @@ summary {cursor:pointer}
 
 fieldset{border:1px solid #ccdcd5;border-radius:12px;min-width:0}.team{display:flex;align-items:center;gap:8px}.team input{accent-color:#394dde}
 header{padding:7px 4%;font-size:13px}
-header select{padding-block:6px;max-width:45%}
+
 header .user-menu{position:relative;padding:0;display:block}
 .user-menu summary{cursor:pointer;list-style:none;padding:7px 12px;background:#ffffff16;border-radius:9px}
 .user-menu div{position:absolute;left:0;top:110%;z-index:8;border-radius:13px;background:white;box-shadow:0 10px 40px #1c26532e;display:grid;min-width:195px;padding:7px}
@@ -23,3 +23,16 @@ header .user-menu{position:relative;padding:0;display:block}
 .card .team{padding:8px 12px;cursor:pointer;margin-block:6px}
 .card [role=status]{background:#dff7ed;color:#005443;padding:10px}
 .card form>button{margin:5px}
+.access-panel.card{width:min(96%,1220px);margin:3vh auto;display:grid;grid-template-columns:minmax(210px,25%) 1fr;gap:26px;font-size:14px}
+.access-panel :is(aside,section,form){min-width:0}
+.access-panel aside{border-inline-end:1px solid #dae2ef;padding-inline-end:20px}
+.account-list{max-height:46vh;overflow:auto;display:grid;gap:7px;margin-block:12px}
+.access-panel aside input,.access-panel aside button.row{width:100%;margin:0}
+.access-panel form{display:grid;grid-template-columns:1fr 1.35fr;gap:18px;align-content:start}
+.access-panel h3,.access-panel h2{font-size:17px;margin:12px 0}
+.access-panel footer{grid-column:1/-1;border-top:1px solid #dbe1ed;padding-top:14px}
+.access-panel fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px}
+.access-panel .teams{display:block;max-height:32vh;overflow:auto;margin-top:10px}
+.access-panel .team{margin:0;padding:6px;font-size:13px}
+.access-panel p{font-size:12px;margin:4px 0}
+@media(max-width:950px){.access-panel.card,.access-panel form{grid-template-columns:1fr}.account-list{max-height:150px}.access-panel aside{padding:0;border:0}}
